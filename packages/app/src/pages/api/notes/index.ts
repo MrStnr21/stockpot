@@ -11,6 +11,7 @@ import {
 	notesQuerySchema,
 } from '#/features/notes/server'
 import { changeNotes } from '#/features/notes/server/bulk'
+import { instanceRepeatSignal } from '#/instance-repeats'
 import { instanceDb } from '#/server/db/instance'
 import { HttpError, readJson, route, type RouteContext } from '#/server/http'
 
@@ -41,6 +42,10 @@ export const GET = route.authorized<RouteContext>(async ({ request }) => {
 export const POST = route.authorized<RouteContext>(async ({ request }) => {
 	const capture = await readJson(request, newNoteSchema)
 	const { note, merged } = createNote(await instanceDb(), capture)
+
+	if (!merged) {
+		await instanceRepeatSignal(note.id)
+	}
 
 	return Response.json(note, { status: merged ? 200 : 201 })
 })

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn, type Mock } from 'bun:test'
 import { faker } from '@faker-js/faker'
 import { newNoteFactory, noteRowFactory } from '#tests/factories/notes'
 import {
@@ -11,9 +11,12 @@ import {
 	type SignedInInstance,
 } from '#tests/setup/auth'
 import { createTestDb, type TestDb } from '#tests/setup/db'
+import { eq } from 'drizzle-orm'
 import * as v from 'valibot'
 
+import * as repeats from '#/instance-repeats'
 import * as instance from '#/server/db/instance'
+import { notes } from '#/server/db/schema/notes'
 
 import { GET, POST } from './index'
 
@@ -98,30 +101,40 @@ describe('/api/notes', () => {
 	}
 
 	describe('POST', () => {
-		it('answers 201 with the saved note, trimmed, with status new', async () => {
-			const text = faker.word.noun()
-			const response = await fromWebApp(POST, postBody(newNoteFactory.build({ text: ` ${text} ` })))
-			const note = v.parse(answeredNote, await response.json())
+		let repeatSignal: Mock<typeof repeats.instanceRepeatSignal>
 
-			expect([response.status, note]).toMatchObject([
-				201,
-				{ text, status: 'new', source: 'web', private: false },
-			])
+		beforeEach(() => {
+			repeatSignal = spyOn(repeats, 'instanceRepeatSignal')
 		})
 
-		it('answers 201 for the first capture and 200 with the same note for a merge', async () => {
-			const capture = newNoteFactory.build()
+		it.each([
+			['before showing', false, 200],
+			['after showing, without a runner', true, 201],
+		] as const)('saves a second capture %s', async (_label, shown, expectedStatus) => {
+			const text = faker.word.noun()
+			const capture = newNoteFactory.build({ text: ` ${text} ` })
 			const context = faker.lorem.sentence()
 			const firstResponse = await fromWebApp(POST, postBody(capture))
 			const first = v.parse(answeredNote, await firstResponse.json())
+
+			if (shown) {
+				const target = eq(notes.id, first.id)
+				db.update(notes)
+					.set({ firstShownAt: new Date(0) })
+					.where(target)
+					.run()
+			}
+
+			repeatSignal.mockClear()
 			const secondResponse = await fromWebApp(POST, postBody({ ...capture, context }))
 			const second = v.parse(answeredNote, await secondResponse.json())
-
-			expect([firstResponse.status, secondResponse.status, second]).toMatchObject([
-				201,
-				200,
-				{ id: first.id, text: first.text, context: `${first.context}\n\n${context}` },
-			])
+			const saved = db.select().from(notes).where(eq(notes.id, second.id)).get()
+			const fields = { text, context: shown ? context : `${first.context}\n\n${context}` }
+			expect(first).toMatchObject({ text, status: 'new', source: 'web', private: false })
+			expect([firstResponse.status, secondResponse.status]).toEqual([201, expectedStatus])
+			expect(second.id === first.id).toBe(!shown)
+			expect([second, saved]).toMatchObject([fields, fields])
+			expect(repeatSignal.mock.calls).toEqual(shown ? [[second.id]] : [])
 		})
 
 		it('saves a note sent with a device token', async () => {
@@ -188,9 +201,9 @@ describe('/api/notes', () => {
 		let ids: number[]
 
 		beforeEach(async () => {
-			const notes = await noteRowFactory.transient({ db }).createList(3)
+			const rows = await noteRowFactory.transient({ db }).createList(3)
 
-			ids = notes.map(({ id }) => id).toReversed()
+			ids = rows.map(({ id }) => id).toReversed()
 		})
 
 		it('answers the newest notes first, with a cursor to the next page', async () => {
