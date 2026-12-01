@@ -95,8 +95,8 @@ describe('selectDigest', () => {
 			const repeat = await noteWithCard({ termId: term.id })
 
 			expect(select({ day: nextDay })).toMatchObject({
-				noteIds: [repeat, third],
-				carriedOver: action === null ? [newNote, first, second] : [newNote, second],
+				noteIds: [action === null ? first : repeat, third],
+				carriedOver: [newNote, second],
 			})
 		},
 	)
