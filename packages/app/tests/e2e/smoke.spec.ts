@@ -10,6 +10,6 @@ test.describe('home page', () => {
 		expect(response?.status()).toBe(200)
 		await expect(page).toHaveURL(/\/setup$/u)
 		await expect(page).toHaveTitle('Set up stockpot')
-		await expect(page.getByRole('heading', { name: 'Set up your instance' })).toBeVisible()
+		await expect(page.getByRole('heading', { name: 'Welcome to stockpot' })).toBeVisible()
 	})
 })

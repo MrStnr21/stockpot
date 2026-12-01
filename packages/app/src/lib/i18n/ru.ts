@@ -3,6 +3,7 @@
 
 import { cardRu } from './card-ru'
 import type { Messages } from './en'
+import { onboardingRu } from './onboarding-ru'
 import { settingsRu } from './settings-ru'
 
 export const ru: Messages = {
@@ -113,6 +114,7 @@ export const ru: Messages = {
 		noResults: 'Поиск идёт по сохранённым карточкам. Проверьте написание.',
 	},
 	settings: settingsRu,
+	onboarding: onboardingRu,
 	capture: {
 		title: 'Новая заметка',
 		close: 'Закрыть',

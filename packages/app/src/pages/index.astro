@@ -5,13 +5,25 @@
 import { Button } from '@stockpot/ui/button'
 import { EmptyState } from '@stockpot/ui/empty-state'
 
+import { isOnboardingOpen } from '#/features/settings/server/onboarding'
 import Shell from '#/layouts/shell.astro'
 import { pickLocale, t } from '#/lib/i18n'
+import { instanceDb } from '#/server/db/instance'
+import { isAllowed } from '#/server/policy'
 
 // Sign-in sends a visitor on to setup while the instance has no owner.
 if (Astro.locals.owner === null) {
 	// oxlint-disable-next-line unicorn/prefer-module -- Astro runs the frontmatter as a function, and a page redirects by returning the response.
 	return Astro.redirect('/signin')
+}
+
+/*
+ * The first run resumes here: the Home Screen app opens `/` and signs in to `/`. Only the owner's web
+ * session goes on to it, as `/onboarding` sends anyone else to sign in, which would come back here.
+ */
+if (isAllowed('session', Astro.locals.owner) && isOnboardingOpen(await instanceDb())) {
+	// oxlint-disable-next-line unicorn/prefer-module -- Astro runs the frontmatter as a function, and a page redirects by returning the response.
+	return Astro.redirect('/onboarding', 303)
 }
 
 const locale = pickLocale(Astro.request.headers.get('accept-language'))

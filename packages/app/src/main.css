@@ -12,3 +12,6 @@
 /* The kit's book and stories are for the playground only; keep their classes out of the app's CSS. */
 @source not '../../ui/src/book';
 @source not '../../ui/src/**/*.story.svelte';
+
+/* A desk browser: a wide window with a mouse or trackpad (a Mac), not an iPad. The first run hands off to the phone there. */
+@custom-variant desk (@media (width >= 80rem) and (pointer: fine));

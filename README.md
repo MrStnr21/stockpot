@@ -70,6 +70,8 @@ code to its log every time it starts:
 Open `/setup`, enter the code and choose a password of at least 12 characters. Only someone who can
 read the server's log can claim the instance, so it is safe to start stockpot where others can
 reach it. The code stops working once the owner exists, and a restart replaces it with a new one.
+After the owner is created, a short setup follows: an engine key, the Home Screen, notifications and
+the Shortcut; every step can be skipped.
 
 - **Sessions.** Signing in sets a cookie that is `HttpOnly`, `SameSite=Lax`, and `Secure` with the
   `__Host-` prefix when `STOCKPOT_PUBLIC_ORIGIN` is HTTPS. The database stores only a hash of its

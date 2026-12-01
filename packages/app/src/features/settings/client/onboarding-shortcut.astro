@@ -1,0 +1,70 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { Button } from '@stockpot/ui/button'
+import { Badge } from '@stockpot/ui/status-badge'
+
+import type { OnboardingMessages } from '#/lib/i18n/onboarding-en'
+
+import OnboardingFrame from './onboarding-frame.astro'
+import OnboardingHow from './onboarding-how.astro'
+
+interface Props {
+	strings: OnboardingMessages
+	/** The Shortcut's install link, `null` until CAP-5 (#32) publishes it. */
+	installUrl: string | null
+}
+
+const { strings, installUrl } = Astro.props
+
+const { shortcut } = strings
+---
+
+<!--
+	DES-5 390-06. Until the Shortcut ships, the board's "Its device token is already inside." would be
+	false, so the text stops before it and a note says where the Shortcut will be.
+-->
+<OnboardingFrame
+	step={5}
+	title={shortcut.title}
+	text={installUrl === null ? shortcut.textLater : shortcut.text}
+>
+	<div class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+		<OnboardingHow icon="share">
+			{shortcut.sharePre}
+			<b>{shortcut.shareTarget}</b>
+		</OnboardingHow>
+		<OnboardingHow icon="mic">
+			{shortcut.siriPre}
+			<b>{shortcut.siriPhrase}</b>
+		</OnboardingHow>
+	</div>
+	{installUrl === null && (
+		<div class="flex flex-col items-start gap-2">
+			<Badge>{shortcut.notAvailable}</Badge>
+			<p class="font-ui text-detail text-ink-2">{shortcut.later}</p>
+		</div>
+	)}
+	{installUrl === null ? (
+		<Button slot="foot" type="submit" name="choice" value="skip" size="lg" block>
+			{shortcut.continue}
+		</Button>
+	) : (
+		<Fragment slot="foot">
+			<Button
+				href={installUrl}
+				target="_blank"
+				rel="noopener noreferrer"
+				icon="external"
+				size="lg"
+				block
+			>
+				{shortcut.install}
+			</Button>
+			<Button type="submit" name="choice" value="skip" variant="ghost" size="lg" block>
+				{shortcut.skip}
+			</Button>
+		</Fragment>
+	)}
+</OnboardingFrame>
