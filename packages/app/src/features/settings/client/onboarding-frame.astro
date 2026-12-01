@@ -95,8 +95,11 @@ const heads = [
 			)
 		})}
 		<slot />
-		<div class="mt-auto flex flex-col gap-2 md:mt-1.5">
-			<slot name="foot" />
-		</div>
+		{/* An island that owns its buttons, such as the engine step's, draws this foot itself. */}
+		{Astro.slots.has('foot') && (
+			<div class="mt-auto flex flex-col gap-2 md:mt-1.5">
+				<slot name="foot" />
+			</div>
+		)}
 	</div>
 </main>

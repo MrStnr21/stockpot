@@ -6,6 +6,7 @@ import { Button } from '@stockpot/ui/button'
 import { Icon } from '@stockpot/ui/icon'
 
 import OnboardingDone from '#/features/settings/client/onboarding-done.astro'
+import OnboardingEngine from '#/features/settings/client/onboarding-engine.svelte'
 import OnboardingFrame from '#/features/settings/client/onboarding-frame.astro'
 import OnboardingHome from '#/features/settings/client/onboarding-home.astro'
 import OnboardingShortcut from '#/features/settings/client/onboarding-shortcut.astro'
@@ -83,6 +84,17 @@ function doneInputs() {
 	return { gemini, time: overview.settings.digest.time }
 }
 
+/** The engine step knows only whether a Gemini key is saved and how its last test went. */
+function engineInputs() {
+	const { settings, engines } = readSettingsOverview(db, new Date())
+
+	return {
+		keySaved: settings.engines.gemini.apiKey === 'set',
+		geminiState: engines.find((engine) => engine.id === 'gemini')?.state ?? 'not_set_up',
+		timeZone: settings.digest.timeZone,
+	}
+}
+
 /** The notifications step's text names the digest time. */
 function digestTime(): string {
 	return readSettings(db).digest.time
@@ -101,17 +113,19 @@ const sample = {
 		<input type="hidden" name="step" value={state.step} />
 		{state.step === 'engine' && (
 			<OnboardingFrame step={2} title={strings.engine.title} text={strings.engine.text}>
-				<Button
-					slot="foot"
-					type="submit"
-					name="choice"
-					value="skip"
-					variant="ghost"
-					size="lg"
-					block
-				>
-					{strings.engine.skip}
-				</Button>
+				<OnboardingEngine
+					client:load
+					{...engineInputs()}
+					{locale}
+					strings={{
+						engine: strings.engine,
+						settings: {
+							testOutcome: messages.settings.testOutcome,
+							engineState: messages.settings.engineState,
+							errors: messages.settings.errors,
+						},
+					}}
+				/>
 			</OnboardingFrame>
 		)}
 		{state.step === 'home' && <OnboardingHome {strings} origin={config.publicOrigin} />}
