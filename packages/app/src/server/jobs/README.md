@@ -76,7 +76,12 @@ job. The worker runs the research jobs one at a time, and a `now` job can run ah
 batch jobs. Deeper jobs (the next depth level of a card) that were queued for the batch time run
 first that night, because their run time is earlier than the research jobs'.
 
-The second is the daily backup. At 03:00 it copies the database with `VACUUM INTO` into
+At `digest.time` (08:30 by default), the morning digest selects up to `digest.limit` cards: repeats,
+private cards, cards about to leave, then the rest. It writes the day's digest once and leaves the
+remaining cards for tomorrow. It runs at `now` priority so the batch's remaining research does not
+delay it.
+
+The daily backup at 03:00 copies the database with `VACUUM INTO` into
 `backups/stockpot-<day>.db` in the data directory, under a temporary name that is renamed when the
 copy is complete, and keeps the newest 14. The [restore guide](../../../../../docs/install/restore.md)
 says how to put one back.
@@ -123,5 +128,5 @@ answers `GET` with the note's status and, while an idea's report is being resear
 (the counts of [Progress](../../../../../docs/engines.md#progress)); that read needs no runner.
 
 `boot.ts` is an entry module, so unlike `server/` it may import features: it passes the runner every
-feature's job definitions, built once in [`src/instance.ts`](../../instance.ts), and reads the nightly
-batch time and time zone from settings each time it plans a run.
+feature's job definitions, built once in [`src/instance.ts`](../../instance.ts), and reads the batch
+and digest times and the time zone from settings each time it plans a run.

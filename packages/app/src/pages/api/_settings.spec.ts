@@ -209,7 +209,7 @@ describe('/api/settings', () => {
 		it.each([
 			['the night run time', { batchTime: '05:45' }, 1],
 			['the time zone', { timeZone: 'Asia/Tokyo' }, 1],
-			['the digest time', { time: '07:00' }, 0],
+			['the digest time', { time: '07:00' }, 1],
 			['the card limit', { limit: 6 }, 0],
 		])('plans the schedules again after a change to %s: %p times', async (_name, digest, times) => {
 			await send(patch({ digest }))

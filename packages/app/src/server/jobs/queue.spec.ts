@@ -10,6 +10,7 @@ import { sql } from 'drizzle-orm'
 
 import {
 	activeJobPayloads,
+	jobPayloads,
 	jobsOfKinds,
 	newestJobForNote,
 	nextDueJob,
@@ -71,6 +72,30 @@ describe('queue', () => {
 			expect(payloads).toContainEqual(running.payload)
 		})
 	})
+	describe('jobPayloads', () => {
+		beforeAll(() => {
+			jest.useFakeTimers({ now: new Date('2026-11-18T06:30:00Z') })
+		})
+
+		afterAll(() => {
+			jest.useRealTimers()
+		})
+
+		it('returns payloads of the requested kind in every status', async () => {
+			const kind = `payloads-${faker.string.alphanumeric(6)}`
+			const job = jobRowFactory.transient({ db }).params({ kind })
+			const statuses = ['queued', 'running', 'done', 'failed'] as const
+
+			await Promise.all(statuses.map(async (status) => job.create({ status, payload: status })))
+			await job.create({ kind: `${kind}-other`, payload: {} })
+
+			const payloads = jobPayloads(db, kind)
+
+			expect(payloads).toHaveLength(statuses.length)
+			expect(new Set(payloads)).toEqual(new Set(statuses))
+		})
+	})
+
 	describe('jobsOfKinds', () => {
 		it('finds the rows through jobs_queue_idx by status', () => {
 			const query = selectJobsOfKinds(db, ['research', 'deeper'], ['queued', 'running']).getSQL()

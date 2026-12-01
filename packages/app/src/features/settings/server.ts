@@ -237,25 +237,38 @@ export function removeCategoryRouting(tx: Queries, categoryId: number): void {
 }
 
 /**
- * Schedule settings fall back to defaults for invalid sections so the server can start and the
+ * Digest settings fall back to defaults for invalid sections so the server can start and the
  * owner can repair them.
  */
-function readScheduleSetting(db: Db, key: 'batchTime' | 'timeZone'): string {
+function readDigestSetting<K extends keyof Settings['digest']>(
+	db: Db,
+	key: K,
+): Settings['digest'][K] {
 	const { sections, issues } = readStored(db)
 
 	if (issues.length > 0) {
 		log.warn('Invalid stored settings', { paths: issues.map((issue) => issuePath(issue)) })
 	}
 
-	return sections.digest?.[key] ?? defaultSettings().digest[key]
+	const digest: Partial<Settings['digest']> | undefined = sections.digest
+
+	return digest?.[key] ?? defaultSettings().digest[key]
 }
 
 export function readTimeZone(db: Db): string {
-	return readScheduleSetting(db, 'timeZone')
+	return readDigestSetting(db, 'timeZone')
 }
 
 export function readBatchTime(db: Db): string {
-	return readScheduleSetting(db, 'batchTime')
+	return readDigestSetting(db, 'batchTime')
+}
+
+export function readDigestTime(db: Db): string {
+	return readDigestSetting(db, 'time')
+}
+
+export function readDigestLimit(db: Db): number {
+	return readDigestSetting(db, 'limit')
 }
 
 /** The one serializer for settings sent to a client. */
