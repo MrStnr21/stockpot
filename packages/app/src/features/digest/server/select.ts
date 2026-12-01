@@ -1,22 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import {
-	and,
-	asc,
-	eq,
-	exists,
-	inArray,
-	isNotNull,
-	isNull,
-	lt,
-	lte,
-	ne,
-	notExists,
-	or,
-	sql,
-} from 'drizzle-orm'
-import { alias } from 'drizzle-orm/sqlite-core'
+import { and, asc, eq, exists, inArray, isNotNull, isNull, ne, notExists, sql } from 'drizzle-orm'
 
 import type { Db } from '#/server/db/client'
 import { digestItems, digests } from '#/server/db/schema/digests'
@@ -24,6 +9,7 @@ import { explanations } from '#/server/db/schema/explanations'
 import { notes } from '#/server/db/schema/notes'
 
 import { expiringBefore, orderDigest, type DigestCandidate } from './order'
+import { repeatPairs } from './repeats'
 
 export interface SelectDigestInput {
 	/** The local date the digest belongs to, 'YYYY-MM-DD' in `timeZone`. */
@@ -88,30 +74,6 @@ function loadCandidates(
 
 	// Candidate counts can exceed SQLite's bind parameter limit even though the digest is small.
 	const candidateIds = sql`(select value from json_each(${JSON.stringify(candidates.map(({ id }) => id))}))`
-	const earlier = alias(notes, 'earlier')
-
-	const readWithoutShowingTime = and(
-		isNull(earlier.firstShownAt),
-		eq(earlier.status, 'read'),
-		lt(earlier.createdAt, notes.createdAt),
-	)
-
-	const shownAtCapture = or(lte(earlier.firstShownAt, notes.createdAt), readWithoutShowingTime)
-
-	const repeats = tx
-		.selectDistinct({ id: notes.id })
-		.from(notes)
-		.innerJoin(
-			earlier,
-			and(
-				eq(earlier.termId, notes.termId),
-				ne(earlier.id, notes.id),
-				isNull(earlier.deletedAt),
-				shownAtCapture,
-			),
-		)
-		.where(inArray(notes.id, candidateIds))
-		.all()
 
 	const previousItems = tx
 		.selectDistinct({ noteId: digestItems.noteId })
@@ -119,14 +81,36 @@ function loadCandidates(
 		.where(inArray(digestItems.noteId, candidateIds))
 		.all()
 
-	const repeatIds = new Set(repeats.map(({ id }) => id))
 	const digestedIds = new Set(previousItems.map(({ noteId }) => noteId))
 
-	return candidates
-		.filter(
-			({ id, firstShownAt }) =>
-				firstShownAt === null || !researchedNow.has(id) || digestedIds.has(id),
-		)
+	const eligible = candidates.filter(
+		({ id, firstShownAt }) =>
+			firstShownAt === null || !researchedNow.has(id) || digestedIds.has(id),
+	)
+
+	const byId = new Map(eligible.map(({ id, createdAt }) => [id, createdAt.getTime()]))
+	const repeatIds = new Set<number>()
+	const droppedIds = new Set<number>()
+
+	for (const { repeatId, earlierId } of repeatPairs(tx, candidateIds)) {
+		repeatIds.add(repeatId)
+		repeatIds.add(earlierId)
+
+		const repeatTime = byId.get(repeatId)
+		const earlierTime = byId.get(earlierId)
+
+		// A strict order leaves a candidate even when both notes were shown at the same instant.
+		if (
+			repeatTime !== undefined &&
+			earlierTime !== undefined &&
+			(earlierTime < repeatTime || (earlierTime === repeatTime && earlierId < repeatId))
+		) {
+			droppedIds.add(repeatId)
+		}
+	}
+
+	return eligible
+		.filter(({ id }) => !droppedIds.has(id))
 		.map(({ id, isPrivate, expiresAt, firstShownAt, createdAt }) => ({
 			noteId: id,
 			isRepeat: repeatIds.has(id),

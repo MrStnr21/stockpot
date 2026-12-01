@@ -21,6 +21,15 @@ const scheduledAt = new Date(`${day}T08:30:00Z`)
 
 const shownYesterday = new Date('2026-11-20T08:30:00Z')
 
+interface RepeatCaseSetup {
+	readonly hasCard: boolean
+	readonly deletedAt?: Date
+	readonly understood?: boolean
+	readonly researched?: boolean
+	readonly tied?: boolean
+	readonly isPrivate?: boolean
+}
+
 describe('selectDigest', () => {
 	let sqlite: Database
 	let db: TestDb
@@ -157,7 +166,7 @@ describe('selectDigest', () => {
 		},
 	)
 
-	it('selects a repeat and its earlier shown note together', async () => {
+	it('selects the earlier shown note in place of its repeat', async () => {
 		const term = await termRowFactory.transient({ db }).create()
 
 		const earlier = await noteWithCard({
@@ -166,8 +175,72 @@ describe('selectDigest', () => {
 			createdAt: shownYesterday,
 		})
 
-		const repeat = await noteWithCard({ termId: term.id })
+		await noteWithCard({ termId: term.id })
 
-		expect(select().noteIds).toEqual([repeat.id, earlier.id])
+		expect(select().noteIds).toEqual([earlier.id])
 	})
+
+	it.each([
+		['the repeat has no card', { hasCard: false }, ['earlier', 'plain']],
+		['both have cards', { hasCard: true }, ['earlier', 'plain']],
+		['the repeat was deleted', { hasCard: true, deletedAt: scheduledAt }, ['plain', 'earlier']],
+		['the earlier note was understood', { hasCard: true, understood: true }, ['repeat', 'plain']],
+		[
+			'research now excludes the earlier note',
+			{ hasCard: true, researched: true },
+			['repeat', 'plain'],
+		],
+		[
+			'both were saved and shown at the same instant',
+			{ hasCard: true, tied: true },
+			['earlier', 'plain'],
+		],
+		['the earlier note is private', { hasCard: true, isPrivate: true }, ['earlier', 'plain']],
+	] satisfies [string, RepeatCaseSetup, ('earlier' | 'plain' | 'repeat')[]][])(
+		'orders and deduplicates a repeat pair when %s',
+		async (_label, setup: RepeatCaseSetup, expected) => {
+			const term = await termRowFactory.transient({ db }).create()
+			const earlierTime = setup.tied === true ? scheduledAt : shownYesterday
+
+			const earlier = await noteWithCard({
+				termId: term.id,
+				firstShownAt: earlierTime,
+				createdAt: earlierTime,
+				isPrivate: setup.isPrivate,
+			})
+
+			const repeat = await noteRowFactory.transient({ db }).create({
+				termId: term.id,
+				status: setup.hasCard ? 'ready' : 'new',
+				firstShownAt: setup.tied === true ? scheduledAt : null,
+				deletedAt: setup.deletedAt,
+			})
+
+			const plain = await noteWithCard({
+				createdAt: new Date('2026-11-19T08:30:00Z'),
+				isPrivate: setup.isPrivate,
+			})
+
+			if (setup.hasCard) {
+				await explanationRowFactory.transient({ db }).create({ noteId: repeat.id })
+			}
+
+			if (setup.understood === true) {
+				const digest = await digestRowFactory.transient({ db }).create()
+				await digestItemRowFactory.transient({ db }).create({
+					digestId: digest.id,
+					noteId: earlier.id,
+					position: 0,
+					action: 'understood',
+				})
+			}
+
+			const researchedNow = new Set(setup.researched === true ? [earlier.id] : [])
+			const ids = { earlier: earlier.id, repeat: repeat.id, plain: plain.id }
+			expect(select({ researchedNow })).toMatchObject({
+				noteIds: expected.map((note) => ids[note]),
+				carriedOver: [],
+			})
+		},
+	)
 })
