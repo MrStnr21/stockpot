@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import { cardEn } from './card-en'
+import { onboardingEn } from './onboarding-en'
 import { settingsEn, type Widen } from './settings-en'
 
 /** The interface strings, in English: the source of truth for the keys every locale has. */
@@ -112,6 +113,7 @@ export const en = {
 		noResults: 'Search covers the cards you kept. Check the spelling.',
 	},
 	settings: settingsEn,
+	onboarding: onboardingEn,
 	capture: {
 		title: 'New note',
 		close: 'Close',
