@@ -5,6 +5,7 @@ import type { Db } from '#/server/db/client'
 import type { JobDefinition, ScheduledRun } from '#/server/jobs/types'
 import { log } from '#/server/log'
 
+import { digestNotice, type DigestNotice } from './push'
 import { selectDigest } from './select'
 
 interface MorningDigestDependencies {
@@ -12,6 +13,8 @@ interface MorningDigestDependencies {
 	readonly limit: () => number
 	readonly timeZone: () => string
 	readonly researchedNow: () => ReadonlySet<number>
+	readonly minutesOf: (noteId: number) => number | null
+	readonly notify: (notice: DigestNotice) => Promise<void>
 }
 
 export function createMorningDigestJob({
@@ -19,6 +22,8 @@ export function createMorningDigestJob({
 	limit,
 	timeZone,
 	researchedNow,
+	minutesOf,
+	notify,
 }: MorningDigestDependencies): JobDefinition<ScheduledRun> {
 	return {
 		kind: 'morning-digest',
@@ -37,6 +42,14 @@ export function createMorningDigestJob({
 				carriedOver: selection.carriedOver.length,
 				created: selection.created,
 			})
+
+			if (selection.created && selection.noteIds.length > 0) {
+				try {
+					await notify(digestNotice(db, selection.noteIds, minutesOf))
+				} catch {
+					log.warn('Could not send the morning digest push', { day })
+				}
+			}
 		},
 	}
 }

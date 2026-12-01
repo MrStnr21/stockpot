@@ -9,6 +9,7 @@ import {
 	expect,
 	it,
 	jest,
+	mock,
 	setSystemTime,
 	spyOn,
 	type Mock,
@@ -16,14 +17,17 @@ import {
 import { explanationRowFactory } from '#tests/factories/explanations'
 import { noteRowFactory } from '#tests/factories/notes'
 import { createTestDb, type TestDb } from '#tests/setup/db'
+import { advanceBy } from '#tests/setup/jobs'
 import { asc, eq } from 'drizzle-orm'
 
 import { digestItems, digests } from '#/server/db/schema/digests'
 import { notes } from '#/server/db/schema/notes'
+import { createRunner } from '#/server/jobs/runner'
 import type { JobDefinition, ScheduledRun } from '#/server/jobs/types'
 import { log, type Logger } from '#/server/log'
 
 import { createMorningDigestJob } from './morning'
+import type { DigestNotice } from './push'
 
 const day = '2026-11-21'
 
@@ -35,6 +39,9 @@ describe('createMorningDigestJob', () => {
 	let researchedNow: Set<number>
 	let morning: JobDefinition<ScheduledRun>
 	let info: Mock<Logger['info']>
+	let warn: Mock<Logger['warn']>
+	let minutesOf: Mock<(id: number) => number | null>
+	let notify: Mock<(notice: DigestNotice) => Promise<void>>
 
 	async function noteWithCard(values: Partial<typeof notes.$inferInsert> = {}) {
 		const note = await noteRowFactory.transient({ db }).create(values)
@@ -51,19 +58,29 @@ describe('createMorningDigestJob', () => {
 		;({ sqlite, db } = await createTestDb())
 		jest.useFakeTimers({ now: caughtUpAt })
 		researchedNow = new Set()
+		minutesOf = mock(() => null)
+		notify = mock(async () => {
+			// Delivery is covered by the notifier spec.
+		})
 		morning = createMorningDigestJob({
 			db,
 			limit: () => 2,
 			timeZone: () => 'Asia/Tokyo',
 			researchedNow: () => researchedNow,
+			minutesOf,
+			notify,
 		})
 		info = spyOn(log, 'info').mockImplementation(() => {
 			// Capture the log fields without writing to stdout.
+		})
+		warn = spyOn(log, 'warn').mockImplementation(() => {
+			// Capture the log fields without writing to stderr.
 		})
 	})
 
 	afterEach(() => {
 		info.mockRestore()
+		warn.mockRestore()
 		jest.useRealTimers()
 		sqlite.close()
 	})
@@ -125,9 +142,76 @@ describe('createMorningDigestJob', () => {
 		await runMorning()
 
 		expect(writes.get()).toEqual(before)
+		expect(notify).toHaveBeenCalledTimes(1)
 		expect(info.mock.calls).toEqual([
 			['Selected the morning digest', { day, notes: 1, carriedOver: 0, created: true }],
 			['Selected the morning digest', { day, notes: 1, carriedOver: 1, created: false }],
 		])
 	})
+
+	it('notifies once when the daily schedule fires at 08:30 in Tokyo', async () => {
+		const first = await noteWithCard()
+		const privateNote = await noteWithCard({ isPrivate: true })
+		minutesOf.mockImplementation((id) => (id === first.id ? 2 : 5))
+		setSystemTime(new Date('2026-11-20T23:29:00Z'))
+
+		const runner = createRunner({
+			db,
+			schedules: [{ job: morning, at: () => '08:30', priority: 'now' }],
+			timeZone: () => 'Asia/Tokyo',
+		})
+
+		runner.start()
+
+		try {
+			await advanceBy(runner, 59_999)
+			expect(notify).not.toHaveBeenCalled()
+
+			await advanceBy(runner, 1)
+			expect(notify.mock.calls).toEqual([
+				[
+					{
+						notes: [
+							{ term: privateNote.text, isPrivate: true },
+							{ term: first.text, isPrivate: false },
+						],
+						minutes: 7,
+					},
+				],
+			])
+		} finally {
+			await runner.stop()
+		}
+	})
+
+	it('does not notify for an empty selection', async () => {
+		await runMorning()
+
+		expect(notify).not.toHaveBeenCalled()
+	})
+
+	it.each(['rejects', 'throws'])(
+		'keeps the selection and warns when notify %s',
+		async (failure) => {
+			const note = await noteWithCard()
+			const error = new Error(note.text)
+
+			if (failure === 'rejects') {
+				notify.mockRejectedValue(error)
+			} else {
+				notify.mockImplementation(() => {
+					throw error
+				})
+			}
+
+			await runMorning()
+
+			const [digest] = db.select().from(digests).all()
+			expect(digest.day).toBe(day)
+			expect(db.select().from(digestItems).all()).toMatchObject([
+				{ digestId: digest.id, noteId: note.id },
+			])
+			expect(warn.mock.calls).toEqual([['Could not send the morning digest push', { day }]])
+		},
+	)
 })
