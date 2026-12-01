@@ -143,8 +143,12 @@ test.describe('app shell', () => {
 	test.describe('with a Russian browser', () => {
 		test.use({ locale: 'ru-RU', viewport: { width: 390, height: 844 } })
 
+		// Sign-in speaks Russian too, so the shared English helper cannot fill it.
 		test.beforeEach(async ({ page }) => {
-			await signIn(page, password)
+			await page.goto(`${origin}/signin`)
+			await page.getByLabel('Пароль').fill(password)
+			await page.getByRole('button', { name: 'Войти' }).click()
+			await expect(page).toHaveURL(`${origin}/`)
 		})
 
 		test('speaks Russian', async ({ page }) => {

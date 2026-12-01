@@ -1,0 +1,71 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { Icon } from '@stockpot/ui/icon'
+
+import { pickLocale, t } from '#/lib/i18n'
+
+interface Props {
+	/** Account is step 1; `done` lights every bar; `null` (sign-in) draws no bars. */
+	step: 1 | 2 | 3 | 4 | 5 | 'done' | null
+	/** Defaults to "Step {n} of 5" on a numbered step. */
+	kicker?: string
+	title: string
+	text?: string
+	/** The pot tile and the name above the title, as on the account and sign-in frames. */
+	mark?: boolean
+	/** The desk hand-off's 640 px card. */
+	wide?: boolean
+}
+
+const { step, kicker, title, text, mark = false, wide = false } = Astro.props
+
+const strings = t(pickLocale(Astro.request.headers.get('accept-language'))).onboarding
+
+const lit = step === 'done' ? 5 : (step ?? 0)
+
+const numbered = step === null || step === 'done' ? null : step
+
+const shownKicker =
+	kicker ?? (numbered === null ? undefined : strings.stepOf.replaceAll('{n}', String(numbered)))
+---
+
+<!--
+	DES-5 first run `.onb`: a full-height column on a phone with the buttons at the bottom; from 768 px
+	one centred card with the buttons after the content.
+-->
+<main class="flex min-h-dvh flex-col px-6 pt-[max(calc(env(safe-area-inset-top)+--spacing(7)),--spacing(10))] pb-[max(calc(env(safe-area-inset-bottom)+--spacing(4)),--spacing(10))] md:items-center md:justify-center md:p-10">
+	<div
+		data-wide={wide || undefined}
+		class="flex flex-1 flex-col gap-4.5 md:w-onboarding md:flex-none md:rounded-xl md:border md:border-line md:bg-surface md:p-8 md:shadow-card desk:data-wide:w-onboarding-wide"
+	>
+		{step !== null && (
+			<div class="flex gap-1.5" aria-hidden="true">
+				{[1, 2, 3, 4, 5].map((bar) => (
+					<span
+						data-on={bar <= lit || undefined}
+						class="h-1 flex-1 rounded-full bg-fill-strong data-on:bg-accent"
+					/>
+				))}
+			</div>
+		)}
+		{mark && (
+			<div class="flex items-center gap-3 font-read text-read-title text-ink">
+				<span class="grid size-13 place-items-center rounded-md bg-accent-soft text-accent-ink">
+					<Icon name="pot" class="size-7" />
+				</span>
+				{strings.brand}
+			</div>
+		)}
+		{shownKicker !== undefined && (
+			<p class="font-ui text-kicker text-accent-ink uppercase">{shownKicker}</p>
+		)}
+		<h1 class="-mt-2 font-read text-read-headline text-ink">{title}</h1>
+		{text !== undefined && <p class="-mt-1.5 font-ui text-body text-ink-2">{text}</p>}
+		<slot />
+		<div class="mt-auto flex flex-col gap-2 md:mt-1.5">
+			<slot name="foot" />
+		</div>
+	</div>
+</main>

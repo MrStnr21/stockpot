@@ -2,16 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { Wordmark } from '@stockpot/ui/wordmark'
+import { Button } from '@stockpot/ui/button'
+import { Icon } from '@stockpot/ui/icon'
+import * as v from 'valibot'
 
+import OnboardingFrame from '#/features/settings/client/onboarding-frame.astro'
+import PasswordField from '#/features/settings/client/password-field.svelte'
+import { accountErrorKey, type AccountError } from '#/features/settings/shared/account'
 import Layout from '#/layouts/layout.astro'
+import { pickLocale, t } from '#/lib/i18n'
 import { instanceAuth, setupFormSchema } from '#/server/auth'
 import { readForm } from '#/server/http'
 
-// A placeholder form: the first-run screens are styled in a WEB story.
-
-/** A redirect, or the error to show with the form (none on a first visit). */
-async function handle(): Promise<Response | string | undefined> {
+/** A redirect, or the error to show under its field (none on a first visit). */
+async function handle(): Promise<Response | AccountError | null> {
 	const auth = await instanceAuth()
 
 	if (Astro.locals.owner !== null) {
@@ -23,7 +27,7 @@ async function handle(): Promise<Response | string | undefined> {
 	}
 
 	if (Astro.request.method !== 'POST') {
-		return undefined
+		return null
 	}
 
 	const form = await readForm(Astro.request, setupFormSchema)
@@ -32,7 +36,9 @@ async function handle(): Promise<Response | string | undefined> {
 		Astro.response.status = 400
 		Astro.response.statusText = 'Bad Request'
 
-		return form.issues[0].message
+		const [issue] = form.issues
+
+		return accountErrorKey({ field: v.getDotPath(issue), type: issue.type })
 	}
 
 	const result = await auth.setUp(Astro.cookies, form.output)
@@ -44,7 +50,7 @@ async function handle(): Promise<Response | string | undefined> {
 	Astro.response.status = 403
 	Astro.response.statusText = 'Forbidden'
 
-	return 'That is not the setup code in the server log.'
+	return { field: 'code', key: 'wrongCode' }
 }
 
 const outcome = await handle()
@@ -55,47 +61,83 @@ if (outcome instanceof Response) {
 }
 
 const error = outcome
+
+const locale = pickLocale(Astro.request.headers.get('accept-language'))
+
+const strings = t(locale).onboarding
+
+const { account } = strings
+
+/** The error line under `field`, if the last post failed there. */
+function errorUnder(field: AccountError['field']): string | null {
+	return error?.field === field ? account.errors[error.key] : null
+}
+
+const codeError = errorUnder('code')
 ---
 
-<Layout title="Set up stockpot">
-	<main class="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-8 px-6">
-		<Wordmark />
-		<form method="post" class="flex flex-col gap-4">
-			<h1 class="text-xl font-semibold">Set up your instance</h1>
-			<p>
-				The server printed a setup code to its log when it started. Enter it with the password you
-				will sign in with.
-			</p>
-			{error && <p role="alert">{error}</p>}
-			<label class="flex flex-col gap-1">
-				Setup code
-				<input name="code" required autocomplete="one-time-code" class="rounded border px-3 py-2" />
-			</label>
-			<label class="flex flex-col gap-1">
-				Password, at least 12 characters
-				<input
-					name="password"
-					type="password"
-					required
-					minlength="12"
-					autocomplete="new-password"
-					class="rounded border px-3 py-2"
-				/>
-			</label>
-			<label class="flex flex-col gap-1">
-				The password again
-				<input
-					name="confirmation"
-					type="password"
-					required
-					minlength="12"
-					autocomplete="new-password"
-					class="rounded border px-3 py-2"
-				/>
-			</label>
-			<button type="submit" class="rounded border px-3 py-2">
-				Create the owner
-			</button>
-		</form>
-	</main>
+<Layout title={strings.title} lang={locale}>
+	<form method="post">
+		<OnboardingFrame step={1} mark title={account.title} text={account.text}>
+			<!-- Not on the board: the code is what keeps an exposed instance from being claimed (D6). -->
+			<div class="flex flex-col gap-1.5 font-ui">
+				<label for="setup-code" class="text-field-label text-ink-2">
+					{account.code}
+				</label>
+				<div
+					class="flex min-h-12 items-center rounded-md border border-line-strong bg-surface outline-focus focus-within:border-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 data-error:border-danger"
+					data-error={codeError === null ? undefined : ''}
+				>
+					<input
+						id="setup-code"
+						name="code"
+						required
+						autocomplete="one-time-code"
+						autocapitalize="characters"
+						spellcheck="false"
+						aria-invalid={codeError === null ? undefined : 'true'}
+						aria-describedby={
+							codeError === null ? 'setup-code-hint' : 'setup-code-error setup-code-hint'
+						}
+						class="min-h-11 w-full min-w-0 flex-1 bg-transparent px-3.5 py-2.5 font-mono text-body text-ink outline-none"
+					/>
+				</div>
+				{codeError !== null && (
+					<p
+						id="setup-code-error"
+						role="alert"
+						class="mx-0.5 flex items-center gap-1.5 text-detail font-medium text-danger-ink"
+					>
+						<Icon name="alert" class="size-4 shrink-0" />
+						{codeError}
+					</p>
+				)}
+				<p id="setup-code-hint" class="mx-0.5 text-detail text-ink-2">
+					{account.codeHint}
+				</p>
+			</div>
+			<PasswordField
+				client:load
+				label={account.password}
+				name="password"
+				autocomplete="new-password"
+				labels={{ show: account.show, hide: account.hide }}
+				hint={account.passwordHint}
+				error={errorUnder('password')}
+				minlength={12}
+			/>
+			<PasswordField
+				label={account.repeat}
+				name="confirmation"
+				autocomplete="new-password"
+				labels={{ show: account.show, hide: account.hide }}
+				error={errorUnder('confirmation')}
+				minlength={12}
+				reveal={false}
+			/>
+			<Button slot="foot" type="submit" size="lg" block>
+				{account.create}
+			</Button>
+		</OnboardingFrame>
+	</form>
 </Layout>

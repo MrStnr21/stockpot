@@ -84,9 +84,9 @@ export function ownerServer(offset: number): OwnerServer {
 		await page.goto(`${origin}/`)
 		await expect(page).toHaveURL(`${origin}/setup`)
 		await page.getByLabel('Setup code').fill(code)
-		await page.getByLabel('Password, at least 12 characters').fill(password)
-		await page.getByLabel('The password again').fill(password)
-		await page.getByRole('button', { name: 'Create the owner' }).click()
+		await page.getByLabel('Password', { exact: true }).fill(password)
+		await page.getByLabel('Repeat the password').fill(password)
+		await page.getByRole('button', { name: 'Create account' }).click()
 		await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 	}
 
