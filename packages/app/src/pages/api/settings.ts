@@ -26,8 +26,12 @@ export const PATCH = route.session<RouteContext>(async ({ request }) => {
 	const change = await readJson(request, settingsChangeSchema)
 	const settings = updateSettings(await instanceDb(), change)
 
-	// The nightly batch is planned in the digest time zone, so either change moves it.
-	if (change.digest?.batchTime !== undefined || change.digest?.timeZone !== undefined) {
+	// Both daily schedules are planned in the digest time zone.
+	if (
+		change.digest?.batchTime !== undefined ||
+		change.digest?.time !== undefined ||
+		change.digest?.timeZone !== undefined
+	) {
 		currentRunner()?.refreshSchedules()
 	}
 

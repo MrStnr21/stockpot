@@ -12,6 +12,8 @@ import { log } from '#/server/log'
 import {
 	defaultSettings,
 	readBatchTime,
+	readDigestLimit,
+	readDigestTime,
 	readSettings,
 	readTimeZone,
 	settingsPatchSchema,
@@ -42,9 +44,7 @@ describe('settings', () => {
 		it('reads the defaults', () => {
 			expect(readSettings(db)).toEqual(defaultSettings())
 			expect(readBatchTime(db)).toBe('06:30')
-		})
-
-		it('defaults the time zone to the server', () => {
+			expect([readDigestTime(db), readDigestLimit(db)]).toEqual(['08:30', 5])
 			expect(readTimeZone(db)).toBe(new Intl.DateTimeFormat().resolvedOptions().timeZone)
 		})
 
@@ -112,10 +112,11 @@ describe('settings', () => {
 			expect(engines.gemini.apiKey).toBeNull()
 		})
 
-		it('feeds the time zone getter', () => {
-			updateSettings(db, { digest: { timeZone: 'America/New_York' } })
+		it('feeds the digest setting getters', () => {
+			updateSettings(db, { digest: { timeZone: 'America/New_York', time: '07:15', limit: 9 } })
 
 			expect(readTimeZone(db)).toBe('America/New_York')
+			expect([readDigestTime(db), readDigestLimit(db)]).toEqual(['07:15', 9])
 		})
 	})
 
@@ -203,15 +204,16 @@ describe('settings', () => {
 
 		it.each([
 			[{ timeZone: '+05:00' }, 'digest.timeZone'],
-			[{ timeZone: 'America/New_York', batchTime: '05:45', limit: 0 }, 'digest.limit'],
+			[{ timeZone: 'UTC', batchTime: '05:45', time: '07:15', limit: 0 }, 'digest.limit'],
 			[{ batchTime: '24:00' }, 'digest.batchTime'],
 		] as const)('defaults the digest and warns about %j', (value, path) => {
 			db.insert(settingsTable).values({ key: 'digest', value }).run()
 
 			expect(readTimeZone(db)).toBe(defaultSettings().digest.timeZone)
 			expect(readBatchTime(db)).toBe('06:30')
+			expect([readDigestTime(db), readDigestLimit(db)]).toEqual(['08:30', 5])
 			const warning: Parameters<typeof log.warn> = ['Invalid stored settings', { paths: [path] }]
-			expect(warn.mock.calls).toEqual([warning, warning])
+			expect(warn.mock.calls).toEqual([warning, warning, warning, warning])
 		})
 
 		it('keeps the stored zone when another section is invalid', () => {

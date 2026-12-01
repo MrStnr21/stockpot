@@ -43,6 +43,15 @@ export function activeJobPayloads(db: Queryable, kind: string): unknown[] {
 		.map(({ payload }) => payload)
 }
 
+export function jobPayloads(db: Queryable, kind: string): unknown[] {
+	return db
+		.select({ payload: jobs.payload })
+		.from(jobs)
+		.where(eq(jobs.kind, kind))
+		.all()
+		.map(({ payload }) => payload)
+}
+
 const jobSummary = {
 	id: jobs.id,
 	kind: jobs.kind,

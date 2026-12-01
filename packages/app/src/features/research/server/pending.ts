@@ -4,7 +4,7 @@
 import * as v from 'valibot'
 
 import type { Db } from '#/server/db/client'
-import { activeJobPayloads } from '#/server/jobs/queue'
+import { activeJobPayloads, jobPayloads } from '#/server/jobs/queue'
 
 import type { DeeperPayload } from './depth'
 import type { ResearchPayload } from './pipeline'
@@ -18,6 +18,25 @@ export function pendingResearchNoteIds(db: Db): Set<number> {
 
 	for (const payload of activeJobPayloads(db, 'research')) {
 		const parsed = v.safeParse(researchPayload, payload)
+
+		if (parsed.success) {
+			noteIds.add(parsed.output.noteId)
+		}
+	}
+
+	return noteIds
+}
+
+const researchNowPayload = v.object({
+	noteId: v.pipe(v.number(), v.integer()),
+	now: v.literal(true),
+}) satisfies v.GenericSchema<unknown, ResearchPayload>
+
+export function researchedNowNoteIds(db: Db): Set<number> {
+	const noteIds = new Set<number>()
+
+	for (const payload of jobPayloads(db, 'research')) {
+		const parsed = v.safeParse(researchNowPayload, payload)
 
 		if (parsed.success) {
 			noteIds.add(parsed.output.noteId)

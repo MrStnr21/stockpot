@@ -7,9 +7,9 @@ import { jobRowFactory } from '#tests/factories/jobs'
 import { noteRowFactory } from '#tests/factories/notes'
 import { createTestDb, type TestDb } from '#tests/setup/db'
 
-import { pendingResearchNoteIds } from './pending'
+import { pendingResearchNoteIds, researchedNowNoteIds } from './pending'
 
-describe('pendingResearchNoteIds', () => {
+describe('research job payloads', () => {
 	let sqlite: Database
 	let db: TestDb
 
@@ -44,4 +44,32 @@ describe('pendingResearchNoteIds', () => {
 
 		expect(pendingResearchNoteIds(db)).toEqual(new Set([id]))
 	})
+
+	it.each(['queued', 'running', 'done', 'failed'] as const)(
+		'counts a %s research-now job',
+		async (status) => {
+			const { id } = await noteRowFactory.transient({ db }).create()
+			await jobRowFactory.transient({ db }).create({
+				kind: 'research',
+				payload: { noteId: id, now: true },
+				status,
+			})
+
+			expect(researchedNowNoteIds(db)).toEqual(new Set([id]))
+		},
+	)
+
+	it.each([
+		['research', { noteId: 1 }],
+		['deeper', { noteId: 1, depth: 2, now: true }],
+		['research', { noteId: 1.5, now: true }],
+		['research', { noteId: 1, now: 'true' }],
+	] as const)(
+		'ignores a %s job with payload %j in the research-now lookup',
+		async (kind, payload) => {
+			await jobRowFactory.transient({ db }).create({ kind, payload })
+
+			expect(researchedNowNoteIds(db)).toEqual(new Set())
+		},
+	)
 })
