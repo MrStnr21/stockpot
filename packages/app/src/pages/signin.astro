@@ -8,6 +8,7 @@ import OnboardingFrame from '#/features/settings/client/onboarding-frame.astro'
 import PasswordField from '#/features/settings/client/password-field.svelte'
 import Layout from '#/layouts/layout.astro'
 import { pickLocale, t } from '#/lib/i18n'
+import { pluralForm } from '#/lib/i18n/plural'
 import { instanceAuth, signInFormSchema } from '#/server/auth'
 import { readForm } from '#/server/http'
 
@@ -58,7 +59,10 @@ async function handle(): Promise<Response | string | null> {
 		Astro.response.statusText = 'Too Many Requests'
 		Astro.response.headers.set('retry-after', String(result.retryAfter))
 
-		return signIn.throttled.replaceAll('{seconds}', String(result.retryAfter))
+		return pluralForm(locale, result.retryAfter, signIn.throttled).replaceAll(
+			'{seconds}',
+			String(result.retryAfter),
+		)
 	}
 
 	Astro.response.status = 401

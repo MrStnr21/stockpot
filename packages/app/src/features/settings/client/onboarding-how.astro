@@ -1,0 +1,22 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { Icon, type IconName } from '@stockpot/ui/icon'
+
+interface Props {
+	icon: IconName
+}
+
+const { icon } = Astro.props
+---
+
+<!-- DES-5 `.onb-how-row`: an icon tile and a line whose key words are bold. -->
+<div class="flex items-center gap-3 font-ui text-body-compact text-ink [&_b]:font-semibold">
+	<span class="grid size-9 shrink-0 place-items-center rounded-sm bg-fill text-ink">
+		<Icon name={icon} class="size-5" />
+	</span>
+	<span>
+		<slot />
+	</span>
+</div>

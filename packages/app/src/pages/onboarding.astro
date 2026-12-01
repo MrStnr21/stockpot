@@ -1,0 +1,150 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { Button } from '@stockpot/ui/button'
+import { Icon } from '@stockpot/ui/icon'
+
+import OnboardingDone from '#/features/settings/client/onboarding-done.astro'
+import OnboardingFrame from '#/features/settings/client/onboarding-frame.astro'
+import OnboardingHome from '#/features/settings/client/onboarding-home.astro'
+import OnboardingShortcut from '#/features/settings/client/onboarding-shortcut.astro'
+import { readSettings } from '#/features/settings/server'
+import { advanceOnboarding, readOnboarding } from '#/features/settings/server/onboarding'
+import { readSettingsOverview } from '#/features/settings/server/overview'
+import { shortcutInstallUrl } from '#/features/settings/shared/links'
+import { onboardingFormSchema, type OnboardingState } from '#/features/settings/shared/onboarding'
+import Layout from '#/layouts/layout.astro'
+import { pickLocale, t } from '#/lib/i18n'
+import { config } from '#/server/config'
+import type { Db } from '#/server/db/client'
+import { instanceDb } from '#/server/db/instance'
+import { readForm } from '#/server/http'
+import { isAllowed } from '#/server/policy'
+
+/*
+ * The first run after the account: one stored step, moved on by this page's own form. Only the
+ * owner's web session reaches it; a device token or no one is sent to sign in before any read.
+ */
+async function handle(): Promise<Response | { db: Db; state: OnboardingState }> {
+	if (!isAllowed('session', Astro.locals.owner)) {
+		return Astro.redirect('/signin', 303)
+	}
+
+	const db = await instanceDb()
+
+	if (Astro.request.method === 'POST') {
+		const form = await readForm(Astro.request, onboardingFormSchema)
+
+		if (form.success) {
+			// A closed first run stays closed: nothing is written and Today takes over.
+			const next = advanceOnboarding(db, form.output, new Date())
+
+			if (next === null) {
+				return Astro.redirect('/', 303)
+			}
+
+			return Astro.redirect(form.output.step === 'done' ? '/add' : '/onboarding', 303)
+		}
+
+		Astro.response.status = 400
+		Astro.response.statusText = 'Bad Request'
+	}
+
+	const state = readOnboarding(db)
+
+	if (state === null || state.finishedAt !== null) {
+		return Astro.redirect('/', 303)
+	}
+
+	return { db, state }
+}
+
+const outcome = await handle()
+
+if (outcome instanceof Response) {
+	// oxlint-disable-next-line unicorn/prefer-module -- Astro runs the frontmatter as a function, and a page redirects by returning the response.
+	return outcome
+}
+
+const { db, state } = outcome
+
+const locale = pickLocale(Astro.request.headers.get('accept-language'))
+
+const messages = t(locale)
+
+const strings = messages.onboarding
+
+/** The done step's checklist and text need the engines and the digest time. */
+function doneInputs() {
+	const overview = readSettingsOverview(db, new Date())
+	const gemini = overview.engines.find((engine) => engine.id === 'gemini')?.state ?? 'not_set_up'
+
+	return { gemini, time: overview.settings.digest.time }
+}
+
+/** The notifications step's text names the digest time. */
+function digestTime(): string {
+	return readSettings(db).digest.time
+}
+
+const sample = {
+	title: messages.push.digestTitleOther.replaceAll('{count}', '7').replaceAll('{minutes}', '5'),
+	more: messages.push.digestMore
+		.replaceAll('{terms}', strings.notifications.sampleTerms)
+		.replaceAll('{count}', '4'),
+}
+---
+
+<Layout title={strings.title} lang={locale}>
+	<form method="post" action="/onboarding">
+		<input type="hidden" name="step" value={state.step} />
+		{state.step === 'engine' && (
+			<OnboardingFrame step={2} title={strings.engine.title} text={strings.engine.text}>
+				<Button
+					slot="foot"
+					type="submit"
+					name="choice"
+					value="skip"
+					variant="ghost"
+					size="lg"
+					block
+				>
+					{strings.engine.skip}
+				</Button>
+			</OnboardingFrame>
+		)}
+		{state.step === 'home' && <OnboardingHome {strings} origin={config.publicOrigin} />}
+		{state.step === 'notifications' && (
+			<OnboardingFrame
+				step={4}
+				title={strings.notifications.title}
+				text={strings.notifications.text.replaceAll('{time}', digestTime())}
+			>
+				<!-- DES-5 `.onb-notif`: what the morning notification looks like. -->
+				<div class="flex gap-3 rounded-lg border border-line bg-surface px-3.5 py-3 shadow-card">
+					<span class="grid size-9 shrink-0 place-items-center rounded-sm bg-accent-soft text-accent-ink">
+						<Icon name="pot" class="size-5" />
+					</span>
+					<span class="flex min-w-0 flex-col gap-0.5 font-ui">
+						<span class="text-label text-ink">{sample.title}</span>
+						<span class="text-body-s text-ink-2">{sample.more}</span>
+					</span>
+				</div>
+				<Button
+					slot="foot"
+					type="submit"
+					name="choice"
+					value="skip"
+					variant="ghost"
+					size="lg"
+					block
+				>
+					{strings.notifications.notNow}
+				</Button>
+			</OnboardingFrame>
+		)}
+		{state.step === 'shortcut' && <OnboardingShortcut {strings} installUrl={shortcutInstallUrl} />}
+		{state.step === 'done' && <OnboardingDone {strings} {state} {...doneInputs()} />}
+	</form>
+</Layout>

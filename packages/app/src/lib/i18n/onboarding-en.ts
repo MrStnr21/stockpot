@@ -37,7 +37,13 @@ export const onboardingEn = {
 		password: 'Password',
 		submit: 'Sign in',
 		wrong: 'Wrong password.',
-		throttled: 'Wrong password. Try again in {seconds} seconds.',
+		// English never picks `few` or `many`; they are here to keep the Russian layout (see plural.ts).
+		throttled: {
+			one: 'Wrong password. Try again in {seconds} second.',
+			few: 'Wrong password. Try again in {seconds} seconds.',
+			many: 'Wrong password. Try again in {seconds} seconds.',
+			other: 'Wrong password. Try again in {seconds} seconds.',
+		},
 		empty: 'Enter your password.',
 	},
 	engine: {

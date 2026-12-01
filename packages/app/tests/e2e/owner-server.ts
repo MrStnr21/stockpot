@@ -79,7 +79,7 @@ export function ownerServer(offset: number): OwnerServer {
 		return { code: await readSetupCode(server.stdout), dataDir: directory, stop }
 	}
 
-	/** Claims the instance on its setup page and lands on Today, signed in. */
+	/** Claims the instance on its setup page, finishes the first run at once and lands on Today, signed in. */
 	async function createOwner(page: Page, code: string, password: string) {
 		await page.goto(`${origin}/`)
 		await expect(page).toHaveURL(`${origin}/setup`)
@@ -87,6 +87,14 @@ export function ownerServer(offset: number): OwnerServer {
 		await page.getByLabel('Password', { exact: true }).fill(password)
 		await page.getByLabel('Repeat the password').fill(password)
 		await page.getByRole('button', { name: 'Create account' }).click()
+		await expect(page).toHaveURL(`${origin}/onboarding`)
+		await expect(page.getByRole('heading', { level: 1, name: 'Connect an engine' })).toBeVisible()
+		await page.request.post(`${origin}/onboarding`, {
+			form: { step: 'done', choice: 'done' },
+			headers: { origin },
+		})
+		await page.goto(`${origin}/`)
+		await expect(page).toHaveURL(`${origin}/`)
 		await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 	}
 

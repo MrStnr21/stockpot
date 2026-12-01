@@ -8,10 +8,12 @@ import * as v from 'valibot'
 
 import OnboardingFrame from '#/features/settings/client/onboarding-frame.astro'
 import PasswordField from '#/features/settings/client/password-field.svelte'
+import { startOnboarding } from '#/features/settings/server/onboarding'
 import { accountErrorKey, type AccountError } from '#/features/settings/shared/account'
 import Layout from '#/layouts/layout.astro'
 import { pickLocale, t } from '#/lib/i18n'
 import { instanceAuth, setupFormSchema } from '#/server/auth'
+import { instanceDb } from '#/server/db/instance'
 import { readForm } from '#/server/http'
 
 /** A redirect, or the error to show under its field (none on a first visit). */
@@ -43,8 +45,15 @@ async function handle(): Promise<Response | AccountError | null> {
 
 	const result = await auth.setUp(Astro.cookies, form.output)
 
+	if (result === 'created') {
+		// Only a new owner opens the first run; it replaces any earlier row, so a reset runs it again.
+		startOnboarding(await instanceDb(), new Date())
+
+		return Astro.redirect('/onboarding', 303)
+	}
+
 	if (result !== 'wrong_code') {
-		return Astro.redirect(result === 'created' ? '/' : '/signin', 303)
+		return Astro.redirect('/signin', 303)
 	}
 
 	Astro.response.status = 403

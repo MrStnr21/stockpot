@@ -1,0 +1,42 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { Button } from '@stockpot/ui/button'
+import { Icon } from '@stockpot/ui/icon'
+
+import type { OnboardingMessages } from '#/lib/i18n/onboarding-en'
+
+import { doneChecklist, type DoneChecklistInput } from '../shared/onboarding'
+import OnboardingFrame from './onboarding-frame.astro'
+
+interface Props extends DoneChecklistInput {
+	strings: OnboardingMessages
+	/** The digest time, HH:MM, for "at {time} it is on Today". */
+	time: string
+}
+
+const { strings, time, state, gemini } = Astro.props
+
+const { done } = strings
+---
+
+<!-- DES-5 390-07 and 768-04: what is set and what was skipped, then the first note. -->
+<OnboardingFrame step="done" title={done.title} text={done.text.replaceAll('{time}', time)}>
+	<ul class="flex flex-col gap-2.5">
+		{doneChecklist({ state, gemini }).map((row) => (
+			<li
+				data-done={String(row.ok)}
+				class="group flex items-center gap-2.5 font-ui text-body-compact font-medium text-ink data-[done=false]:text-ink-3"
+			>
+				<span class="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink group-data-[done=false]:bg-fill group-data-[done=false]:text-ink-3">
+					{row.ok && <Icon name="check" class="size-3.5" />}
+				</span>
+				{done[row.id]}
+			</li>
+		))}
+	</ul>
+	<Button slot="foot" type="submit" name="choice" value="done" size="lg" block>
+		{done.addNote}
+	</Button>
+</OnboardingFrame>

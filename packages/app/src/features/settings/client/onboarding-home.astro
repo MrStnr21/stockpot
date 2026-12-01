@@ -1,0 +1,92 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { Button } from '@stockpot/ui/button'
+
+import type { OnboardingMessages } from '#/lib/i18n/onboarding-en'
+
+import { qrSvg } from '../server/qr'
+import OnboardingFrame from './onboarding-frame.astro'
+import OnboardingHow from './onboarding-how.astro'
+
+interface Props {
+	strings: OnboardingMessages
+	/** The configured public origin: what the phone opens, as the QR code and as text. */
+	origin: string
+}
+
+const { strings, origin } = Astro.props
+
+const { home, handoff } = strings
+
+const handoffSteps = [handoff.scan, handoff.signIn, handoff.finish]
+---
+
+<!--
+	DES-5 390-04 and 768-03: the Home Screen, with iPhone copy on a phone and iPad copy from 768 px.
+	A desk browser (1440-03) gets the hand-off instead: Home Screen and push belong on the phone, and
+	"Use stockpot here instead" moves on to notifications, which a desk browser gets without one.
+-->
+<OnboardingFrame
+	step={3}
+	title={home.title}
+	desk={{ step: 2, kicker: handoff.kicker, title: handoff.title, text: handoff.text }}
+>
+	<p class="-mt-1.5 font-ui text-body text-ink-2 desk:hidden">
+		<span class="md:hidden">{home.textPhone}</span>
+		<span class="hidden md:inline">{home.textTablet}</span>
+	</p>
+	<div class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 desk:hidden">
+		<OnboardingHow icon="share">
+			{home.tapPre}
+			<b>{home.share}</b>
+			<span class="md:hidden">{home.sharePhone}</span>
+			<span class="hidden md:inline">{home.shareTablet}</span>
+		</OnboardingHow>
+		<OnboardingHow icon="addsq">
+			{home.choosePre}
+			<b>{home.addToHome}</b>
+		</OnboardingHow>
+		<OnboardingHow icon="pot">
+			{home.openPre}
+			<b>{home.openApp}</b>
+			{home.openPost}
+		</OnboardingHow>
+	</div>
+	<div class="hidden grid-cols-[var(--spacing-qr)_minmax(0,1fr)] items-center gap-7 desk:grid">
+		<div
+			role="img"
+			aria-label={handoff.qr}
+			class="size-qr overflow-hidden rounded-md ring-1 ring-line *:size-full"
+			set:html={qrSvg(origin)}
+		/>
+		<ol class="flex flex-col gap-3">
+			{handoffSteps.map((step, index) => (
+				<li class="flex items-center gap-3 font-ui text-body-compact text-ink">
+					<span class="grid size-6 shrink-0 place-items-center rounded-full bg-fill text-caption font-semibold text-ink-2">
+						{index + 1}
+					</span>
+					{step}
+				</li>
+			))}
+		</ol>
+	</div>
+	<p class="hidden font-mono text-detail font-medium text-ink-2 desk:block">{origin}</p>
+	<div slot="foot" class="contents desk:hidden">
+		<Button type="submit" name="choice" value="done" size="lg" block>
+			{home.added}
+		</Button>
+		<Button type="submit" name="choice" value="skip" variant="ghost" size="lg" block>
+			{home.skip}
+		</Button>
+	</div>
+	<div slot="foot" class="hidden desk:contents">
+		<Button href="/onboarding" size="lg" block>
+			{handoff.done}
+		</Button>
+		<Button type="submit" name="choice" value="skip" variant="ghost" size="lg" block>
+			{handoff.here}
+		</Button>
+	</div>
+</OnboardingFrame>
