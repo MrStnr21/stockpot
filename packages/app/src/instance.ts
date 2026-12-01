@@ -27,7 +27,7 @@ import {
 	readTimeZone,
 } from '#/features/settings/server'
 import { instanceRouter } from '#/instance-engines'
-import { readyNotifier } from '#/instance-push'
+import { cardMinutes, digestNotifier, readyNotifier } from '#/instance-push'
 import type { Db } from '#/server/db/client'
 import { instanceDb } from '#/server/db/instance'
 import { HttpError } from '#/server/http'
@@ -284,7 +284,6 @@ export async function instanceBatchJob(): Promise<JobDefinition<ScheduledRun>> {
 	return thisProcess.batchJob
 }
 
-/** The morning digest job src/boot.ts registers as a daily schedule. */
 export async function instanceMorningDigestJob(): Promise<JobDefinition<ScheduledRun>> {
 	thisProcess.morningDigestJob ??= instanceDb().then((db) =>
 		createMorningDigestJob({
@@ -292,6 +291,8 @@ export async function instanceMorningDigestJob(): Promise<JobDefinition<Schedule
 			limit: () => readDigestLimit(db),
 			timeZone: () => readTimeZone(db),
 			researchedNow: () => researchedNowNoteIds(db),
+			minutesOf: cardMinutes(db),
+			notify: digestNotifier(),
 		}),
 	)
 

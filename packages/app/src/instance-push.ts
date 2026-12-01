@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { readyMessage } from '#/features/push/server/messages'
+import type { DigestNotice } from '#/features/digest/server/push'
+import { digestMessage, readyMessage } from '#/features/push/server/messages'
 import { createPushSender, type PushSender } from '#/features/push/server/send'
 import { readCardView } from '#/features/research/server/card-view'
 import type { ReadyNote } from '#/features/research/server/engine-call'
@@ -10,9 +11,9 @@ import type { Db } from '#/server/db/client'
 import { instanceDb } from '#/server/db/instance'
 
 /*
- * Web Push composed with research: the push feature never reads another feature, so this entry
- * module reads the saved card and writes the "Ready" notification for it. One sender per process
- * keeps each push service's signed header between notifications.
+ * Web Push composed with research and the digest: the push feature never reads another feature, so
+ * this entry module reads the saved card and writes the "Ready" and "Digest" notifications. One
+ * sender per process keeps each push service's signed header between notifications.
  */
 
 let thisProcess: { db: Db; sender: PushSender } | undefined
@@ -66,4 +67,22 @@ export function readyNotifier(db: Db): (ready: ReadyNote) => Promise<void> {
 
 		await sender.send((locale) => readyMessage(input, locale))
 	}
+}
+
+/**
+ * The morning digest job's `notify`: sends every subscribed browser the day's "Digest", in the
+ * browser's language. A private note shows as "a private note" (see `digestMessage`).
+ */
+export function digestNotifier(): (notice: DigestNotice) => Promise<void> {
+	return async (notice) => {
+		const sender = await instancePushSender()
+
+		await sender.send((locale) => digestMessage(notice, locale))
+	}
+}
+
+/** Reading minutes of a note's saved cards, `null` for a note without one: the digest's estimate. */
+export function cardMinutes(db: Db): (noteId: number) => number | null {
+	return (noteId) =>
+		readCardView(db, noProgress, { noteId, now: new Date() })?.readingMinutes ?? null
 }
