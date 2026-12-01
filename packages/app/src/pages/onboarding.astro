@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { Button } from '@stockpot/ui/button'
 import { Icon } from '@stockpot/ui/icon'
 
+import PushStep from '#/features/push/client/push-step.svelte'
+import { vapidPublicKey } from '#/features/push/server/vapid'
 import OnboardingDone from '#/features/settings/client/onboarding-done.astro'
 import OnboardingEngine from '#/features/settings/client/onboarding-engine.svelte'
 import OnboardingFrame from '#/features/settings/client/onboarding-frame.astro'
@@ -100,6 +101,11 @@ function digestTime(): string {
 	return readSettings(db).digest.time
 }
 
+// Only the notifications step reads the VAPID key (it is made on the first read).
+const publicKey = state.step === 'notifications' ? await vapidPublicKey(db) : ''
+
+const { allow, notNow, continue: next, tryAgain, openFromHomeScreen } = strings.notifications
+
 const sample = {
 	title: messages.push.digestTitleOther.replaceAll('{count}', '7').replaceAll('{minutes}', '5'),
 	more: messages.push.digestMore
@@ -145,17 +151,13 @@ const sample = {
 						<span class="text-body-s text-ink-2">{sample.more}</span>
 					</span>
 				</div>
-				<Button
+				<PushStep
 					slot="foot"
-					type="submit"
-					name="choice"
-					value="skip"
-					variant="ghost"
-					size="lg"
-					block
-				>
-					{strings.notifications.notNow}
-				</Button>
+					client:load
+					{publicKey}
+					strings={messages.push}
+					labels={{ allow, notNow, continue: next, tryAgain, openFromHomeScreen }}
+				/>
 			</OnboardingFrame>
 		)}
 		{state.step === 'shortcut' && <OnboardingShortcut {strings} installUrl={shortcutInstallUrl} />}
