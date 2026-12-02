@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { todayApi, todayBrowser, todayItemFactory, todayView } from '#tests/setup/today-controller'
 
 import type { TodayItem } from '../shared/today'
-import type { TodayResult } from './today-api'
+import type { TodayApi, TodayResult } from './today-api'
 import { TodayController } from './today-controller.svelte'
 
 describe('TodayController', () => {
@@ -67,13 +67,13 @@ describe('TodayController', () => {
 			const saved = { ...item, action: 'dismissed', actedBy: 'today' } as const
 			const second = todayItemFactory.build()
 			const save = Promise.withResolvers<TodayResult<TodayItem>>()
+			const submitUndo = mock<TodayApi['undo']>(async () => save.promise)
+			const view = todayView([saved, second])
 
-			const controller = new TodayController(
-				todayView([saved, second]),
-				todayApi({ undo: async () => save.promise }),
-			)
+			const controller = new TodayController(view, todayApi({ undo: submitUndo }))
 
 			const undo = controller.undo(item.card.noteId)
+			expect(submitUndo).toHaveBeenCalledWith(view.digest?.id, item.card.noteId, 'dismissed')
 			expect(controller.state.openItems).toEqual([item, second])
 			expect(controller.isBusy(item.card.noteId)).toBe(true)
 			save.resolve({ kind: 'failed' })

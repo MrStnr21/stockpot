@@ -166,14 +166,13 @@ export async function instanceDigestAction(
 }
 
 export async function instanceDigestUndo(
-	digestId: number,
-	noteId: number,
+	input: { digestId: number; noteId: number; expected?: TodayAction },
 	locale: Locale = 'en',
 ): Promise<ActOutcome> {
 	const db = await instanceDb()
 	const now = new Date()
 
-	return undoItem(actionDependencies(db, now, locale), { digestId, noteId })
+	return undoItem(actionDependencies(db, now, locale), input)
 }
 
 export async function instanceDigestOpened(digestId: number): Promise<boolean> {

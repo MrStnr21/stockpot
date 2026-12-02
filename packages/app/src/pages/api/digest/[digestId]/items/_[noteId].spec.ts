@@ -39,6 +39,7 @@ describe('POST and DELETE /api/digest/:digestId/items/:noteId', () => {
 			noteId?: number | string
 			body?: unknown
 			anonymous?: boolean
+			query?: string
 		} = {},
 	) {
 		const digestId = String(input.digestId ?? fixture.digestId)
@@ -46,7 +47,7 @@ describe('POST and DELETE /api/digest/:digestId/items/:noteId', () => {
 
 		return fixture.send(method === 'POST' ? POST : DELETE, {
 			method,
-			path: `${digestId}/items/${noteId}`,
+			path: `${digestId}/items/${noteId}${input.query ?? ''}`,
 			params: { digestId, noteId },
 			body: input.body,
 			anonymous: input.anonymous,
@@ -72,12 +73,23 @@ describe('POST and DELETE /api/digest/:digestId/items/:noteId', () => {
 		['DELETE', { noteId: '0' }, 'invalid_id'],
 		['POST', { body: { action: 'unknown' } }, 'invalid_body'],
 		['POST', { body: { action: 'kept', extra: true } }, 'invalid_body'],
+		['DELETE', { query: '?action=unknown' }, 'invalid_query'],
+		['DELETE', { query: '?action=kept&action=dismissed' }, 'invalid_query'],
 	] as const)('answers 400 for %s with %j', async (method, input, code) => {
 		const response = await send(method, input)
 
 		expect(response.status).toBe(400)
 		expect(await response.json()).toMatchObject({ error: { code } })
 		expect(storedAction()).toEqual({ action: null, actedAt: null })
+	})
+
+	it('undoes without an expectation for a tab loaded before the client sent the action', async () => {
+		await send('POST', { body: { action: 'kept' } })
+
+		const undo = await send('DELETE', {})
+
+		expect(undo.status).toBe(200)
+		expect(v.parse(todayItemResponseSchema, await undo.json()).item).toMatchObject({ action: null })
 	})
 
 	it('answers 200 for a dismissal, its duplicate and an Undo, updating the soft delete', async () => {
@@ -92,7 +104,7 @@ describe('POST and DELETE /api/digest/:digestId/items/:noteId', () => {
 		expect(body.item).toMatchObject({ action: 'dismissed', actedBy: 'today' })
 		expect(note?.deletedAt).toEqual(todayAt)
 
-		const undo = await send('DELETE')
+		const undo = await send('DELETE', { query: '?action=dismissed' })
 
 		expect(undo.status).toBe(200)
 		expect(v.parse(todayItemResponseSchema, await undo.json()).item).toMatchObject({
@@ -116,6 +128,15 @@ describe('POST and DELETE /api/digest/:digestId/items/:noteId', () => {
 		expect([conflict.status, missing.status]).toEqual([409, 404])
 		expect(await conflict.json()).toMatchObject({ error: { code: 'already_acted' } })
 		expect(storedAction()).toMatchObject({ action: 'kept' })
+	})
+
+	it('answers 409 for a valid Undo action that differs from the stored action', async () => {
+		await send('POST', { body: { action: 'kept' } })
+		const undo = await send('DELETE', { query: '?action=understood' })
+
+		expect(undo.status).toBe(409)
+		expect(await undo.json()).toMatchObject({ error: { code: 'already_acted' } })
+		expect(storedAction()).toEqual({ action: 'kept', actedAt: todayAt })
 	})
 
 	it('releases the claim if the note was deleted or has an incompatible status', async () => {

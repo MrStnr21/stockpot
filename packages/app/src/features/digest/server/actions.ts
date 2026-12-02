@@ -34,6 +34,11 @@ interface ActInput extends ItemKey {
 	readonly now: Date
 }
 
+interface UndoInput extends ItemKey {
+	/** The action the client believes it undoes; a tab loaded before the client sent it names none. */
+	readonly expected?: TodayAction
+}
+
 const inFlight = new WeakMap<Db, Map<number, Promise<null>>>()
 
 /* The claim is durable, but a note effect can await the job runner. Let another request on this
@@ -152,7 +157,7 @@ export async function actOnItem(deps: ActionDependencies, input: ActInput): Prom
 	})
 }
 
-export async function undoItem(deps: ActionDependencies, input: ItemKey): Promise<ActOutcome> {
+export async function undoItem(deps: ActionDependencies, input: UndoInput): Promise<ActOutcome> {
 	const { db, effects } = deps
 	const { noteId } = input
 	const key = itemKey(input)
@@ -168,6 +173,10 @@ export async function undoItem(deps: ActionDependencies, input: ItemKey): Promis
 
 		if (action === null) {
 			return answer(deps, input)
+		}
+
+		if (input.expected !== undefined && action !== input.expected) {
+			return { kind: 'conflict' }
 		}
 
 		const oldTime =
@@ -194,6 +203,10 @@ export async function undoItem(deps: ActionDependencies, input: ItemKey): Promis
 			try {
 				await effects.reverse(noteId, action)
 			} catch (error) {
+				if (error instanceof HttpError && error.status === 404) {
+					return { kind: 'missing' }
+				}
+
 				release(input, action, () => {
 					db.update(digestItems)
 						.set({ action, actedAt })

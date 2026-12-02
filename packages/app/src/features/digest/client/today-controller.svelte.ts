@@ -172,11 +172,13 @@ export class TodayController {
 	async #change(noteId: number, change: TodayChange): Promise<void> {
 		const { digest } = this.#base
 		const item = this.#base.items.find(({ card }) => card.noteId === noteId)
+		const action = change === 'undo' ? (item?.action ?? null) : change
 
 		if (
 			this.#offline ||
 			digest === null ||
 			item === undefined ||
+			action === null ||
 			this.isBusy(noteId) ||
 			(change === 'undo' ? item.actedBy !== 'today' : item.action !== null)
 		) {
@@ -194,8 +196,8 @@ export class TodayController {
 
 		const result =
 			change === 'undo'
-				? await this.#api.undo(digest.id, noteId)
-				: await this.#api.act(digest.id, noteId, change)
+				? await this.#api.undo(digest.id, noteId, action)
+				: await this.#api.act(digest.id, noteId, action)
 
 		const current = new Map(this.#pending)
 		current.delete(noteId)
