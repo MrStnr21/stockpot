@@ -54,9 +54,10 @@ data directory readable only by the account that runs stockpot, and treat its ba
 stockpot copies the database every night into `backups/` in the data directory and keeps the newest
 14; [how to restore one](docs/install/restore.md).
 
-To run stockpot on a Mac as a service that starts when you log in, with a script for updates, follow
-[Run stockpot on a Mac](docs/install/macos.md). To open it from your phone over HTTPS, put it behind
-`tailscale serve`: [Serve stockpot over HTTPS with Tailscale](docs/install/tailscale.md).
+To build and run stockpot in a container, see [Run stockpot with Docker](docs/install/docker.md).
+For a macOS service that starts when you log in, see [Run stockpot on a Mac](docs/install/macos.md).
+To open stockpot from your phone over HTTPS, see
+[Serve stockpot over HTTPS with Tailscale](docs/install/tailscale.md).
 
 ## First run and signing in
 

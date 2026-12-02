@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 The stockpot authors
+
+services:
+  stockpot:
+    build: .
+    # Come back after a crash or a reboot, so the morning digest still runs. A stopped service stays stopped.
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:4321:4321'
+    environment:
+      - STOCKPOT_PUBLIC_ORIGIN
+      - STOCKPOT_SOURCE_URL
+      - TZ=${TZ:-UTC}
+    volumes:
+      - data:/data
+    # A stop aborts the job in hand and waits at most 10 seconds for it. The rest of the minute is for
+    # database work that cannot be interrupted, such as the nightly backup.
+    stop_grace_period: 1m
+
+volumes:
+  data:

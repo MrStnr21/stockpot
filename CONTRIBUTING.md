@@ -56,10 +56,11 @@ bun run e2e
 
 CI runs the same commands. `ci.yml` runs the whole list on every pull request and every push to
 `main`, plus a gitleaks scan of the history; on `main` it also runs `bun run notices -- --check`.
-`notices.yml` regenerates the third-party notices on pull requests that change dependencies. A pull
-request cannot be merged until the `ci.yml` jobs pass ([Review](#review) lists the rest). Run the
-full list locally before you ask for review: it is faster than waiting for CI to find the same
-failure.
+It also builds the Docker image and runs `deploy/docker/smoke.sh` on amd64 and arm64, and
+`Check, test and build` fails unless both runs pass. `notices.yml` regenerates the third-party
+notices on pull requests that change dependencies. A pull request cannot be merged until the
+`ci.yml` jobs pass ([Review](#review) lists the rest). Run the full list locally before you ask for
+review: it is faster than waiting for CI to find the same failure.
 
 For a user-facing change, also try the flow in a browser at phone and desktop widths, and say in
 the pull request what you checked.

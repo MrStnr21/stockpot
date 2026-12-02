@@ -27,6 +27,8 @@ somewhere else too, for example with your usual backup tool.
 
 ## Restore a backup
 
+With Docker, use [the container commands](docker.md#restore-a-daily-backup) instead of these steps.
+
 1. Stop stockpot, so that nothing writes to the database while you replace it.
 2. Move the damaged database and its side files out of the way, into a folder that is new each
    time. Keep them until the restore works. `stockpot.db-wal` and `stockpot.db-shm` may not exist; a
