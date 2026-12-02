@@ -3,7 +3,9 @@
 
 # The full check list, the build, the end-to-end suite and the secret scan on every pull request and
 # every push to main. The main ruleset requires these jobs, so a pull request merges only when the
-# build and the suite pass, not only the fast checks. The whole run takes about a minute.
+# build and the suite pass, not only the fast checks. The first job builds and runs the Docker image
+# on amd64 and arm64; the check job waits for it and fails unless both runs passed. The whole run
+# takes a few minutes.
 name: CI
 
 on:
