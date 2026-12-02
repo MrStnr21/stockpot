@@ -81,6 +81,7 @@ describe('createMorningDigestJob', () => {
 			researchedNow: () => researchedNow,
 			minutesOf,
 			notify,
+			notifyWeekly: mock(),
 		})
 		info = spyOn(log, 'info').mockImplementation(() => {
 			// Capture the log fields without writing to stdout.
