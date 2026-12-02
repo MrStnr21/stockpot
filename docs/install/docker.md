@@ -1,7 +1,7 @@
 # Run stockpot with Docker
 
-Compose builds stockpot from this checkout and keeps its database in a Docker volume. The published
-port is on the Docker host's IPv4 loopback address, `127.0.0.1:4321`.
+Compose can build stockpot from the checkout or pull a published image. It keeps the database in a
+Docker volume and binds the port to the Docker host's IPv4 loopback address, `127.0.0.1:4321`.
 
 ## What you need
 
@@ -12,6 +12,8 @@ port is on the Docker host's IPv4 loopback address, `127.0.0.1:4321`.
   file nor an API key. The backup and restore commands use Bash, `tar` and `gzip` on the host.
 
 ## Install
+
+To build from source, use the commands below. To pull from GHCR, see [Use a published image](#use-a-published-image).
 
 ```sh
 git clone https://github.com/MrStnr21/stockpot.git
@@ -27,6 +29,49 @@ so changing the project name on an ordinary update would start stockpot with a d
 
 Docker starts the service again after a crash or when the Docker daemon starts, for example after a
 reboot, until you stop it. Where the daemon itself only starts when you log in, so does stockpot.
+
+## Use a published image
+
+Images are available for Linux on amd64 and arm64. Pick a version from the
+[GitHub releases](https://github.com/MrStnr21/stockpot/releases) and pin its exact image tag so updates
+happen when you choose. Image tags omit the leading `v`. A prerelease has only its exact tag, such as
+`0.1.0-rc.1`. Stable releases have an exact tag, such as `0.1.0`. The moving tags `X.Y`, `X`
+(from 1.0 onward) and `latest` follow the newest stable release in that minor line, major line and
+across all lines, respectively.
+
+Clone the repository and check out the matching Git tag. For example, for `0.1.0-rc.1`, run:
+
+```sh
+git clone https://github.com/MrStnr21/stockpot.git
+cd stockpot
+git switch --detach v0.1.0-rc.1
+project=stockpot
+```
+
+Create `compose.override.yaml` next to `compose.yaml` with the following contents. If you already
+have an override, add these settings to its existing `stockpot` service. `!reset` removes the build
+configuration so Compose uses the published image.
+
+<!-- docker-smoke: image -->
+
+```yaml
+services:
+  stockpot:
+    image: ghcr.io/mrstnr21/stockpot:0.1.0-rc.1
+    build: !reset null
+```
+
+```sh
+docker compose -p "$project" pull stockpot
+docker compose -p "$project" up --no-build --wait --wait-timeout 120
+```
+
+To update, [back up the volume](#back-up-the-volume), fetch the tags with `git fetch --tags`, and
+switch to the matching new Git tag. Update the `image` tag in `compose.override.yaml` and run the
+same `pull` and `up` commands. To switch from a local build, follow the same steps and add the
+override. Keep the same project name so Compose reuses the volume. To go back to an earlier
+version, set the checkout and the `image` tag back to it and
+[restore](#restore-to-a-new-volume) the backup taken before the update.
 
 ## Sign in the first time
 
@@ -136,8 +181,9 @@ the error and take a new backup before updating. To resume service without updat
 
 ### Update
 
-After you have copied the verified archive off the volume, update the checkout and rebuild with the
-same project name. Compose replaces the container and reuses its volume.
+For a source build, update the checkout and rebuild with the same project name after copying the
+verified archive off the volume. Compose replaces the container and reuses its volume. For a
+published image, follow [Use a published image](#use-a-published-image).
 
 ```sh
 git pull --ff-only
@@ -152,8 +198,9 @@ success. If you need to go back to an earlier image, use the backup from before 
 ### Restore to a new volume
 
 Use a checkout of the commit the backed-up instance ran, or a later version that supports that
-database. An older image may be unable to use a newer database. Use the same environment settings
-as before. In Bash, set `backup` to the path of your trusted archive and choose an unused Compose
+database. An older image may be unable to use a newer database. With a published image, the tag in
+`compose.override.yaml` selects the version, not the checkout: set it to a version that meets the
+same rule. Use the same environment settings as before. In Bash, set `backup` to the path of your trusted archive and choose an unused Compose
 project name, for example `restore_project=stockpot-restored`. Keep `project` set to the original
 project name. Compose will use `<restore_project>_data` for the replacement.
 
