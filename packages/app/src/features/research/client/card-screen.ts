@@ -7,7 +7,6 @@
  */
 import type { CardMessages } from '#/lib/i18n/card-en'
 
-import type { BlockHeading } from '../shared/blocks'
 import type { CardSource, CardView } from '../shared/card-view'
 import type { CardAction } from './card-actions'
 import type { CardLayout, LevelTab, WaitButton, WaitPanel } from './card-panel'
@@ -22,6 +21,8 @@ import {
 	type TextContext,
 	type WaitTexts,
 } from './card-text'
+
+export { headingText } from '../shared/block-headings'
 
 export interface ScreenContext extends TextContext {
 	readonly strings: CardMessages
@@ -48,45 +49,6 @@ export interface WaitControl {
 export interface SourceLink extends CardSource {
 	/** The address as the card shows it: host and path, no scheme. */
 	readonly host: string
-}
-
-const headingKeys = {
-	translation: 'headingTranslation',
-	examples: 'headingExamples',
-	modelSentences: 'headingModelSentences',
-	mistake: 'headingMistake',
-	nuance: 'headingNuance',
-	synonyms: 'headingSynonyms',
-	collocations: 'headingCollocations',
-	exercises: 'headingExercises',
-	whatItIs: 'headingWhatItIs',
-	analogy: 'headingAnalogy',
-	relevance: 'headingRelevance',
-	alternatives: 'headingAlternatives',
-	worksWith: 'headingWorksWith',
-	explanation: 'headingExplanation',
-	example: 'headingExample',
-	seenIn: 'headingSeenIn',
-	inShort: 'headingInShort',
-	existing: 'headingExisting',
-	approaches: 'headingApproaches',
-	risks: 'headingRisks',
-	firstSteps: 'headingFirstSteps',
-	gaps: 'headingGaps',
-	howItWorks: 'headingHowItWorks',
-	tradeoffs: 'headingTradeoffs',
-	steps: 'headingSteps',
-	recommendation: 'headingRecommendation',
-	architecture: 'headingArchitecture',
-	unknowns: 'headingUnknowns',
-	effort: 'headingEffort',
-	prototype: 'headingPrototype',
-	milestones: 'headingMilestones',
-	tools: 'headingTools',
-} as const satisfies Record<BlockHeading, keyof CardMessages>
-
-export function headingText(strings: CardMessages, heading: BlockHeading): string {
-	return strings[headingKeys[heading]]
 }
 
 const difficultyKeys = { easy: 'easy', medium: 'medium', hard: 'hard' } as const

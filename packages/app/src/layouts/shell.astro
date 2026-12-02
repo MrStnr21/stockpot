@@ -25,6 +25,8 @@ interface Props {
 	/** The visible page heading; leave it out when the page draws its own. */
 	heading?: string
 	counts?: NavCounts
+	/** Reserves space for a fixed right aside on wide screens. */
+	aside?: boolean
 	/** Opens the capture sheet once the page runs, as on `/add`. */
 	initiallyOpen?: boolean
 	/** The public offline page leaves the sheet out: it would carry the owner's categories. */
@@ -46,6 +48,7 @@ const {
 	counts = { today: null, notes: null, base: null },
 	initiallyOpen = false,
 	capture = true,
+	aside = false,
 	layout = 'column',
 	tabBar = true,
 } = Astro.props
@@ -78,7 +81,10 @@ const captureCategories =
 ---
 
 <Layout title={`${title} · stockpot`} lang={locale}>
-	<div class="min-h-dvh md:pl-rail xl:pl-sidebar">
+	<div
+		data-aside={aside || undefined}
+		class="min-h-dvh md:pl-rail xl:pl-sidebar xl:data-aside:has-[[data-shell-aside]]:pr-aside"
+	>
 		<SideRail label={strings.nav.label} {current} {counts} strings={strings.nav} />
 		<Sidebar {current} {counts} {strings} sourceUrl={config.sourceUrl} />
 		{tabBar && (

@@ -5,6 +5,7 @@ import { cardRu } from './card-ru'
 import type { Messages } from './en'
 import { onboardingRu } from './onboarding-ru'
 import { settingsRu } from './settings-ru'
+import { todayRu } from './today-ru'
 
 export const ru: Messages = {
 	nav: {
@@ -27,12 +28,7 @@ export const ru: Messages = {
 		empty:
 			'Откройте «Сегодня», пока сервер доступен, и его последняя копия сохранится на этом устройстве.',
 	},
-	today: {
-		emptyTitle: 'Сегодня читать нечего',
-		empty:
-			'Новых карточек этим утром нет. Сохраните слово, термин или идею сегодня, и завтра в 08:30 они будут здесь.',
-		addNote: 'Добавить заметку',
-	},
+	today: todayRu,
 	notes: {
 		heading: 'Заметки',
 		select: 'Выбрать',

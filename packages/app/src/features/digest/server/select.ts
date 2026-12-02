@@ -33,7 +33,7 @@ export interface DigestSelection {
 	readonly carriedOver: readonly number[]
 }
 
-function loadCandidates(
+export function loadCandidates(
 	tx: Pick<Db, 'select' | 'selectDistinct'>,
 	researchedNow: ReadonlySet<number>,
 ): DigestCandidate[] {

@@ -22,7 +22,11 @@ const { current, counts, strings, sourceUrl } = Astro.props
 const items = navItems.filter((item) => item.key !== 'add')
 
 function countOf(key: NavKey) {
-	return key === 'today' || key === 'notes' || key === 'base' ? counts[key] : null
+	if (key === 'today') {
+		return counts.today === 0 ? null : counts.today
+	}
+
+	return key === 'notes' || key === 'base' ? counts[key] : null
 }
 ---
 

@@ -4,6 +4,7 @@
 import { cardEn } from './card-en'
 import { onboardingEn } from './onboarding-en'
 import { settingsEn, type Widen } from './settings-en'
+import { todayEn } from './today-en'
 
 /** The interface strings, in English: the source of truth for the keys every locale has. */
 export const en = {
@@ -26,12 +27,7 @@ export const en = {
 		emptyTitle: 'Nothing saved for offline reading yet',
 		empty: 'Open Today while the server is reachable, and its latest copy is kept on this device.',
 	},
-	today: {
-		emptyTitle: 'Nothing to read today',
-		empty:
-			'No new cards this morning. Save a word, term or idea today, and it is here tomorrow at 08:30.',
-		addNote: 'Add a note',
-	},
+	today: todayEn,
 	notes: {
 		heading: 'Notes',
 		select: 'Select',

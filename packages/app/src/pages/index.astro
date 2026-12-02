@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { Button } from '@stockpot/ui/button'
-import { EmptyState } from '@stockpot/ui/empty-state'
-
+import TodayIsland from '#/features/digest/client/today-island.svelte'
+import { progressOf } from '#/features/digest/client/today-model'
 import { isOnboardingOpen } from '#/features/settings/server/onboarding'
+import { instanceToday } from '#/instance-digest'
 import Shell from '#/layouts/shell.astro'
 import { pickLocale, t } from '#/lib/i18n'
 import { instanceDb } from '#/server/db/instance'
@@ -29,13 +29,20 @@ if (isAllowed('session', Astro.locals.owner) && isOnboardingOpen(await instanceD
 const locale = pickLocale(Astro.request.headers.get('accept-language'))
 
 const strings = t(locale)
+
+const view = await instanceToday(locale)
+
+const progress = progressOf(view.items)
+
+const now = new Date().toISOString()
 ---
 
-<Shell title={strings.nav.today} {locale} current="today" heading={strings.nav.today}>
-	<EmptyState icon="sun" title={strings.today.emptyTitle}>
-		{strings.today.empty}
-		<Button slot="action" href="/add">
-			{strings.today.addNote}
-		</Button>
-	</EmptyState>
+<Shell
+	title={strings.nav.today}
+	{locale}
+	current="today"
+	counts={{ today: progress.open, notes: null, base: null }}
+	aside
+>
+	<TodayIsland client:load initial={view} {locale} {now} />
 </Shell>
