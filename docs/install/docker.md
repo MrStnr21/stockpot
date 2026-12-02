@@ -37,7 +37,9 @@ Images are available for Linux on amd64 and arm64. Pick a version from the
 happen when you choose. Image tags omit the leading `v`. A prerelease has only its exact tag, such as
 `0.1.0-rc.1`. Stable releases have an exact tag, such as `0.1.0`. The moving tags `X.Y`, `X`
 (from 1.0 onward) and `latest` follow the newest stable release in that minor line, major line and
-across all lines, respectively.
+across all lines, respectively. A moving tag can pull an image newer than your checkout, so check
+out the release it currently points to. It cannot select an earlier version, so use an exact tag to
+go back or restore.
 
 Clone the repository and check out the matching Git tag. For example, for `0.1.0-rc.1`, run:
 
@@ -68,8 +70,12 @@ docker compose -p "$project" up --no-build --wait --wait-timeout 120
 
 To update, [back up the volume](#back-up-the-volume), fetch the tags with `git fetch --tags`, and
 switch to the matching new Git tag. Update the `image` tag in `compose.override.yaml` and run the
-same `pull` and `up` commands. To switch from a local build, follow the same steps and add the
-override. Keep the same project name so Compose reuses the volume.
+same `pull` and `up` commands. Keep the same project name so Compose reuses the volume.
+
+To switch from a local build, follow the same steps and add the override. Switch only to a release
+that contains the commit your build runs: stockpot does not refuse a database written by a newer
+version. After `git fetch --tags`, `git tag --contains <commit>` lists those releases. If there are
+none, wait for the next release.
 
 To go back to an earlier published version, set the checkout and the `image` tag back to it. To go
 back to a source build, remove `image` and `build: !reset null` from `compose.override.yaml`
@@ -152,7 +158,7 @@ including `stockpot.db-wal` and `stockpot.db-shm` if present.
 ### Back up the volume
 
 In Bash, create a fresh directory on the host. Keep a record of the source commit your running
-image was built from with the archive.
+image was built from with the archive, or the exact version of a published image.
 
 ```bash
 backup_dir=$(mktemp -d "$HOME/stockpot-backup.XXXXXXXX")
