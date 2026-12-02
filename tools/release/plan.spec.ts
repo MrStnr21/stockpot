@@ -186,6 +186,54 @@ describe('release plan', () => {
 			expect(await file(join(root, 'notes.md')).text()).toBe(notes)
 		})
 
+		it('uses the synthetic prerelease while Unreleased contains notes', async () => {
+			await write(
+				join(root, 'CHANGELOG.md'),
+				`## [Unreleased]\n\n${notes}\n## [0.1.0] - 2026-12-02\n\nStable notes.\n`,
+			)
+
+			const result =
+				await $`GITHUB_REF_NAME=not-a-tag bun ${script} ${image} releases.json notes.md --dry-run`
+					.cwd(root)
+					.quiet()
+
+			expect(result.text()).toContain(`tags=${refs('0.0.0-rc.0')}\n`)
+			expect(await file(join(root, 'notes.md')).text()).toBe(notes)
+		})
+
+		it('uses the newest dated release when Unreleased is empty', async () => {
+			await write(
+				join(root, 'CHANGELOG.md'),
+				'## [Unreleased]\n\n## [0.2.0] - 2026-12-02\n\nNew notes.\n\n## [0.1.0] - 2026-12-01\n\nOld notes.\n',
+			)
+
+			const result = await $`bun ${script} ${image} releases.json notes.md --dry-run`
+				.cwd(root)
+				.quiet()
+
+			expect(result.text()).toBe(
+				`version=0.2.0\nprerelease=false\nlatest=true\ntags=${refs('0.2.0', '0.2', 'latest')}\n`,
+			)
+			expect(await file(join(root, 'notes.md')).text()).toBe('New notes.\n')
+		})
+
+		it('fails the dry run without Unreleased notes or a valid dated release', async () => {
+			await write(
+				join(root, 'CHANGELOG.md'),
+				'## [Unreleased]\n\n## [0.2.0] - 2026-02-30\n\nInvalid date.\n',
+			)
+
+			const result = await $`bun ${script} ${image} releases.json notes.md --dry-run`
+				.cwd(root)
+				.quiet()
+				.nothrow()
+
+			expect(result.stderr.toString()).toContain('Dry run needs changelog notes')
+			expect([result.exitCode, result.text(), await file(join(root, 'notes.md')).exists()]).toEqual(
+				[1, '', false],
+			)
+		})
+
 		it('produces no notes or outputs for an image name containing a newline', async () => {
 			const unsafeImage = `${image}\nlatest=true`
 

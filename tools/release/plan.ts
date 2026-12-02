@@ -11,6 +11,10 @@ const imageName = /^ghcr\.io\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:(?:[._]|__|-
 
 const linkDefinition = /^ {0,3}\[[^\]]+\]:[ \t]*\S/u
 
+const datedHeading = /^## \[(?<version>[^\]]+)\] - (?<date>\d{4}-\d{2}-\d{2})$/u
+
+const unreleasedHeading = '## [Unreleased]'
+
 const releaseSchema = v.object({
 	tagName: v.pipe(v.string(), v.nonEmpty()),
 	isPrerelease: v.boolean(),
@@ -70,10 +74,48 @@ function validDate(date: string) {
 	)
 }
 
+function sectionNotes(lines: string[], start: number) {
+	const end = lines.findIndex(
+		(line, index) => index > start && (line.startsWith('## ') || linkDefinition.test(line)),
+	)
+
+	const body = lines.slice(start + 1, end === -1 ? undefined : end)
+	const first = body.findIndex((line) => line.trim() !== '')
+
+	if (first === -1) {
+		return ''
+	}
+
+	const last = body.findLastIndex((line) => line.trim() !== '')
+
+	return body.slice(first, last + 1).join('\n')
+}
+
+function dryRunTag(changelog: string) {
+	const lines = changelog.split(/\r?\n/u)
+	const unreleased = lines.findIndex((line) => line.trimEnd() === unreleasedHeading)
+
+	if (unreleased !== -1 && sectionNotes(lines, unreleased) !== '') {
+		return 'v0.0.0-rc.0'
+	}
+
+	// Keep a Changelog puts the newest release first.
+	for (const line of lines) {
+		const { version = '', date = '' } = datedHeading.exec(line.trimEnd())?.groups ?? {}
+		const tag = `v${version}`
+
+		if (parseTag(tag)?.prerelease === false && validDate(date)) {
+			return tag
+		}
+	}
+
+	throw new Error('Dry run needs changelog notes in [Unreleased] or a dated release section')
+}
+
 function extractNotes(changelog: string, { version, prerelease }: Version) {
 	const lines = changelog.split(/\r?\n/u)
 	const prefix = `## [${version}] - `
-	const heading = prerelease ? '## [Unreleased]' : `${prefix}YYYY-MM-DD`
+	const heading = prerelease ? unreleasedHeading : `${prefix}YYYY-MM-DD`
 
 	const start = lines.findIndex((line) => {
 		const text = line.trimEnd()
@@ -87,20 +129,13 @@ function extractNotes(changelog: string, { version, prerelease }: Version) {
 		throw new Error(`Missing changelog heading: ${heading}`)
 	}
 
-	const end = lines.findIndex(
-		(line, index) => index > start && (line.startsWith('## ') || linkDefinition.test(line)),
-	)
+	const notes = sectionNotes(lines, start)
 
-	const body = lines.slice(start + 1, end === -1 ? undefined : end)
-	const first = body.findIndex((line) => line.trim() !== '')
-
-	if (first === -1) {
+	if (notes === '') {
 		throw new Error(`Empty changelog section: ${lines[start]}`)
 	}
 
-	const last = body.findLastIndex((line) => line.trim() !== '')
-
-	return `${body.slice(first, last + 1).join('\n')}\n`
+	return `${notes}\n`
 }
 
 export function createReleasePlan({
@@ -165,10 +200,18 @@ export function createReleasePlan({
 }
 
 async function main() {
-	const [image = '', releasesPath = '', notesPath = '', extra] = argv.slice(2)
+	const [image = '', releasesPath = '', notesPath = '', mode, extra] = argv.slice(2)
 
-	if (image === '' || releasesPath === '' || notesPath === '' || extra !== undefined) {
-		throw new Error('Usage: bun tools/release/plan.ts <image> <releases.json> <notes.md>')
+	if (
+		image === '' ||
+		releasesPath === '' ||
+		notesPath === '' ||
+		(mode !== undefined && mode !== '--dry-run') ||
+		extra !== undefined
+	) {
+		throw new Error(
+			'Usage: bun tools/release/plan.ts <image> <releases.json> <notes.md> [--dry-run]',
+		)
 	}
 
 	const [changelog, releasesJson] = await Promise.all([
@@ -183,7 +226,7 @@ async function main() {
 	}
 
 	const { version, prerelease, latest, tags, notes } = createReleasePlan({
-		tag: env.GITHUB_REF_NAME ?? '',
+		tag: mode === '--dry-run' ? dryRunTag(changelog) : (env.GITHUB_REF_NAME ?? ''),
 		image,
 		changelog,
 		releases: releases.output,
