@@ -53,7 +53,7 @@ describe('instance digest', () => {
 		const { digestId, noteId } = fixture
 		const acted = await instanceDigestAction({ digestId, noteId, action: 'understood' })
 		const read = note()?.status
-		const undo = await instanceDigestUndo(digestId, noteId)
+		const undo = await instanceDigestUndo({ digestId, noteId, expected: 'understood' })
 
 		expect(acted).toMatchObject({ kind: 'ok', item: { action: 'understood', actedBy: 'today' } })
 		expect(read).toBe('read')
@@ -69,7 +69,7 @@ describe('instance digest', () => {
 
 		expect(note()?.keptAt).toEqual(todayAt)
 
-		await instanceDigestUndo(digestId, noteId)
+		await instanceDigestUndo({ digestId, noteId, expected: 'kept' })
 
 		expect(note()?.keptAt).toBeNull()
 	})
@@ -110,7 +110,7 @@ describe('instance digest', () => {
 			},
 		])
 
-		const undone = await instanceDigestUndo(digestId, noteId)
+		const undone = await instanceDigestUndo({ digestId, noteId, expected: 'deeper' })
 
 		expect(undone).toMatchObject({ kind: 'ok', item: { action: null, actedBy: null } })
 		expect(jobRows(db)).toEqual(jobs)

@@ -33,7 +33,7 @@ describe('createTodayApi', () => {
 			.mockResolvedValueOnce(Response.json({ item }))
 
 		expect(await api.act(7, noteId, 'deeper')).toEqual({ kind: 'ok', value: item })
-		expect(await api.undo(7, noteId)).toEqual({ kind: 'ok', value: item })
+		expect(await api.undo(7, noteId, 'kept')).toEqual({ kind: 'ok', value: item })
 		expect(fetch.mock.calls).toEqual([
 			[
 				`/api/digest/7/items/${noteId}`,
@@ -43,7 +43,7 @@ describe('createTodayApi', () => {
 					body: '{"action":"deeper"}',
 				},
 			],
-			[`/api/digest/7/items/${noteId}`, { method: 'DELETE' }],
+			[`/api/digest/7/items/${noteId}?action=kept`, { method: 'DELETE' }],
 		])
 	})
 
@@ -90,7 +90,7 @@ describe('createTodayApi', () => {
 			.mockResolvedValueOnce(Response.json(null))
 
 		expect(await api.more(7)).toEqual({ kind: 'failed' })
-		expect(await api.undo(7, 6)).toEqual({ kind: 'failed' })
+		expect(await api.undo(7, 6, 'kept')).toEqual({ kind: 'failed' })
 		expect(await api.opened(7)).toEqual({ kind: 'failed' })
 	})
 })

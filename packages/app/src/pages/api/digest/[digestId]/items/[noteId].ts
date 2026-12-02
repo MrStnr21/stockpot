@@ -13,6 +13,8 @@ import { readId, type DigestContext } from '../../_request'
 
 const actionBody = v.strictObject({ action: todayActionSchema })
 
+const undoAction = v.strictTuple([todayActionSchema])
+
 function respond(outcome: ActOutcome): Response {
 	if (outcome.kind === 'ok') {
 		return Response.json({ item: outcome.item }, { headers: { 'cache-control': 'no-store' } })
@@ -40,7 +42,14 @@ export const POST = route.authorized<DigestContext>(async ({ params, request }) 
 export const DELETE = route.authorized<DigestContext>(async ({ params, request }) => {
 	const digestId = readId(params, 'digestId')
 	const noteId = readId(params, 'noteId')
+	const action = v.safeParse(undoAction, new URL(request.url).searchParams.getAll('action'))
+
+	if (!action.success) {
+		throw new HttpError(400, { code: 'invalid_query', message: 'Use one valid action for Undo.' })
+	}
+
+	const [expected] = action.output
 	const locale = pickLocale(request.headers.get('accept-language'))
 
-	return respond(await instanceDigestUndo(digestId, noteId, locale))
+	return respond(await instanceDigestUndo({ digestId, noteId, expected }, locale))
 })

@@ -21,7 +21,7 @@ type TodayFetch = (url: string, init: RequestInit) => Promise<Response>
 export interface TodayApi {
 	today: (signal: AbortSignal) => Promise<TodayResult<TodayView>>
 	act: (digestId: number, noteId: number, action: TodayAction) => Promise<TodayResult<TodayItem>>
-	undo: (digestId: number, noteId: number) => Promise<TodayResult<TodayItem>>
+	undo: (digestId: number, noteId: number, action: TodayAction) => Promise<TodayResult<TodayItem>>
 	opened: (digestId: number) => Promise<TodayResult<null>>
 	more: (digestId: number) => Promise<TodayResult<TodayView>>
 }
@@ -91,8 +91,12 @@ export function createTodayApi({ fetch }: { readonly fetch: TodayFetch }): Today
 				200,
 				itemAnswer,
 			),
-		undo: async (digestId, noteId) =>
-			request(async () => fetch(itemPath(digestId, noteId), { method: 'DELETE' }), 200, itemAnswer),
+		undo: async (digestId, noteId, action) =>
+			request(
+				async () => fetch(`${itemPath(digestId, noteId)}?action=${action}`, { method: 'DELETE' }),
+				200,
+				itemAnswer,
+			),
 		opened: async (digestId) =>
 			request(
 				async () => fetch(`${digestPath(digestId)}/opened`, { method: 'POST' }),

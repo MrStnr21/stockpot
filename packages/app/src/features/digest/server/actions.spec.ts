@@ -151,7 +151,7 @@ describe('actOnItem', () => {
 		const bound = deps()
 		const first = actOnItem(bound, { digestId, noteId, action: 'kept', now })
 		await started.promise
-		const undo = undoItem(bound, { digestId, noteId })
+		const undo = undoItem(bound, { digestId, noteId, expected: 'kept' })
 		const snapshot = row()
 
 		finish.resolve({ deeperLevel: null })

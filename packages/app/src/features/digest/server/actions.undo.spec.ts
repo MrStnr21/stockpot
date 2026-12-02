@@ -73,7 +73,7 @@ describe('undoItem', () => {
 		async (action) => {
 			await setup(action)
 			const bound = deps()
-			const input = { digestId, noteId }
+			const input = { digestId, noteId, expected: action }
 			const [first, second] = await Promise.all([undoItem(bound, input), undoItem(bound, input)])
 
 			expect(first).toMatchObject({ kind: 'ok', item: { action: null } })
@@ -86,7 +86,7 @@ describe('undoItem', () => {
 	it('clears deeper without a reverse effect', async () => {
 		await setup('deeper')
 
-		expect(await undoItem(deps(), { digestId, noteId })).toMatchObject({
+		expect(await undoItem(deps(), { digestId, noteId, expected: 'deeper' })).toMatchObject({
 			kind: 'ok',
 			item: { action: null },
 		})
@@ -97,17 +97,46 @@ describe('undoItem', () => {
 	it('returns the unchanged item when the note effect came from elsewhere', async () => {
 		await setup(null)
 
-		expect(await undoItem(deps('kept'), { digestId, noteId })).toMatchObject({
-			kind: 'ok',
-			item: { action: 'kept' },
-		})
+		expect(await undoItem(deps('kept'), { digestId, noteId, expected: 'dismissed' })).toMatchObject(
+			{
+				kind: 'ok',
+				item: { action: 'kept' },
+			},
+		)
 		expect(reverse).not.toHaveBeenCalled()
 	})
 
 	it('reports a missing item', async () => {
-		expect(await undoItem(deps(), { digestId, noteId })).toEqual({ kind: 'missing' })
+		expect(await undoItem(deps(), { digestId, noteId, expected: 'kept' })).toEqual({
+			kind: 'missing',
+		})
 		expect(reverse).not.toHaveBeenCalled()
 	})
+
+	it('preserves a different action and its time when Undo names a stale action', async () => {
+		await setup('kept')
+
+		expect(await undoItem(deps(), { digestId, noteId, expected: 'understood' })).toEqual({
+			kind: 'conflict',
+		})
+		expect(row()).toMatchObject({ action: 'kept', actedAt })
+		expect(reverse).not.toHaveBeenCalled()
+	})
+
+	it.each(['kept', 'understood', 'dismissed'] as const)(
+		'keeps the %s claim cleared when the note to reverse is missing',
+		async (action) => {
+			await setup(action)
+			reverse.mockRejectedValue(new HttpError(404, { code: 'not_found', message: 'Missing note.' }))
+			const bound = { ...deps(), readItem: () => null }
+			const input = { digestId, noteId, expected: action }
+
+			expect(await undoItem(bound, input)).toEqual({ kind: 'missing' })
+			expect(row()).toMatchObject({ action: null, actedAt: null })
+			expect(await undoItem(bound, input)).toEqual({ kind: 'missing' })
+			expect(reverse.mock.calls).toEqual([[noteId, action]])
+		},
+	)
 
 	it('restores the original action and time if reversal fails', async () => {
 		await setup('understood')
@@ -115,7 +144,9 @@ describe('undoItem', () => {
 			new HttpError(409, { code: 'status_conflict', message: 'Effect failed.' }),
 		)
 
-		expect(await undoItem(deps(), { digestId, noteId })).toEqual({ kind: 'conflict' })
+		expect(await undoItem(deps(), { digestId, noteId, expected: 'understood' })).toEqual({
+			kind: 'conflict',
+		})
 		expect(row()).toMatchObject({ action: 'understood', actedAt })
 	})
 })
