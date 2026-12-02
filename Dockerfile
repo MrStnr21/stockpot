@@ -10,6 +10,9 @@ COPY package.json bun.lock bunfig.toml ./
 COPY packages/app/package.json ./packages/app/
 COPY packages/ui/package.json ./packages/ui/
 COPY tools/package.json ./tools/
+# COPY keeps the checkout's modes, which are owner-only after a clone under a restrictive umask, and
+# the server runs as another user. Give read access to everything copied from the checkout.
+RUN chmod -R a+rX /app
 
 FROM manifests AS build
 RUN bun install --frozen-lockfile --ignore-scripts
@@ -17,10 +20,13 @@ COPY packages/app/astro.config.ts packages/app/svelte.config.js packages/app/tsc
 COPY packages/app/src/ ./packages/app/src/
 COPY packages/app/public/ ./packages/app/public/
 COPY packages/ui/src/ ./packages/ui/src/
-RUN bun run build
+# The build copies migrations and public files into dist with their modes.
+RUN chmod -R a+rX packages/app/src packages/app/public packages/ui/src && bun run build
 
 FROM manifests AS production-dependencies
 RUN bun install --frozen-lockfile --ignore-scripts --production
+COPY LICENSE THIRD_PARTY_NOTICES.md ./
+RUN chmod a+r LICENSE THIRD_PARTY_NOTICES.md
 
 FROM base AS runtime
 ENV HOST=0.0.0.0 \
@@ -29,8 +35,7 @@ ENV HOST=0.0.0.0 \
     STOCKPOT_DATA_DIR=/data \
     TZ=UTC
 
-COPY LICENSE THIRD_PARTY_NOTICES.md ./
-COPY --from=production-dependencies /app/package.json ./
+COPY --from=production-dependencies /app/LICENSE /app/THIRD_PARTY_NOTICES.md /app/package.json ./
 COPY --from=production-dependencies /app/node_modules/ ./node_modules/
 # Workspace directories include any nested dependencies left by the hoisted install.
 COPY --from=production-dependencies /app/packages/app/ ./packages/app/
