@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { faker } from '@faker-js/faker'
 import type { DbTransientParams } from '#tests/factories/db'
 import { Factory } from 'fishery'
 
+import type { TodayCard } from '#/features/digest/shared/today'
 import { digestItems, digests } from '#/server/db/schema/digests'
 
 /** A digest with a unique day; `create()` inserts it into the spec's database. */
@@ -45,3 +47,15 @@ export const digestItemRowFactory = Factory.define<
 
 	return { digestId, noteId, position }
 })
+
+/** Compact card fields supplied by a digest spec's card reader. */
+export const todayCardFactory = Factory.define<Omit<TodayCard, 'reason'>>(({ sequence }) => ({
+	noteId: sequence,
+	title: faker.word.noun(),
+	isPrivate: false,
+	category: null,
+	flag: null,
+	minutes: 1,
+	sense: null,
+	block: null,
+}))
