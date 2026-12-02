@@ -74,7 +74,8 @@ override. Keep the same project name so Compose reuses the volume.
 To go back to an earlier published version, set the checkout and the `image` tag back to it. To go
 back to a source build, remove `image` and `build: !reset null` from `compose.override.yaml`
 (delete the file if nothing else is left) and check out the commit that build came from. Then
-[restore](#restore-to-a-new-volume) the backup taken before the update.
+[restore](#restore-to-a-new-volume) the backup taken before the update. The checkout is then on a
+single commit, so run `git switch main` before you [update](#update) that source build again.
 
 ## Sign in the first time
 
