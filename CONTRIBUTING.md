@@ -127,6 +127,24 @@ three `ci.yml` jobs green and the `review/independent` status, every review thre
 every comment has an answer; the `main` ruleset enforces all but the last. The status records an
 independent review of that one commit, so a new push needs a new review.
 
+## Releasing
+
+For a prerelease, keep the notes under `## [Unreleased]`. For a stable release, move them into
+`## [X.Y.Z] - YYYY-MM-DD` before merging the release preparation into `main`.
+
+An annotated tag on `main` starts the release workflow. Use `vX.Y.Z` for stable releases or
+`vX.Y.Z-rc.N` for a release candidate (`alpha.N` and `beta.N` are also supported).
+Push one tag at a time. The workflow runs CI on the tagged commit, pushes the amd64 and arm64
+images to GHCR by digest, and tests both images before publishing the version tag. It then creates
+the GitHub release with the changelog notes and the index digest. The
+[Docker guide](docs/install/docker.md#use-a-published-image) lists the tags and shows how to
+install or update.
+
+Pull requests that change release inputs run the planner, then build and smoke-test the image on
+both architectures without pushing it. Publishing runs only on tag pushes. GHCR starts the package as private.
+After the first release is verified, the repository owner can make the package public so
+operators can pull it anonymously.
+
 ## Guidelines
 
 - [Runtime](docs/guidelines/runtime.md): Bun APIs over Node, imported from `bun`.

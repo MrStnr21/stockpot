@@ -1,0 +1,349 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 The stockpot authors
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/workflows/ci.yml
+      - tools/release/**
+      - deploy/docker/**
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - CHANGELOG.md
+      - docs/install/docker.md
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BUILDKIT_IMAGE: moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+  IMAGE_DESCRIPTION: Toss in the scraps of your day. Wake up to broth.
+  # Slurp distinguishes an empty response from a valid empty release list.
+  RELEASE_FINGERPRINT: >-
+    if length == 1 and (.[0] | type == "array")
+    then .[0] | sort_by(.tagName) | map([.tagName, .isPrerelease])
+    else error("Expected a published release list") end
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      image: ${{ steps.plan.outputs.image }}
+      version: ${{ steps.plan.outputs.version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      latest: ${{ steps.plan.outputs.latest }}
+      tags: ${{ steps.plan.outputs.tags }}
+      fingerprint: ${{ steps.plan.outputs.fingerprint }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the tag and read published releases
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head=$(git rev-parse HEAD)
+          tagged=$(git rev-parse --verify "refs/tags/$GITHUB_REF_NAME^{commit}")
+          if [[ "$tagged" != "$head" || "$head" != "$GITHUB_SHA" ]] ||
+             ! git merge-base --is-ancestor "$head" origin/main; then
+            printf '%s\n' 'The release tag must point to the triggering commit on main.' >&2
+            exit 1
+          fi
+          gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 \
+            --json tagName,isPrerelease >"$RUNNER_TEMP/releases.json"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Plan the release
+        id: plan
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          releases="$RUNNER_TEMP/releases.json"
+          options=()
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            printf '[]\n' >"$releases"
+            options+=(--dry-run)
+          fi
+          fingerprint=$(jq -ces "$RELEASE_FINGERPRINT" "$releases")
+          plan=$(bun tools/release/plan.ts "$image" "$releases" "$RUNNER_TEMP/release-notes.md" "${options[@]}")
+          printf '%s\nimage=%s\nfingerprint=%s\n' "$plan" "$image" "$fingerprint" >>"$GITHUB_OUTPUT"
+          printf '### Release plan\n\n```text\n%s\n```\n' "$plan" >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Save release notes
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/release-notes.md
+          if-no-files-found: error
+          overwrite: true
+
+  ci:
+    if: github.event_name == 'push'
+    needs: plan
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  image-check:
+    if: github.event_name == 'pull_request'
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy: &native_builds
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build and smoke the local image
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGE: ${{ needs.plan.outputs.image }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          ref=$(bash deploy/docker/build-image.sh "$ARCH" load "$IMAGE:$VERSION")
+          bash deploy/docker/smoke.sh "$ARCH" "$ref" "$VERSION"
+
+  image:
+    if: github.event_name == 'push'
+    needs: [plan, ci]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy: *native_builds
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - &registry_login
+        name: Log in to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push and smoke the image by digest
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGE: ${{ needs.plan.outputs.image }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          ref=$(bash deploy/docker/build-image.sh "$ARCH" push "$IMAGE")
+          bash deploy/docker/smoke.sh "$ARCH" "$ref" "$VERSION"
+          printf '%s\n' "${ref##*@}" >"$RUNNER_TEMP/digest.txt"
+
+      - &registry_logout
+        name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
+
+      - name: Save the smoked digest
+        uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digest.txt
+          if-no-files-found: error
+          overwrite: true
+
+  manifest:
+    if: github.event_name == 'push'
+    needs: [plan, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.index.outputs.digest }}
+    steps:
+      - name: Fetch the smoked digests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: digest-*
+          path: ${{ runner.temp }}/digests
+
+      - *registry_login
+
+      - &verify_plan
+        name: Check the tag and published releases still match the plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_FINGERPRINT: ${{ needs.plan.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq '.sha')
+          if [[ "$tagged" != "$GITHUB_SHA" ]]; then
+            printf '%s\n' 'The release tag moved. Refusing to publish.' >&2
+            exit 1
+          fi
+          fingerprint=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 \
+            --json tagName,isPrerelease | jq -ces "$RELEASE_FINGERPRINT")
+          if [[ "$fingerprint" != "$EXPECTED_FINGERPRINT" ]]; then
+            printf '%s\n' 'Published releases changed since planning. Use "Re-run all jobs".' >&2
+            exit 1
+          fi
+
+      - name: Publish and verify the image index
+        id: index
+        env:
+          IMAGE: ${{ needs.plan.outputs.image }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          TAGS: ${{ needs.plan.outputs.tags }}
+        run: |
+          set -euo pipefail
+          read -r amd64 <"$RUNNER_TEMP/digests/digest-amd64/digest.txt"
+          read -r arm64 <"$RUNNER_TEMP/digests/digest-arm64/digest.txt"
+          digest_pattern='^sha256:[0-9a-f]{64}$'
+          if [[ ! "$amd64" =~ $digest_pattern || ! "$arm64" =~ $digest_pattern || "$amd64" == "$arm64" ]]; then
+            printf '%s\n' 'Expected two different smoked image digests.' >&2
+            exit 1
+          fi
+          read -ra tags <<<"$TAGS"
+          [[ "${tags[0]}" == "$IMAGE:$VERSION" ]]
+          tag_args=()
+          for tag in "${tags[@]}"; do
+            tag_args+=(--tag "$tag")
+          done
+
+          docker buildx imagetools create "${tag_args[@]}" \
+            --annotation "index:org.opencontainers.image.description=$IMAGE_DESCRIPTION" \
+            --annotation "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --annotation 'index:org.opencontainers.image.licenses=AGPL-3.0-or-later' \
+            --annotation "index:org.opencontainers.image.version=$VERSION" \
+            --annotation "index:org.opencontainers.image.revision=$GITHUB_SHA" \
+            "$IMAGE@$amd64" "$IMAGE@$arm64"
+
+          index_digest() {
+            docker buildx imagetools inspect --format '{{json .Manifest}}' "$1" |
+              jq -er --arg pattern "$digest_pattern" '.digest | strings | select(test($pattern))'
+          }
+          digest=$(index_digest "$IMAGE:$VERSION")
+          docker buildx imagetools inspect --raw "$IMAGE@$digest" |
+            jq -e --arg amd64 "$amd64" --arg arm64 "$arm64" '
+              .mediaType == "application/vnd.oci.image.index.v1+json" and
+              ([.manifests[] | [.platform.os, .platform.architecture, .digest]] | sort) ==
+              [["linux", "amd64", $amd64], ["linux", "arm64", $arm64]]
+            ' >/dev/null
+          for tag in "${tags[@]}"; do
+            actual=$(index_digest "$tag")
+            if [[ "$actual" != "$digest" ]]; then
+              printf 'Unexpected index digest for %s.\n' "$tag" >&2
+              exit 1
+            fi
+          done
+          printf 'digest=%s\n' "$digest" >>"$GITHUB_OUTPUT"
+
+      - *registry_logout
+
+  release:
+    if: github.event_name == 'push'
+    needs: [plan, manifest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - name: Fetch release notes
+        uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}
+
+      - *verify_plan
+
+      - *registry_login
+
+      # Another run that failed before its release leaves the release list unchanged but may have moved a tag.
+      - name: Check the image tags still point at the planned index
+        env:
+          TAGS: ${{ needs.plan.outputs.tags }}
+          DIGEST: ${{ needs.manifest.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ || -z "$TAGS" ]]; then
+            printf '%s\n' 'Expected the planned image tags and index digest.' >&2
+            exit 1
+          fi
+          read -ra tags <<<"$TAGS"
+          for tag in "${tags[@]}"; do
+            actual=$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$tag" | jq -er '.digest')
+            if [[ "$actual" != "$DIGEST" ]]; then
+              printf '%s no longer points at the planned index. Use "Re-run all jobs".\n' "$tag" >&2
+              exit 1
+            fi
+          done
+
+      - *registry_logout
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.plan.outputs.image }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          LATEST: ${{ needs.plan.outputs.latest }}
+          DIGEST: ${{ needs.manifest.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          test -s "$RUNNER_TEMP/release-notes.md"
+          notes="$RUNNER_TEMP/release-body.md"
+          {
+            printf 'Docker image: `%s:%s`\n\n' "$IMAGE" "$VERSION"
+            printf 'Image by digest: `%s@%s`\n\n' "$IMAGE" "$DIGEST"
+            printf 'Platforms: `linux/amd64` and `linux/arm64`\n\n'
+            cat "$RUNNER_TEMP/release-notes.md"
+          } >"$notes"
+          options=()
+          if [[ "$PRERELEASE" == true ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "stockpot $VERSION" --notes-file "$notes" --latest="$LATEST" "${options[@]}"

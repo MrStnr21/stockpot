@@ -95,7 +95,7 @@ check_persisted_owner() {
 }
 
 compose_project() {
-  docker compose -f compose.yaml --project-name "$project" "$@"
+  docker compose --project-name "$project" "$@"
 }
 
 container_id() {
@@ -199,12 +199,30 @@ check_container() {
     || fail 'Expected one published port on 127.0.0.1:4321.'
 }
 
-# Execute the guide's fenced blocks so the smoke run cannot drift from the restore instructions.
+check_release_image() {
+  local image revision source_url
+  image=$(docker inspect --type container --format '{{.Image}}' "$1")
+  revision=$(git rev-parse HEAD)
+  source_url="${GITHUB_SERVER_URL:?}/${GITHUB_REPOSITORY:?}"
+  docker image inspect "$image" |
+    jq -e --arg ref "$2" --arg version "$3" --arg revision "$revision" --arg source "$source_url" '
+      .[0] |
+      (if ($ref | contains("@")) then ((.RepoDigests // []) | index($ref)) != null
+       else ((.RepoTags // []) | index($ref)) != null end) and
+      (.Config.Labels | .["org.opencontainers.image.revision"] == $revision and
+        .["org.opencontainers.image.version"] == $version and
+        .["org.opencontainers.image.licenses"] == "AGPL-3.0-or-later" and
+        .["org.opencontainers.image.title"] == "stockpot" and
+        .["org.opencontainers.image.source"] == $source)
+    ' >/dev/null || fail 'Container image reference or OCI labels differ from the release build.'
+}
+
+# Read the guide's fenced blocks so the smoke run tests the documented configuration and commands.
 read_recipe() {
-  awk -v marker="<!-- docker-smoke: $1 -->" '
+  awk -v marker="<!-- docker-smoke: $1 -->" -v lang="${2:-bash}" '
     $0 == marker { marked = 1; next }
     marked && !body && NF {
-      if ($0 != "```bash") exit 1
+      if ($0 != "```" lang) exit 1
       body = 1
       next
     }
@@ -283,13 +301,26 @@ main() {
   set -Eeuo pipefail
   umask 077
 
-  local arch=${1:-} machine id volume new_id new_volume state
+  local arch=${1:-} ref=${2:-} version=${3:-} machine id volume new_id new_volume state
+  local -a up_options=()
+  local usage='Usage: bash deploy/docker/smoke.sh <amd64|arm64> [<image-ref> <version>]'
+  case $# in
+    1) ;;
+    3)
+      [[ $ref =~ ^[a-z0-9][a-z0-9./_-]*(:[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}|@sha256:[0-9a-f]{64})$ && -n $version ]] ||
+        fail "$usage"
+      up_options=(--no-build --pull missing)
+      ;;
+    *) fail "$usage" ;;
+  esac
   machine=$(uname -sm)
   case "$arch:$machine" in
     'amd64:Linux x86_64' | 'arm64:Linux aarch64') ;;
     *) fail "Run on a native Linux amd64 or arm64 runner: bash deploy/docker/smoke.sh amd64|arm64." ;;
   esac
   [[ ! -e .env && ! -L .env ]] || fail 'Expected a checkout without .env.'
+  unset COMPOSE_PATH_SEPARATOR
+  export COMPOSE_FILE=compose.yaml
   unset STOCKPOT_PUBLIC_ORIGIN STOCKPOT_SOURCE_URL TZ COMPOSE_ENV_FILES
 
   # The EXIT trap also needs these after main returns.
@@ -304,16 +335,30 @@ main() {
   trap 'exit 143' TERM
   trap 'printf "Smoke command failed at line %d.\n" "$LINENO" >&2' ERR
 
-  printf 'Checking the filtered Docker build context.\n'
-  audit_context
+  if [[ -n $ref ]]; then
+    read_recipe image yaml | sed "s|^    image: .*|    image: '$ref'|" >"$scratch/compose.override.yaml"
+    export COMPOSE_FILE="compose.yaml:$scratch/compose.override.yaml"
+  else
+    [[ ! -e compose.override.yaml && ! -L compose.override.yaml ]] || fail 'Expected no compose.override.yaml.'
+    printf 'Checking the filtered Docker build context.\n'
+    audit_context
+  fi
 
   project=$(openssl rand -hex 8)
   project="stockpot-smoke-$project"
   printf 'Starting the clean Compose install on %s.\n' "$arch"
   compose_project config -q
-  compose_project up --wait --wait-timeout 120 </dev/null >"$scratch/up.log" 2>&1
+  if [[ -n $ref ]]; then
+    compose_project config --format json |
+      jq -e --arg ref "$ref" '.services.stockpot | .image == $ref and .build == null' >/dev/null ||
+      fail 'The documented override must select the release image and remove the build context.'
+  fi
+  compose_project up "${up_options[@]}" --wait --wait-timeout 120 </dev/null >"$scratch/up.log" 2>&1
   id=$(container_id)
   check_container "$id" "$arch"
+  if [[ -n $ref ]]; then
+    check_release_image "$id" "$ref" "$version"
+  fi
   volume=$(data_volume "$id") || fail 'Expected a writable named volume at /data.'
   [[ $volume == "${project}_data" ]] || fail 'Expected the smoke project to own its data volume.'
   check_health
@@ -326,7 +371,7 @@ main() {
   state=$(container_state "$id")
   [[ $state == 'exited exit=0' || $state == 'exited exit=0 health='* ]] \
     || fail 'Expected a clean container exit after stop.'
-  compose_project up --force-recreate --wait --wait-timeout 120 </dev/null >"$scratch/recreate.log" 2>&1
+  compose_project up "${up_options[@]}" --force-recreate --wait --wait-timeout 120 </dev/null >"$scratch/recreate.log" 2>&1
   new_id=$(container_id)
   [[ $new_id != "$id" ]] || fail 'Compose did not replace the container.'
   new_volume=$(data_volume "$new_id") || fail 'Replacement lost its writable named volume.'

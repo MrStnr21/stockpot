@@ -2,11 +2,9 @@
 
 All notable changes to stockpot are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version section.
 
 ## [Unreleased]
-
-The foundation: a repository that builds, checks itself and documents how it is built. Nothing runs
-as a product yet.
 
 ### Added
 
@@ -24,3 +22,8 @@ as a product yet.
 - Engineering principles, architecture, contributor guidelines, the contributing guide, security
   and support policies, this changelog, the roadmap, and a check for broken links in the docs
   ([#6](https://github.com/MrStnr21/stockpot/issues/6)).
+- A Docker image and Compose setup with backup and restore instructions
+  ([#58](https://github.com/MrStnr21/stockpot/issues/58)).
+- A tag-triggered workflow that publishes amd64 and arm64 images to GHCR and creates a GitHub
+  release from this changelog
+  ([#59](https://github.com/MrStnr21/stockpot/issues/59)).
