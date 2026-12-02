@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { faker } from '@faker-js/faker'
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
+
+import { ownerServer } from './owner-server'
+import { openedAt, seedToday } from './seed-today'
+
+const { origin, startServer, createOwner } = ownerServer(12)
+
+const password = faker.internet.password({ length: 16 })
+
+const sizes = [
+	{ width: 390, height: 844 },
+	{ width: 768, height: 1024 },
+	{ width: 1440, height: 900 },
+] as const
+
+function card(page: Page, name: string) {
+	return page.getByRole('article', { name, exact: true })
+}
+
+async function loaded(page: Page) {
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(1)
+}
+
+async function gotoToday(page: Page) {
+	await page.goto(`${origin}/`)
+	await loaded(page)
+}
+
+async function drag(page: Page, surface: Locator, dx: number) {
+	const title = surface.getByRole('heading', { level: 3 })
+
+	await title.scrollIntoViewIfNeeded()
+
+	const box = await title.boundingBox()
+
+	if (box === null) {
+		throw new Error('The card has no visible swipe surface')
+	}
+
+	const x = box.x + box.width / 2
+	const y = box.y + box.height / 2
+
+	await page.mouse.move(x, y)
+	await page.mouse.down()
+	await page.mouse.move(x + dx, y, { steps: 8 })
+}
+
+async function saved(page: Page, method: 'POST' | 'DELETE', input: () => Promise<void>) {
+	const reply = page.waitForResponse(
+		(response) => response.url().includes('/items/') && response.request().method() === method,
+	)
+
+	await input()
+
+	const response = await reply
+
+	expect(response.status()).toBe(200)
+}
+
+async function attach(page: Page, name: string) {
+	await test.info().attach(name, {
+		body: await page.screenshot({ fullPage: true }),
+		contentType: 'image/png',
+	})
+}
+
+async function attachSizes(page: Page, scheme: string, state: string) {
+	for (const size of sizes) {
+		// oxlint-disable-next-line no-await-in-loop -- Each frame is captured after resizing the same page.
+		await page.setViewportSize(size)
+		// oxlint-disable-next-line no-await-in-loop -- Keep the fixed navigation at the top of the frame.
+		await page.evaluate(() => {
+			globalThis.scrollTo(0, 0)
+		})
+		// oxlint-disable-next-line no-await-in-loop -- Each frame is captured at its own width.
+		await attach(page, `${size.width}-${scheme}-${state}`)
+	}
+}
+
+async function keepByKeyboard(page: Page, deployment: Locator, idempotency: Locator) {
+	await deployment.focus()
+	await page.keyboard.press('ArrowDown')
+	await expect(idempotency).toBeFocused()
+	await page.keyboard.press('ArrowUp')
+	await expect(deployment).toBeFocused()
+	await saved(page, 'POST', async () => page.keyboard.press('s'))
+	await expect(page.getByRole('progressbar', { name: '2 of 3 read' })).toBeVisible()
+	await expect(idempotency).toBeFocused()
+}
+
+async function checkOffline(page: Page, context: BrowserContext, scheme: string) {
+	await page.setViewportSize({ width: 390, height: 844 })
+	await context.setOffline(true)
+	await expect(page.getByRole('button', { name: 'Undo Bun' })).toBeDisabled()
+	await expect(card(page, 'Kafka').getByRole('button', { name: 'Got it' })).toBeDisabled()
+	await expect(page.getByRole('button', { name: 'Read them now' })).toBeDisabled()
+	await attach(page, `390-${scheme}-offline`)
+	await context.setOffline(false)
+}
+
+async function captureBoards(
+	{ page, context, dataDir }: { page: Page; context: BrowserContext; dataDir: string },
+	scheme: 'light' | 'dark',
+) {
+	await page.emulateMedia({ colorScheme: scheme })
+	await page.setViewportSize({ width: 390, height: 844 })
+	await expect(page.getByRole('heading', { name: 'Nothing to read today' })).toBeVisible()
+	await expect(page.getByText(/tomorrow at \d\d:\d\d/u)).toBeVisible()
+	await attach(page, `390-${scheme}-empty`)
+
+	seedToday(dataDir, 7, 4)
+	await gotoToday(page)
+	const bun = card(page, 'Bun')
+
+	await expect(page.getByRole('progressbar', { name: '0 of 7 read' })).toBeVisible()
+	await attachSizes(page, scheme, 'morning')
+
+	await page.setViewportSize({ width: 390, height: 844 })
+	await drag(page, bun, 107)
+	await attach(page, `390-${scheme}-swipe`)
+	await page.mouse.up()
+	await saved(page, 'POST', async () => bun.getByRole('button', { name: 'Got it' }).click())
+	await saved(page, 'POST', async () =>
+		card(page, 'blue-green deployment').getByRole('button', { name: 'Keep' }).click(),
+	)
+	await saved(page, 'POST', async () =>
+		card(page, 'Idempotency').getByRole('button', { name: 'Deeper' }).click(),
+	)
+	await gotoToday(page)
+	await expect(page.getByRole('progressbar', { name: '3 of 7 read' })).toBeVisible()
+	await expect(page.getByText('Level 2 tonight', { exact: true })).toBeVisible()
+	await attachSizes(page, scheme, 'in-progress')
+
+	await checkOffline(page, context, scheme)
+
+	for (const name of ['Kafka', 'serendipity', 'Ollama', 'SABR']) {
+		// oxlint-disable-next-line no-await-in-loop -- Persist each card in reading order.
+		await saved(page, 'POST', async () =>
+			card(page, name).getByRole('button', { name: 'Got it' }).click(),
+		)
+	}
+
+	await gotoToday(page)
+	await expect(page.getByRole('heading', { name: 'All read' })).toBeVisible()
+	await attachSizes(page, scheme, 'all-read')
+}
+
+test.describe('Today digest', () => {
+	let dataDir: string
+	let stopServer: (() => Promise<void>) | null = null
+
+	test.beforeEach(async ({ page }) => {
+		const server = await startServer(test.info().config.configFile ?? '')
+
+		;({ stop: stopServer, dataDir } = server)
+		await createOwner(page, server.code, password)
+	})
+
+	test.afterEach(async () => {
+		await stopServer?.()
+	})
+
+	test('persists actions by tap, keyboard and swipe, then undoes and extends the digest', async ({
+		page,
+	}) => {
+		const digestId = seedToday(dataDir)
+
+		await page.setViewportSize({ width: 390, height: 844 })
+		const response = await page.request.get(`${origin}/`)
+
+		expect(await response.text()).toContain('0 of 3 read')
+		expect(openedAt(dataDir, digestId)).toBeNull()
+		await gotoToday(page)
+		await expect(page.getByRole('progressbar', { name: '0 of 3 read' })).toBeVisible()
+		await expect.poll(() => openedAt(dataDir, digestId)).not.toBeNull()
+
+		const opened = openedAt(dataDir, digestId)
+		const bun = card(page, 'Bun')
+		const deployment = card(page, 'blue-green deployment')
+		const idempotency = card(page, 'Idempotency')
+
+		await saved(page, 'POST', async () => bun.getByRole('button', { name: 'Got it' }).click())
+		await expect(page.getByRole('progressbar', { name: '1 of 3 read' })).toBeVisible()
+		await expect(page.getByRole('button', { name: 'Undo Bun' })).toBeEnabled()
+		await keepByKeyboard(page, deployment, idempotency)
+		await drag(page, idempotency, 122)
+		await saved(page, 'POST', async () => page.mouse.up())
+		await expect(page.getByRole('heading', { name: 'All read' })).toBeVisible()
+
+		await gotoToday(page)
+		await expect(page.getByRole('progressbar', { name: '3 of 3 read' })).toBeVisible()
+		expect(openedAt(dataDir, digestId)).toBe(opened)
+		await saved(page, 'DELETE', async () => page.getByRole('button', { name: 'Undo Bun' }).click())
+		await expect(bun).toBeVisible()
+		await gotoToday(page)
+		await expect(page.getByRole('progressbar', { name: '2 of 3 read' })).toBeVisible()
+
+		await page.getByRole('button', { name: 'Read them now' }).click()
+		await expect(page.getByRole('progressbar', { name: '2 of 5 read' })).toBeVisible()
+		await expect(card(page, 'Bauhaus')).toBeVisible()
+		await expect(card(page, 'Zettelkasten')).toBeVisible()
+	})
+
+	test('reveals Keep and Delete on a left swipe and only deletes on tap', async ({ page }) => {
+		seedToday(dataDir)
+		await page.setViewportSize({ width: 390, height: 844 })
+		await gotoToday(page)
+
+		const bun = card(page, 'Bun')
+		const tray = page.locator('[data-swipe-tray]').first()
+
+		await expect(tray).toHaveAttribute('inert', '')
+		await expect(tray).toHaveAttribute('aria-hidden', 'true')
+		await drag(page, bun, -85)
+		await page.mouse.up()
+		await expect(tray.getByRole('button', { name: 'Keep' })).toBeVisible()
+		await expect(page.getByRole('progressbar', { name: '0 of 3 read' })).toBeVisible()
+
+		await page.keyboard.press('Escape')
+		await expect(tray).toHaveAttribute('inert', '')
+		await drag(page, bun, -85)
+		await page.mouse.up()
+		await saved(page, 'POST', async () => tray.getByRole('button', { name: 'Delete' }).click())
+
+		await gotoToday(page)
+		await expect(page.getByText('Deleted', { exact: true })).toBeVisible()
+		await saved(page, 'DELETE', async () => page.getByRole('button', { name: 'Undo Bun' }).click())
+		await expect(bun).toBeVisible()
+	})
+
+	test('captures the Today boards in light', async ({ page, context }) => {
+		await captureBoards({ page, context, dataDir }, 'light')
+	})
+
+	test('captures the Today boards in dark', async ({ page, context }) => {
+		await captureBoards({ page, context, dataDir }, 'dark')
+	})
+})
