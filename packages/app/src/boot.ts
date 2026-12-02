@@ -10,12 +10,8 @@ import { join } from 'node:path'
 
 import { vapidKeys } from '#/features/push/server/vapid'
 import { readBatchTime, readDigestTime, readTimeZone } from '#/features/settings/server'
-import {
-	instanceBatchJob,
-	instanceDeeperJob,
-	instanceMorningDigestJob,
-	instanceResearchJob,
-} from '#/instance'
+import { instanceBatchJob, instanceDeeperJob, instanceResearchJob } from '#/instance'
+import { instanceMorningDigestJob } from '#/instance-morning'
 import { instanceAuth } from '#/server/auth'
 import { config } from '#/server/config'
 import { instanceDb } from '#/server/db/instance'
