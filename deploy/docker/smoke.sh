@@ -111,18 +111,18 @@ container_state() {
 }
 
 cleanup() {
-  local status=$? id
-  if (( status != 0 )) && [[ -n $project ]]; then
-    if id=$(compose_project ps --all --quiet --no-trunc stockpot 2>/dev/null) &&
-      [[ $id =~ ^[a-f0-9]{64}$ ]]; then
-      printf 'Container state: ' >&2
+  local status=$? name id
+  for name in "$restore_project" "$project"; do
+    [[ -n $name ]] || continue
+    if (( status != 0 )) && id=$(project="$name" container_id 2>/dev/null); then
+      printf 'Container state for %s: ' "$name" >&2
       container_state "$id" >&2 2>/dev/null || printf 'unavailable\n' >&2
     fi
-  fi
-  if [[ -n $project ]] && ! compose_project down --volumes --timeout 10 >"$scratch/down.log" 2>&1; then
-    printf 'Could not remove the smoke project and its volumes.\n' >&2
-    if (( status == 0 )); then status=1; fi
-  fi
+    if ! project="$name" compose_project down --volumes --timeout 10 >"$scratch/$name-down.log" 2>&1; then
+      printf 'Could not remove %s and its volumes.\n' "$name" >&2
+      if (( status == 0 )); then status=1; fi
+    fi
+  done
   if ! rm -rf -- "$inside_marker" "$outside_marker" "$scratch"; then
     printf 'Could not remove smoke test files.\n' >&2
     if (( status == 0 )); then status=1; fi
@@ -134,10 +134,13 @@ audit_context() {
   local marker
   inside_marker=$(mktemp -d packages/app/src/smoke-context.XXXXXXXX)
   outside_marker=$(mktemp -d deploy/docker/smoke-context.XXXXXXXX)
-  mkdir "$inside_marker/.local"
+  mkdir -p "$inside_marker/.local/deeper" "$inside_marker/secrets" "$inside_marker/fixtures"
   local -a excluded=(
     "$outside_marker/marker.ts"
     "$inside_marker/.local/marker.ts"
+    "$inside_marker/.local/deeper/marker.ts"
+    "$inside_marker/secrets/marker.ts"
+    "$inside_marker/fixtures/marker.ts"
     "$inside_marker/marker.spec.ts"
     "$inside_marker/private.env"
   )
@@ -151,7 +154,7 @@ COPY . /context/
 DOCKERFILE
   [[ -f $scratch/audit/context/packages/app/src/middleware.ts ]] || fail 'Context audit did not copy app sources.'
   for marker in "${excluded[@]}"; do
-    [[ ! -e $scratch/audit/context/$marker ]] || fail 'A synthetic private file entered the build context.'
+    [[ ! -e $scratch/audit/context/$marker ]] || fail "A synthetic private file entered the build context: $marker"
   done
 }
 
@@ -189,6 +192,63 @@ check_container() {
     || fail 'Expected one published port on 127.0.0.1:4321.'
 }
 
+# Execute the guide's fenced blocks so the smoke run cannot drift from the restore instructions.
+read_recipe() {
+  awk -v marker="<!-- docker-smoke: $1 -->" '
+    $0 == marker { marked = 1; next }
+    marked && !body && NF {
+      if ($0 != "```bash") exit 1
+      body = 1
+      next
+    }
+    body && $0 == "```" { closed = 1; exit }
+    body { print }
+    END { if (!closed) exit 1 }
+  ' docs/install/docker.md
+}
+
+check_backup_restore() {
+  local arch=$1 original_id=$2 original_volume=$3 restored_id
+  local backup="$scratch/data.tar.gz"
+  read_recipe backup >"$scratch/backup.sh" || fail 'Missing the documented backup commands.'
+  read_recipe restore >"$scratch/restore.sh" || fail 'Missing the documented restore commands.'
+  project="$project" backup="$backup" bash "$scratch/backup.sh" >"$scratch/backup.log" 2>&1
+
+  restore_project="$project-restore"
+  head -c 32 "$backup" >"$scratch/truncated.tar.gz"
+  if project="$project" restore_project="$restore_project" backup="$scratch/truncated.tar.gz" \
+    bash "$scratch/restore.sh" >"$scratch/truncated.log" 2>&1; then
+    fail 'Restore accepted a truncated archive.'
+  fi
+  if docker volume inspect "${restore_project}_data" >/dev/null 2>&1; then
+    fail 'Restore created a volume for a truncated archive.'
+  fi
+
+  project="$project" restore_project="$restore_project" backup="$backup" \
+    bash "$scratch/restore.sh" >"$scratch/restore.log" 2>&1
+  restored_id=$(project="$restore_project" container_id)
+  [[ $(data_volume "$restored_id") == "${restore_project}_data" ]] \
+    || fail 'Restore did not use the replacement volume.'
+  [[ $(docker exec "$restored_id" stat -c '%u:%g' /data/stockpot.db) == 1000:1000 ]] \
+    || fail 'The restored database is not owned by the runtime user.'
+  check_container "$restored_id" "$arch"
+  check_health
+  check_persisted_owner
+
+  project="$restore_project" compose_project down >"$scratch/restore-down.log" 2>&1
+  if project="$project" restore_project="$restore_project" backup="$backup" \
+    bash "$scratch/restore.sh" >"$scratch/nonempty.log" 2>&1; then
+    fail 'Restore accepted a nonempty volume.'
+  fi
+  grep -Fxq 'Restore volume is not empty.' "$scratch/nonempty.log" \
+    || fail 'The restore retry did not reach the nonempty-volume check.'
+
+  [[ $(data_volume "$original_id") == "$original_volume" ]] || fail 'Restore changed the original volume mount.'
+  compose_project up --no-build --wait --wait-timeout 120 </dev/null >"$scratch/original.log" 2>&1
+  check_health
+  check_persisted_owner
+}
+
 main() {
   set +x
   set -Eeuo pipefail
@@ -206,6 +266,7 @@ main() {
   # The EXIT trap also needs these after main returns.
   origin=http://localhost:4321
   project=''
+  restore_project=''
   inside_marker=''
   outside_marker=''
   scratch=$(mktemp -d)
@@ -243,6 +304,9 @@ main() {
   [[ $new_volume == "$volume" ]] || fail 'Replacement used a different data volume.'
   check_health
   check_persisted_owner
+
+  printf 'Backing up and restoring the claimed install in a separate Compose project.\n'
+  check_backup_restore "$arch" "$new_id" "$volume"
   printf 'Compose smoke passed on %s.\n' "$arch"
 }
 
