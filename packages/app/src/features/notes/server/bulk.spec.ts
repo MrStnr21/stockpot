@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, spyOn } from 'bun:test'
 import { categoryRowFactory } from '#tests/factories/categories'
 import { noteRowFactory } from '#tests/factories/notes'
 import { createTestDb, type TestDb } from '#tests/setup/db'
-import { inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 
 import { notes, type NoteStatus } from '#/server/db/schema/notes'
 import { HttpError } from '#/server/http'
@@ -51,6 +51,14 @@ describe('changeNotes', () => {
 	}
 
 	describe('archive', () => {
+		beforeEach(() => {
+			setSystemTime(new Date('2026-11-28T08:00:00Z'))
+		})
+
+		afterEach(() => {
+			setSystemTime()
+		})
+
 		it.each<[NoteStatus, string]>([
 			['new', 'changed'],
 			['ready', 'changed'],
@@ -60,14 +68,27 @@ describe('changeNotes', () => {
 			['queued', 'conflict'],
 			['researching', 'conflict'],
 		])('answers a note with status %s as %s', async (status, outcome) => {
-			const { id } = await noteRowFactory.transient({ db }).create({ status })
+			const createdAt = new Date('2026-11-20T08:00:00Z')
+
+			const expiresAt = new Date('2026-11-27T00:00:00Z')
+
+			const { id } = await noteRowFactory.transient({ db }).create({
+				status,
+				createdAt,
+				updatedAt: createdAt,
+				firstShownAt: createdAt,
+				expiresAt,
+			})
+
 			const expected = outcome === 'conflict' ? status : 'archived'
 
 			const [result] = changeNotes(db, [id], { status: 'archived' })
 
-			expect([result, stored([id])[0]?.status]).toMatchObject([
+			const row = db.select().from(notes).where(eq(notes.id, id)).get()
+
+			expect([result, row]).toMatchObject([
 				{ id, outcome, note: { id, status: expected } },
-				expected,
+				{ status: expected, expiresAt: outcome === 'changed' ? null : expiresAt },
 			])
 		})
 

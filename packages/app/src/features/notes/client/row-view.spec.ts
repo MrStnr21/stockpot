@@ -8,9 +8,9 @@ import { listedNoteFactory } from '#tests/factories/listed-notes'
 import { en } from '#/lib/i18n/en'
 import { ru } from '#/lib/i18n/ru'
 
-import { listStatuses, type NotesCategory } from '../shared/types'
+import { listStatuses, type NoteArchive, type NotesCategory } from '../shared/types'
 import type { NotesStrings } from './notes-controller.svelte'
-import { otherLook, rowView, statusLabels } from './row-view'
+import { otherLook, rowView, statusLabels, type NotesListStrings } from './row-view'
 
 const technology: NotesCategory = { id: 1, name: 'Technology', color: 'tech', icon: 'tech' }
 
@@ -19,7 +19,7 @@ const categories = new Map([[technology.id, technology]])
 describe('a row of the notes list', () => {
 	it('wears its category’s look, and the Other look without a known category', () => {
 		const looks = [1, 7, null].map(
-			(categoryId) => rowView(listedNoteFactory.build({ categoryId }), categories).look,
+			(categoryId) => rowView(listedNoteFactory.build({ categoryId }), categories, en.notes).look,
 		)
 
 		expect(looks).toEqual([{ color: 'tech', icon: 'tech' }, otherLook, otherLook])
@@ -33,18 +33,41 @@ describe('a row of the notes list', () => {
 			{ sense, context },
 			{ sense: null, context },
 			{ sense: ' ', context: null },
-		].map((fields) => rowView(listedNoteFactory.build(fields), categories).subtitle)
+		].map((fields) => rowView(listedNoteFactory.build(fields), categories, en.notes).subtitle)
 
 		expect(subtitles).toEqual([sense, context, null])
 	})
 
-	it('shows the snippet in search results instead of the sense', () => {
+	it.each<[NoteArchive, NotesListStrings, string]>([
+		['unread', en.notes, 'Unread for 7 days'],
+		['unseen', en.notes, 'Never shown in 14 days'],
+		['unread', ru.notes, 'Не прочитана 7 дней'],
+		['unseen', ru.notes, 'Не показана за 14 дней'],
+	])('shows the %s archive reason in place of the sense', (archive, strings, subtitle) => {
+		const row = listedNoteFactory.build({ status: 'archived', archive, sense: 'a runner' })
+
+		expect(rowView(row, categories, strings).subtitle).toBe(subtitle)
+	})
+
+	it('shows the sense for a manual archive and a row restored in place', () => {
+		const sense = 'a runner'
+		const manual = listedNoteFactory.build({ status: 'archived', archive: null, sense })
+		const restored = listedNoteFactory.build({ status: 'ready', archive: 'unread', sense })
+
+		expect([manual, restored].map((row) => rowView(row, categories, en.notes).subtitle)).toEqual([
+			sense,
+			sense,
+		])
+	})
+
+	it('shows the snippet in search results instead of the archive reason', () => {
 		const snippet = [
 			{ text: '…serves them and ', match: false },
 			{ text: 'stream', match: true },
 		]
 
-		const view = rowView(listedNoteFactory.build({ sense: 'a runner', snippet }), categories)
+		const row = listedNoteFactory.build({ status: 'archived', archive: 'unread', snippet })
+		const view = rowView(row, categories, en.notes)
 
 		expect(view).toMatchObject({ segments: snippet, subtitle: null })
 	})

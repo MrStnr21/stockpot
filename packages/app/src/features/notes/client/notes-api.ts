@@ -66,6 +66,7 @@ export const noteRowSchema = v.object({
 	createdAt: isoDate,
 	updatedAt: isoDate,
 	sense: v.nullable(v.string()),
+	archive: v.nullable(v.picklist(['unread', 'unseen'])),
 	flag: v.nullable(v.picklist(['draft', 'unsure'])),
 	snippet: v.nullable(v.array(segment)),
 }) satisfies v.GenericSchema<unknown, NoteRow>

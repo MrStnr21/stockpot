@@ -30,6 +30,7 @@ const listedNote = v.strictObject({
 	updatedAt: v.pipe(v.string(), v.isoTimestamp()),
 	sense: v.nullable(v.string()),
 	flag: v.nullable(v.picklist(['draft', 'unsure'])),
+	archive: v.nullable(v.picklist(['unread', 'unseen'])),
 	snippet: v.null(),
 })
 

@@ -65,7 +65,9 @@ export function changeNotes(db: Db, noteIds: readonly number[], change: BulkChan
 
 			if (changed.length > 0) {
 				const fields =
-					'categoryId' in change ? { categoryId: change.categoryId } : { status: change.status }
+					'categoryId' in change
+						? { categoryId: change.categoryId }
+						: { status: change.status, expiresAt: null }
 
 				// The conditions repeat what was checked above, so the write can never do more than it answers.
 				const allowed =

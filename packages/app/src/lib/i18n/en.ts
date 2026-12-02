@@ -45,6 +45,8 @@ export const en = {
 		statusRead: 'Read',
 		statusFailed: 'Failed',
 		statusArchived: 'Archived',
+		archivedUnread: 'Unread for 7 days',
+		archivedUnseen: 'Never shown in 14 days',
 		draft: 'Draft',
 		unsure: 'Unsure',
 		private: 'Private',

@@ -55,8 +55,8 @@ describe('bulk answers', () => {
 
 		it('takes changed and unchanged notes as answered and removes the gone', () => {
 			expect([...settlement.patches]).toEqual([
-				[1, { kind: 'set', status: 'archived', categoryId: 2 }],
-				[2, { kind: 'set', status: 'archived', categoryId: null }],
+				[1, { kind: 'set', status: 'archived', categoryId: 2, archive: null }],
+				[2, { kind: 'set', status: 'archived', categoryId: null, archive: undefined }],
 				[4, { kind: 'remove' }],
 			])
 		})

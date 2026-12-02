@@ -46,6 +46,8 @@ export const ru: Messages = {
 		statusRead: 'Прочитано',
 		statusFailed: 'Сбой',
 		statusArchived: 'В архиве',
+		archivedUnread: 'Не прочитана 7 дней',
+		archivedUnseen: 'Не показана за 14 дней',
 		draft: 'Черновик',
 		unsure: 'Неточно',
 		private: 'Личное',

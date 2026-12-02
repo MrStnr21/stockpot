@@ -26,6 +26,7 @@ export const listedNoteFactory = Factory.define<NoteRow>(({ sequence }) => {
 		updatedAt: createdAt,
 		sense: null,
 		flag: null,
+		archive: null,
 		snippet: null,
 	}
 })

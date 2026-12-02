@@ -13,7 +13,12 @@ import type { NoteRow, NoteStatus } from '../shared/types'
 /** What a bulk answer did to one note: changed its status or category, or found it gone. */
 export type RowPatch =
 	| { readonly kind: 'remove' }
-	| { readonly kind: 'set'; readonly status?: NoteStatus; readonly categoryId?: number | null }
+	| {
+			readonly kind: 'set'
+			readonly status?: NoteStatus
+			readonly categoryId?: number | null
+			readonly archive?: null
+	  }
 
 interface StampedPatch {
 	readonly stamp: number
@@ -34,6 +39,7 @@ function combine(earlier: RowPatch | undefined, later: RowPatch): RowPatch {
 		kind: 'set',
 		status: later.status ?? earlier.status,
 		categoryId: later.categoryId === undefined ? earlier.categoryId : later.categoryId,
+		archive: later.archive === undefined ? earlier.archive : later.archive,
 	}
 }
 
@@ -47,6 +53,7 @@ function patchRow(row: NoteRow, patch: RowPatch, filters: NoteFilters): NoteRow 
 		...row,
 		status: patch.status ?? row.status,
 		categoryId: patch.categoryId === undefined ? row.categoryId : patch.categoryId,
+		archive: patch.archive === undefined ? row.archive : patch.archive,
 	}
 
 	return rowMatchesFilters(patched, filters) ? patched : null

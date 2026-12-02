@@ -39,6 +39,24 @@ describe('RowPatches', () => {
 		])
 	})
 
+	it('clears an old expiry reason after a manual archive, even on an older list response', () => {
+		const old = { ...row, status: 'archived' as const, archive: 'unseen' as const }
+		const sentAt = patches.stamp()
+
+		const current = patches.record(
+			new Map([[old.id, { kind: 'set', status: 'archived', archive: null }]]),
+			[old],
+			noFilters,
+		)
+
+		patches.record(new Map([[old.id, { kind: 'set', categoryId: 3 }]]), [], noFilters)
+
+		expect(current).toEqual([{ ...old, archive: null }])
+		expect(patches.merge([old], sentAt, noFilters)).toEqual([
+			{ ...old, categoryId: 3, archive: null },
+		])
+	})
+
 	it('keeps a removed note removed', () => {
 		const sentAt = patches.stamp()
 
