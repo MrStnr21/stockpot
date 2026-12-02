@@ -49,8 +49,9 @@ EXPOSE 4321/tcp
 WORKDIR /app/packages/app
 USER 1000:1000
 
+# The probe is for the server in this container, so a proxy configured for outbound calls must not take it.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 \
-    CMD ["bun", "-e", "import { env } from 'bun'; try { const response = await fetch('http://127.0.0.1:' + env.PORT + '/healthz', { redirect: 'error', signal: AbortSignal.timeout(4000) }); process.exit(response.status === 200 ? 0 : 1); } catch { process.exit(1); }"]
+    CMD ["bun", "-e", "import { env } from 'bun'; env.NO_PROXY = env.no_proxy = '127.0.0.1'; try { const response = await fetch('http://127.0.0.1:' + env.PORT + '/healthz', { redirect: 'error', signal: AbortSignal.timeout(4000) }); process.exit(response.status === 200 ? 0 : 1); } catch { process.exit(1); }"]
 
 ENTRYPOINT ["bun", "dist/server/entry.mjs"]
 CMD []
