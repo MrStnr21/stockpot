@@ -14,8 +14,9 @@ services:
       - TZ=${TZ:-UTC}
     volumes:
       - data:/data
-    # Allow time for a 15-minute research call to finish before Docker sends SIGKILL.
-    stop_grace_period: 16m
+    # A stop aborts the job in hand and waits at most 10 seconds for it. The rest of the minute is for
+    # database work that cannot be interrupted, such as the nightly backup.
+    stop_grace_period: 1m
 
 volumes:
   data:
