@@ -25,6 +25,9 @@ Run the commands in this guide from the checkout. Set `project=stockpot` again i
 use the project name you chose at install time. Compose names the default volume `<project>_data`,
 so changing the project name on an ordinary update would start stockpot with a different volume.
 
+Docker starts the service again after a crash or when the Docker daemon starts, for example after a
+reboot, until you stop it. Where the daemon itself only starts when you log in, so does stockpot.
+
 ## Sign in the first time
 
 Read the latest setup code in the log:

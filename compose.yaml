@@ -4,6 +4,8 @@
 services:
   stockpot:
     build: .
+    # Come back after a crash or a reboot, so the morning digest still runs. A stopped service stays stopped.
+    restart: unless-stopped
     ports:
       - '127.0.0.1:4321:4321'
     environment:

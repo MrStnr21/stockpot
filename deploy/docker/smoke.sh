@@ -165,7 +165,7 @@ data_volume() {
 }
 
 check_container() {
-  local id=$1 arch=$2 image platform pin version uid gid mode bindings state file
+  local id=$1 arch=$2 image platform pin version uid gid mode bindings state file restart
   image=$(docker inspect --type container --format '{{.Image}}' "$id")
   platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")
   [[ $platform == "linux/$arch" ]] || fail "Image platform $platform, expected linux/$arch."
@@ -186,6 +186,8 @@ check_container() {
 
   state=$(container_state "$id")
   [[ $state == 'running exit=0 health=healthy' ]] || fail 'Container is not running and healthy.'
+  restart=$(docker inspect --type container --format '{{.HostConfig.RestartPolicy.Name}}' "$id")
+  [[ $restart == unless-stopped ]] || fail 'Expected the service to restart unless stopped.'
   bindings=$(docker inspect --type container --format '{{json .NetworkSettings.Ports}}' "$id")
   jq -e '[to_entries[] | .key as $port | .value[]? | [$port, .HostIp, .HostPort]] ==
     [["4321/tcp", "127.0.0.1", "4321"]]' <<<"$bindings" >/dev/null 2>&1 \
