@@ -22,10 +22,46 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
+  docker-smoke:
+    name: Docker smoke (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build and test the Compose install
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: bash deploy/docker/smoke.sh "$ARCH"
+
   ci:
     name: Check, test and build
+    needs: docker-smoke
+    # A skipped required job counts as passing, including after a cancelled dependency.
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
+      - name: Require both Docker smoke runs to pass
+        if: ${{ always() }}
+        env:
+          DOCKER_SMOKE_RESULT: ${{ needs.docker-smoke.result }}
+        run: |
+          if [[ "$DOCKER_SMOKE_RESULT" != success ]]; then
+            printf 'Docker smoke result: %s (expected success)\n' "$DOCKER_SMOKE_RESULT" >&2
+            exit 1
+          fi
+
       # The whole history: the migration check needs main, the merge base with it, and HEAD^.
       - name: Checkout
         uses: actions/checkout@v7
