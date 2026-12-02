@@ -166,7 +166,7 @@ test.describe('app shell', () => {
 	})
 
 	test.describe('signed out', () => {
-		for (const { path } of routes) {
+		for (const path of [...routes.map((route) => route.path), '/week']) {
 			test(`sends ${path} to sign-in`, async ({ page }) => {
 				await page.goto(`${origin}${path}`)
 

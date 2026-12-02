@@ -1,0 +1,68 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import WeekSummary from '#/features/digest/client/week-summary.svelte'
+import { weeklySummary } from '#/features/digest/server/weekly'
+import { readTimeZone } from '#/features/settings/server'
+import Shell from '#/layouts/shell.astro'
+import { pickLocale, t } from '#/lib/i18n'
+import { instanceDb } from '#/server/db/instance'
+
+if (Astro.locals.owner === null) {
+	// oxlint-disable-next-line unicorn/prefer-module -- Astro runs the frontmatter as a function, and a page redirects by returning the response.
+	return Astro.redirect('/signin')
+}
+
+function requestedDay(value: string | null, today: Temporal.PlainDate) {
+	if (value !== null && /^\d{4}-\d{2}-\d{2}$/u.test(value)) {
+		try {
+			if (Temporal.PlainDate.compare(Temporal.PlainDate.from(value), today) <= 0) {
+				return value
+			}
+		} catch {
+			// A date-shaped value may still be outside the calendar.
+		}
+	}
+
+	return today.toString()
+}
+
+const locale = pickLocale(Astro.request.headers.get('accept-language'))
+
+const strings = t(locale)
+
+const db = await instanceDb()
+
+const timeZone = readTimeZone(db)
+
+const today = Temporal.Now.plainDateISO(timeZone)
+
+const day = requestedDay(Astro.url.searchParams.get('day'), today)
+
+const summary = weeklySummary(db, { day, timeZone, today: today.toString() })
+
+const title = strings.today.week.title.replace('{week}', String(summary.range.week))
+
+const formatRange = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+	day: 'numeric',
+	month: 'long',
+	timeZone: 'UTC',
+})
+
+const range = formatRange.formatRange(
+	new Date(summary.range.monday),
+	new Date(summary.range.sunday),
+)
+---
+
+<Shell {title} {locale} current="today">
+	<WeekSummary
+		{summary}
+		{title}
+		{range}
+		{locale}
+		strings={strings.today}
+		back={strings.nav.today}
+	/>
+</Shell>
