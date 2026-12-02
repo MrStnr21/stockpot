@@ -288,6 +288,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      packages: read
     steps:
       - name: Fetch release notes
         uses: actions/download-artifact@v8
@@ -296,6 +297,30 @@ jobs:
           path: ${{ runner.temp }}
 
       - *verify_plan
+
+      - *registry_login
+
+      # Another run that failed before its release leaves the release list unchanged but may have moved a tag.
+      - name: Check the image tags still point at the planned index
+        env:
+          TAGS: ${{ needs.plan.outputs.tags }}
+          DIGEST: ${{ needs.manifest.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ || -z "$TAGS" ]]; then
+            printf '%s\n' 'Expected the planned image tags and index digest.' >&2
+            exit 1
+          fi
+          read -ra tags <<<"$TAGS"
+          for tag in "${tags[@]}"; do
+            actual=$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$tag" | jq -er '.digest')
+            if [[ "$actual" != "$DIGEST" ]]; then
+              printf '%s no longer points at the planned index. Use "Re-run all jobs".\n' "$tag" >&2
+              exit 1
+            fi
+          done
+
+      - *registry_logout
 
       - name: Create the GitHub release
         env:
