@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 The stockpot authors
+
+services:
+  stockpot:
+    build: .
+    ports:
+      - '127.0.0.1:4321:4321'
+    environment:
+      - STOCKPOT_PUBLIC_ORIGIN
+      - STOCKPOT_SOURCE_URL
+      - TZ=${TZ:-UTC}
+    volumes:
+      - data:/data
+    # Allow time for a 15-minute research call to finish before Docker sends SIGKILL.
+    stop_grace_period: 16m
+
+volumes:
+  data:
