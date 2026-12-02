@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import type { DigestNotice } from '#/features/digest/server/push'
-import { digestMessage, readyMessage } from '#/features/push/server/messages'
+import type { WeeklyNotice } from '#/features/digest/server/weekly'
+import { digestMessage, readyMessage, weeklyMessage } from '#/features/push/server/messages'
 import { createPushSender, type PushSender } from '#/features/push/server/send'
 import { readCardView } from '#/features/research/server/card-view'
 import type { ReadyNote } from '#/features/research/server/engine-call'
@@ -12,8 +13,8 @@ import { instanceDb } from '#/server/db/instance'
 
 /*
  * Web Push composed with research and the digest: the push feature never reads another feature, so
- * this entry module reads the saved card and writes the "Ready" and "Digest" notifications. One
- * sender per process keeps each push service's signed header between notifications.
+ * this entry module connects their results to notifications. One sender per process keeps each
+ * push service's signed header between notifications.
  */
 
 let thisProcess: { db: Db; sender: PushSender } | undefined
@@ -78,6 +79,14 @@ export function digestNotifier(): (notice: DigestNotice) => Promise<void> {
 		const sender = await instancePushSender()
 
 		await sender.send((locale) => digestMessage(notice, locale))
+	}
+}
+
+export function weeklyNotifier(): (notice: WeeklyNotice) => Promise<void> {
+	return async (notice) => {
+		const sender = await instancePushSender()
+
+		await sender.send((locale) => weeklyMessage(notice, locale))
 	}
 }
 

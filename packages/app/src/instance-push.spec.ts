@@ -6,11 +6,13 @@ import { storedBody } from '#tests/factories/card-bodies'
 import { categoryRowFactory } from '#tests/factories/categories'
 import { explanationRowFactory } from '#tests/factories/explanations'
 import { noteRowFactory } from '#tests/factories/notes'
+import { termRowFactory } from '#tests/factories/terms'
 import { createTestDb, type TestDb } from '#tests/setup/db'
 import { pushClient, pushRequest, stubGlobalFetch, type PushClient } from '#tests/setup/push'
 import { eq } from 'drizzle-orm'
 import * as v from 'valibot'
 
+import { weeklyNotice, weeklySummary } from '#/features/digest/server/weekly'
 import type { PushFetch } from '#/features/push/server/send'
 import { saveSubscription } from '#/features/push/server/subscriptions'
 import { pushPayloadSchema } from '#/features/push/shared/payload'
@@ -22,7 +24,7 @@ import { explanations } from '#/server/db/schema/explanations'
 import { notes } from '#/server/db/schema/notes'
 import { log } from '#/server/log'
 
-import { cardMinutes, digestNotifier, readyNotifier } from './instance-push'
+import { cardMinutes, digestNotifier, readyNotifier, weeklyNotifier } from './instance-push'
 
 describe('instance-push', () => {
 	describe('readyNotifier', () => {
@@ -189,6 +191,69 @@ describe('instance-push', () => {
 				body: `${publicNote.text}, a private note`,
 				navigate: `${config.publicOrigin}/`,
 				tag: 'digest',
+			})
+		})
+	})
+
+	describe('weeklyNotifier', () => {
+		let db: TestDb
+		let browser: PushClient
+		let pushes: Mock<PushFetch>
+
+		beforeEach(async () => {
+			;({ db } = await createTestDb())
+			spyOn(instance, 'instanceDb').mockResolvedValue(db)
+			spyOn(log, 'info').mockReturnValue()
+			pushes = stubGlobalFetch()
+			browser = await pushClient()
+			saveSubscription(db, browser.subscription, 'en')
+		})
+
+		afterEach(() => {
+			mock.restore()
+		})
+
+		it.each([
+			['older', true],
+			['newer', false],
+		] as const)('masks the repeat when the %s note is private', async (_, olderPrivate) => {
+			const { id: termId } = await termRowFactory.transient({ db }).create()
+			const factory = noteRowFactory.transient({ db }).params({ termId })
+			const earlier = new Date('2026-11-02T09:00:00Z')
+			const later = new Date('2026-11-19T09:00:00Z')
+
+			const older = await factory.create({
+				createdAt: earlier,
+				updatedAt: earlier,
+				isPrivate: olderPrivate,
+			})
+
+			const newer = await factory.create({
+				createdAt: later,
+				updatedAt: later,
+				isPrivate: !olderPrivate,
+			})
+
+			const day = '2026-11-22'
+			const notice = weeklyNotice(weeklySummary(db, { day, today: day, timeZone: 'UTC' }))
+
+			if (notice === null) {
+				throw new Error('Expected a weekly notice')
+			}
+
+			await weeklyNotifier()(notice)
+
+			expect(pushes).toHaveBeenCalledTimes(1)
+			const { body, headers } = pushRequest(pushes)
+			expect(headers.get('topic')).toBe('weekly')
+			const payload = await browser.decrypt(body)
+			expect(payload).not.toContain(older.text)
+			expect(payload).not.toContain(newer.text)
+			expect(v.parse(pushPayloadSchema, JSON.parse(payload)).notification).toMatchObject({
+				title: 'Your week: 0 read, 1 added',
+				body: 'a private note came up 2 times.',
+				navigate: `${config.publicOrigin}/week?day=${day}`,
+				tag: 'weekly',
 			})
 		})
 	})

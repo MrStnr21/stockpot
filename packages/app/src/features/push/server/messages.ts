@@ -34,6 +34,18 @@ export interface DigestMessageInput {
 	readonly minutes: number
 }
 
+export interface WeeklyMessageInput {
+	readonly day: string
+	readonly added: number
+	readonly read: number
+	readonly archived: number
+	readonly top: {
+		readonly term: string
+		readonly isPrivate: boolean
+		readonly times: number
+	} | null
+}
+
 // A ready card is worth showing for a day, a digest only until the next morning's.
 const readyTtl = 86_400
 
@@ -176,5 +188,38 @@ export function digestMessage(
 		ttl: digestTtl,
 		urgency: 'normal',
 		topic: 'digest',
+	}
+}
+
+export function weeklyMessage(
+	{ day, added, read, archived, top }: WeeklyMessageInput,
+	locale: Locale,
+): PushMessage {
+	const strings = t(locale).push
+	const sentences: string[] = []
+
+	if (top !== null) {
+		sentences.push(
+			fill(strings[`weeklyTop${pluralSuffix(top.times, locale)}`], {
+				term: shownTerm(strings, top),
+				count: top.times,
+			}),
+		)
+	}
+
+	if (archived > 0) {
+		sentences.push(
+			fill(strings[`weeklyArchived${pluralSuffix(archived, locale)}`], { count: archived }),
+		)
+	}
+
+	return {
+		title: fill(strings.weeklyTitle, { read, added }),
+		body: sentences.length > 0 ? sentences.join(' ') : strings.weeklyOpen,
+		path: `/week?day=${day}`,
+		tag: 'weekly',
+		ttl: 86_400,
+		urgency: 'normal',
+		topic: 'weekly',
 	}
 }
