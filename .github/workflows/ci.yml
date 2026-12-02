@@ -42,6 +42,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # A clone made under a restrictive umask has owner-only files, and the image must still run.
+      - name: Make the checkout owner-only
+        run: chmod -R go-rwx .
+
       - name: Build and test the Compose install
         env:
           ARCH: ${{ matrix.arch }}
