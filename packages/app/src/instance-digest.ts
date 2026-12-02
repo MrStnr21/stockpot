@@ -166,7 +166,7 @@ export async function instanceDigestAction(
 }
 
 export async function instanceDigestUndo(
-	input: { digestId: number; noteId: number; expected: TodayAction },
+	input: { digestId: number; noteId: number; expected?: TodayAction },
 	locale: Locale = 'en',
 ): Promise<ActOutcome> {
 	const db = await instanceDb()

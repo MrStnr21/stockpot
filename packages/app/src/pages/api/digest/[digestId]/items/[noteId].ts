@@ -13,7 +13,8 @@ import { readId, type DigestContext } from '../../_request'
 
 const actionBody = v.strictObject({ action: todayActionSchema })
 
-const undoAction = v.strictTuple([todayActionSchema])
+/* A tab loaded before the client named the action sends none: Undo has no expectation then. */
+const undoAction = v.union([v.strictTuple([]), v.strictTuple([todayActionSchema])])
 
 function respond(outcome: ActOutcome): Response {
 	if (outcome.kind === 'ok') {

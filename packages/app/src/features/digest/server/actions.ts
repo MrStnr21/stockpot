@@ -35,7 +35,8 @@ interface ActInput extends ItemKey {
 }
 
 interface UndoInput extends ItemKey {
-	readonly expected: TodayAction
+	/** The action the client believes it undoes; a tab loaded before the client sent it names none. */
+	readonly expected?: TodayAction
 }
 
 const inFlight = new WeakMap<Db, Map<number, Promise<null>>>()
@@ -174,7 +175,7 @@ export async function undoItem(deps: ActionDependencies, input: UndoInput): Prom
 			return answer(deps, input)
 		}
 
-		if (action !== input.expected) {
+		if (input.expected !== undefined && action !== input.expected) {
 			return { kind: 'conflict' }
 		}
 

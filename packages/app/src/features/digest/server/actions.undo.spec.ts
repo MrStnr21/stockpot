@@ -106,6 +106,16 @@ describe('undoItem', () => {
 		expect(reverse).not.toHaveBeenCalled()
 	})
 
+	it('reverses whatever is stored when Undo names no action', async () => {
+		await setup('kept')
+
+		expect(await undoItem(deps(), { digestId, noteId })).toMatchObject({
+			kind: 'ok',
+			item: { action: null },
+		})
+		expect(reverse.mock.calls).toEqual([[noteId, 'kept']])
+	})
+
 	it('reports a missing item', async () => {
 		expect(await undoItem(deps(), { digestId, noteId, expected: 'kept' })).toEqual({
 			kind: 'missing',

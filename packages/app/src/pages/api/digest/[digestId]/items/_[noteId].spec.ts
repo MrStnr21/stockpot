@@ -73,7 +73,6 @@ describe('POST and DELETE /api/digest/:digestId/items/:noteId', () => {
 		['DELETE', { noteId: '0' }, 'invalid_id'],
 		['POST', { body: { action: 'unknown' } }, 'invalid_body'],
 		['POST', { body: { action: 'kept', extra: true } }, 'invalid_body'],
-		['DELETE', {}, 'invalid_query'],
 		['DELETE', { query: '?action=unknown' }, 'invalid_query'],
 		['DELETE', { query: '?action=kept&action=dismissed' }, 'invalid_query'],
 	] as const)('answers 400 for %s with %j', async (method, input, code) => {
@@ -82,6 +81,15 @@ describe('POST and DELETE /api/digest/:digestId/items/:noteId', () => {
 		expect(response.status).toBe(400)
 		expect(await response.json()).toMatchObject({ error: { code } })
 		expect(storedAction()).toEqual({ action: null, actedAt: null })
+	})
+
+	it('undoes without an expectation for a tab loaded before the client sent the action', async () => {
+		await send('POST', { body: { action: 'kept' } })
+
+		const undo = await send('DELETE', {})
+
+		expect(undo.status).toBe(200)
+		expect(v.parse(todayItemResponseSchema, await undo.json()).item).toMatchObject({ action: null })
 	})
 
 	it('answers 200 for a dismissal, its duplicate and an Undo, updating the soft delete', async () => {
