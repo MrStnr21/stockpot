@@ -69,8 +69,11 @@ docker compose -p "$project" up --no-build --wait --wait-timeout 120
 To update, [back up the volume](#back-up-the-volume), fetch the tags with `git fetch --tags`, and
 switch to the matching new Git tag. Update the `image` tag in `compose.override.yaml` and run the
 same `pull` and `up` commands. To switch from a local build, follow the same steps and add the
-override. Keep the same project name so Compose reuses the volume. To go back to an earlier
-version, set the checkout and the `image` tag back to it and
+override. Keep the same project name so Compose reuses the volume.
+
+To go back to an earlier published version, set the checkout and the `image` tag back to it. To go
+back to a source build, remove `image` and `build: !reset null` from `compose.override.yaml`
+(delete the file if nothing else is left) and check out the commit that build came from. Then
 [restore](#restore-to-a-new-volume) the backup taken before the update.
 
 ## Sign in the first time
