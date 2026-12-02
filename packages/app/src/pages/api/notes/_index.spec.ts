@@ -42,11 +42,11 @@ const answeredNote = v.strictObject(noteFields)
 
 const snippetSegment = v.strictObject({ text: v.string(), match: v.boolean() })
 
-// A note in the list has the card's sense and flag too, and the snippet of a search.
 const listedNote = v.strictObject({
 	...noteFields,
 	sense: v.nullable(v.string()),
 	flag: v.nullable(v.picklist(['draft', 'unsure'])),
+	archive: v.nullable(v.picklist(['unread', 'unseen'])),
 	snippet: v.nullable(v.array(snippetSegment)),
 })
 

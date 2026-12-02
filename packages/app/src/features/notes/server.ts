@@ -203,6 +203,7 @@ export function changeNote(db: Db, id: number, change: NoteChange): PublicNote {
 			.set({
 				categoryId: change.categoryId,
 				status: change.status,
+				expiresAt: change.status === 'archived' ? null : undefined,
 				keptAt: keptAtAfter(note.keptAt, change.kept),
 				deletedAt: isRestore ? null : undefined,
 			})

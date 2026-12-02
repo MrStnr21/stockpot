@@ -12,6 +12,7 @@ import type { Db } from '#/server/db/client'
 import { notes } from '#/server/db/schema/notes'
 
 import { defaultPageSize, encodeCursor, type NotesQuery } from '../schemas'
+import type { NoteArchive } from '../shared/types'
 import { cardFacts, type CardFlag } from './cards'
 import { toPublicNote, type NoteRow, type PublicNote } from './public-note'
 import {
@@ -26,6 +27,7 @@ import {
 export interface ListedNote extends PublicNote {
 	readonly sense: string | null
 	readonly flag: CardFlag | null
+	readonly archive: NoteArchive | null
 	/** Only with a search: where the note matched, the matched words marked. */
 	readonly snippet: SnippetSegment[] | null
 }
@@ -84,6 +86,17 @@ interface FoundRows {
 	readonly total: number | null
 }
 
+/** Only expiry archives retain the deadline they passed. */
+export function archiveOf(
+	row: Pick<NoteRow, 'status' | 'expiresAt' | 'firstShownAt'>,
+): NoteArchive | null {
+	if (row.status !== 'archived' || row.expiresAt === null) {
+		return null
+	}
+
+	return row.firstShownAt === null ? 'unseen' : 'unread'
+}
+
 /** The notes as a list row shows them, with their cards' sense and flag read in one query. */
 export function toListed(db: Db, found: readonly Found[]): ListedNote[] {
 	const cards = cardFacts(
@@ -95,6 +108,7 @@ export function toListed(db: Db, found: readonly Found[]): ListedNote[] {
 		Object.assign(toPublicNote(row), {
 			sense: cards.get(row.id)?.sense ?? null,
 			flag: cards.get(row.id)?.flag ?? null,
+			archive: archiveOf(row),
 			snippet,
 		}),
 	)

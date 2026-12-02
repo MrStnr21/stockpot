@@ -3,7 +3,6 @@
 
 import { createSuggester, type Suggester } from '#/features/capture/server/suggest'
 import { createBatchJob } from '#/features/digest/server/batch'
-import { createMorningDigestJob } from '#/features/digest/server/morning'
 import { learnAliases, learnSense } from '#/features/notes/server/learn'
 import { requestDeeper, type DeeperResult } from '#/features/research/server/deeper'
 import { createDeeperJob, type DeeperPayload } from '#/features/research/server/depth'
@@ -13,21 +12,16 @@ import {
 	type ResearchState,
 } from '#/features/research/server/ideas'
 import { researchNow, type ResearchNowResult } from '#/features/research/server/now'
-import { pendingResearchNoteIds, researchedNowNoteIds } from '#/features/research/server/pending'
+import { pendingResearchNoteIds } from '#/features/research/server/pending'
 import {
 	createResearchJob,
 	priorityOf,
 	queueResearch,
 	type ResearchPayload,
 } from '#/features/research/server/pipeline'
-import {
-	readBatchTime,
-	readDigestLimit,
-	readSettings,
-	readTimeZone,
-} from '#/features/settings/server'
+import { readBatchTime, readSettings, readTimeZone } from '#/features/settings/server'
 import { instanceRouter } from '#/instance-engines'
-import { cardMinutes, digestNotifier, readyNotifier } from '#/instance-push'
+import { readyNotifier } from '#/instance-push'
 import type { Db } from '#/server/db/client'
 import { instanceDb } from '#/server/db/instance'
 import { HttpError } from '#/server/http'
@@ -50,7 +44,6 @@ interface ProcessServices {
 	researchJob?: { db: Db; job: JobDefinition<ResearchPayload> }
 	deeperJob?: { db: Db; job: JobDefinition<DeeperPayload> }
 	batchJob?: Promise<JobDefinition<ScheduledRun>>
-	morningDigestJob?: Promise<JobDefinition<ScheduledRun>>
 }
 
 const thisProcess: ProcessServices = {}
@@ -282,19 +275,4 @@ export async function instanceBatchJob(): Promise<JobDefinition<ScheduledRun>> {
 	)
 
 	return thisProcess.batchJob
-}
-
-export async function instanceMorningDigestJob(): Promise<JobDefinition<ScheduledRun>> {
-	thisProcess.morningDigestJob ??= instanceDb().then((db) =>
-		createMorningDigestJob({
-			db,
-			limit: () => readDigestLimit(db),
-			timeZone: () => readTimeZone(db),
-			researchedNow: () => researchedNowNoteIds(db),
-			minutesOf: cardMinutes(db),
-			notify: digestNotifier(),
-		}),
-	)
-
-	return thisProcess.morningDigestJob
 }

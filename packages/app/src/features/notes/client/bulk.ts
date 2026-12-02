@@ -125,7 +125,10 @@ export function settleChange(
 			patches.set(id, removed)
 		} else {
 			done += 1
-			patches.set(id, { kind: 'set', status: note.status, categoryId: note.categoryId })
+
+			const archive = action.kind === 'archive' && outcome === 'changed' ? null : undefined
+
+			patches.set(id, { kind: 'set', status: note.status, categoryId: note.categoryId, archive })
 		}
 	}
 

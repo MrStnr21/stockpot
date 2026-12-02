@@ -128,7 +128,7 @@
 		{#each list as row (row.id)}
 			<NoteRow
 				{row}
-				view={rowView(row, byId)}
+				view={rowView(row, byId, strings)}
 				statusLabels={labels}
 				{strings}
 				selecting={isSelecting}

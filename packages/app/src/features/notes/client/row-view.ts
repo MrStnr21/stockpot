@@ -3,7 +3,7 @@
 
 /*
  * What a list row draws for a note: its category's look, and the line under the term, which is the
- * search snippet in results and otherwise the card's sense or where the note was seen.
+ * search snippet in results and otherwise the archive reason, the card's sense or the note's context.
  */
 import type { CategoryColor, IconName } from '@stockpot/ui/icon'
 
@@ -33,13 +33,29 @@ function filled(text: string | null): string | null {
 	return text === null || text.trim() === '' ? null : text
 }
 
-export function rowView(row: NoteRow, categories: ReadonlyMap<number, NotesCategory>): RowView {
+function subtitleOf(row: NoteRow, strings: NotesListStrings): string | null {
+	if (row.snippet !== null) {
+		return null
+	}
+
+	if (row.status === 'archived' && row.archive !== null) {
+		return row.archive === 'unseen' ? strings.archivedUnseen : strings.archivedUnread
+	}
+
+	return filled(row.sense) ?? filled(row.context)
+}
+
+export function rowView(
+	row: NoteRow,
+	categories: ReadonlyMap<number, NotesCategory>,
+	strings: NotesListStrings,
+): RowView {
 	const category = row.categoryId === null ? undefined : categories.get(row.categoryId)
 
 	return {
 		look: category === undefined ? otherLook : { color: category.color, icon: category.icon },
 		segments: row.snippet,
-		subtitle: row.snippet === null ? (filled(row.sense) ?? filled(row.context)) : null,
+		subtitle: subtitleOf(row, strings),
 	}
 }
 

@@ -22,7 +22,7 @@ describe('createNotesApi', () => {
 
 		beforeEach(() => {
 			result = api.listPage(
-				{ status: 'ready', categoryId: 3, q: 'kaf' },
+				{ status: 'archived', categoryId: 3, q: 'kaf' },
 				'MTcwMC4z',
 				new AbortController().signal,
 			)
@@ -30,7 +30,7 @@ describe('createNotesApi', () => {
 
 		it('asks for the view and its cursor, with the signal', () => {
 			expect(requests.call(0)).toMatchObject({
-				url: '/api/notes?status=ready&categoryId=3&q=kaf&cursor=MTcwMC4z',
+				url: '/api/notes?status=archived&categoryId=3&q=kaf&cursor=MTcwMC4z',
 				method: 'GET',
 			})
 			expect(requests.call(0).signal).toBeInstanceOf(AbortSignal)
@@ -40,6 +40,8 @@ describe('createNotesApi', () => {
 			const page = notesPageFactory.build({
 				notes: [
 					listedNoteFactory.build({
+						status: 'archived',
+						archive: 'unseen',
 						flag: 'unsure',
 						snippet: [
 							{ text: 'about ', match: false },
@@ -74,6 +76,13 @@ describe('createNotesApi', () => {
 				Response.json({
 					...notesPageFactory.build(),
 					notes: [{ ...listedNoteFactory.build(), status: 'gone' }],
+				}),
+			],
+			[
+				'a note with an unknown archive reason',
+				Response.json({
+					...notesPageFactory.build(),
+					notes: [{ ...listedNoteFactory.build({ status: 'archived' }), archive: 'expired' }],
 				}),
 			],
 			['a page without notes', Response.json({ nextCursor: null, total: null })],

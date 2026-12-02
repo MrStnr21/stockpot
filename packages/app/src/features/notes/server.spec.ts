@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, setSystemTime } from 'bun:test'
 import { categoryRowFactory } from '#tests/factories/categories'
 import { noteRowFactory } from '#tests/factories/notes'
 import { createTestDb, type TestDb } from '#tests/setup/db'
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import * as v from 'valibot'
 
-import type { NoteStatus } from '#/server/db/schema/notes'
+import { notes as notesTable, type NoteStatus } from '#/server/db/schema/notes'
 import { HttpError } from '#/server/http'
 
 import {
@@ -152,6 +152,33 @@ describe('notes', () => {
 	})
 
 	describe('changeNote', () => {
+		describe('archive deadline', () => {
+			beforeEach(() => {
+				setSystemTime(new Date('2026-11-25T08:00:00Z'))
+			})
+
+			afterEach(() => {
+				setSystemTime()
+			})
+
+			it('clears the deadline on manual archive', async () => {
+				const { id } = await noteRowFactory.transient({ db }).create({
+					status: 'ready',
+					createdAt: capturedAt,
+					updatedAt: capturedAt,
+					firstShownAt: capturedAt,
+					expiresAt: new Date('2026-11-27T00:00:00Z'),
+				})
+
+				changeNote(db, id, { status: 'archived' })
+
+				expect(db.select().from(notesTable).where(eq(notesTable.id, id)).get()).toMatchObject({
+					status: 'archived',
+					expiresAt: null,
+				})
+			})
+		})
+
 		it.each<[NoteStatus, NoteStatus]>([
 			['ready', 'read'],
 			['read', 'ready'],

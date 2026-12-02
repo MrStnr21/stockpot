@@ -37,6 +37,8 @@ describe('createMorningDigestJob', () => {
 	let sqlite: Database
 	let db: TestDb
 	let researchedNow: Set<number>
+	let held: Mock<() => ReadonlySet<number>>
+	let timeZone: Mock<() => string>
 	let morning: JobDefinition<ScheduledRun>
 	let info: Mock<Logger['info']>
 	let warn: Mock<Logger['warn']>
@@ -44,8 +46,15 @@ describe('createMorningDigestJob', () => {
 	let notify: Mock<(notice: DigestNotice) => Promise<void>>
 
 	async function noteWithCard(values: Partial<typeof notes.$inferInsert> = {}) {
-		const note = await noteRowFactory.transient({ db }).create(values)
-		await explanationRowFactory.transient({ db }).create({ noteId: note.id })
+		const createdAt = values.createdAt ?? new Date()
+
+		const note = await noteRowFactory
+			.transient({ db })
+			.create({ createdAt, updatedAt: createdAt, ...values })
+
+		await explanationRowFactory
+			.transient({ db })
+			.create({ noteId: note.id, createdAt, updatedAt: createdAt })
 
 		return note
 	}
@@ -58,6 +67,8 @@ describe('createMorningDigestJob', () => {
 		;({ sqlite, db } = await createTestDb())
 		jest.useFakeTimers({ now: caughtUpAt })
 		researchedNow = new Set()
+		held = mock(() => new Set())
+		timeZone = mock(() => 'Asia/Tokyo')
 		minutesOf = mock(() => null)
 		notify = mock(async () => {
 			// Delivery is covered by the notifier spec.
@@ -65,7 +76,8 @@ describe('createMorningDigestJob', () => {
 		morning = createMorningDigestJob({
 			db,
 			limit: () => 2,
-			timeZone: () => 'Asia/Tokyo',
+			timeZone,
+			held,
 			researchedNow: () => researchedNow,
 			minutesOf,
 			notify,
@@ -92,8 +104,9 @@ describe('createMorningDigestJob', () => {
 	it('uses the payload day, configured zone and limit, research-now ids, and run clock', async () => {
 		const older = await noteWithCard()
 		const privateNote = await noteWithCard({ isPrivate: true })
-		// This falls on the fourth day in Tokyo and the third day in UTC.
-		const later = await noteWithCard({ expiresAt: new Date('2026-11-23T17:00:00Z') })
+		// This leaves on November 24 in Tokyo and would qualify as expiring in UTC.
+		const firstShownAt = new Date('2026-11-16T15:00:00Z')
+		const later = await noteWithCard({ createdAt: firstShownAt, firstShownAt })
 
 		const alreadyOpened = await noteWithCard({
 			isPrivate: true,
@@ -119,15 +132,20 @@ describe('createMorningDigestJob', () => {
 		).toEqual([
 			{ id: older.id, firstShownAt: caughtUpAt },
 			{ id: privateNote.id, firstShownAt: caughtUpAt },
-			{ id: later.id, firstShownAt: null },
+			{ id: later.id, firstShownAt },
 			{ id: alreadyOpened.id, firstShownAt: alreadyOpened.firstShownAt },
 		])
 		expect(info.mock.calls).toEqual([
+			['Archived by TTL', { day, unread: 0, unseen: 0, deadlines: 4 }],
 			['Selected the morning digest', { day, notes: 2, carriedOver: 1, created: true }],
 		])
+		expect(timeZone).toHaveBeenCalledTimes(1)
+		expect(db.select().from(notes).where(eq(notes.id, later.id)).get()).toMatchObject({
+			expiresAt: new Date('2026-11-23T15:00:00Z'),
+		})
 	})
 
-	it('logs the stored result and writes nothing on a rerun for that day', async () => {
+	it('maintains deadlines on a rerun without changing the stored selection', async () => {
 		const first = await noteWithCard()
 		await runMorning()
 		setSystemTime(new Date('2026-11-22T01:30:00Z'))
@@ -135,7 +153,19 @@ describe('createMorningDigestJob', () => {
 			.set({ action: 'understood', actedAt: new Date() })
 			.where(eq(digestItems.noteId, first.id))
 			.run()
-		await noteWithCard({ isPrivate: true })
+		const fresh = await noteWithCard({ isPrivate: true })
+
+		await runMorning()
+
+		const [digest] = db.select().from(digests).all()
+		expect(db.select().from(digestItems).all()).toMatchObject([
+			{ digestId: digest.id, noteId: first.id, action: 'understood' },
+		])
+		expect(db.select().from(notes).orderBy(asc(notes.id)).all()).toMatchObject([
+			{ id: first.id, expiresAt: null },
+			{ id: fresh.id, expiresAt: new Date('2026-12-05T15:00:00Z') },
+		])
+
 		const writes = sqlite.query('SELECT total_changes() AS count')
 		const before = writes.get()
 
@@ -144,9 +174,48 @@ describe('createMorningDigestJob', () => {
 		expect(writes.get()).toEqual(before)
 		expect(notify).toHaveBeenCalledTimes(1)
 		expect(info.mock.calls).toEqual([
+			['Archived by TTL', { day, unread: 0, unseen: 0, deadlines: 1 }],
 			['Selected the morning digest', { day, notes: 1, carriedOver: 0, created: true }],
+			['Archived by TTL', { day, unread: 0, unseen: 0, deadlines: 2 }],
+			['Selected the morning digest', { day, notes: 1, carriedOver: 1, created: false }],
+			['Archived by TTL', { day, unread: 0, unseen: 0, deadlines: 0 }],
 			['Selected the morning digest', { day, notes: 1, carriedOver: 1, created: false }],
 		])
+	})
+
+	it('archives due notes before selection and archives nothing more on a same-day rerun', async () => {
+		const firstShownAt = new Date('2026-11-14T00:00:00Z')
+		const due = await noteWithCard({ status: 'ready', createdAt: firstShownAt, firstShownAt })
+		const fresh = await noteWithCard()
+
+		await runMorning()
+		await runMorning()
+
+		expect(db.select().from(notes).where(eq(notes.id, due.id)).get()).toMatchObject({
+			status: 'archived',
+			expiresAt: new Date('2026-11-20T15:00:00Z'),
+		})
+		expect(db.select({ noteId: digestItems.noteId }).from(digestItems).all()).toEqual([
+			{ noteId: fresh.id },
+		])
+		expect(info.mock.calls.filter(([message]) => message === 'Archived by TTL')).toEqual([
+			['Archived by TTL', { day, unread: 1, unseen: 0, deadlines: 1 }],
+			['Archived by TTL', { day, unread: 0, unseen: 0, deadlines: 1 }],
+		])
+	})
+
+	it('warns and still selects the digest if the archive pass fails', async () => {
+		const { id, text } = await noteWithCard()
+		held.mockImplementation(() => {
+			throw new Error(text)
+		})
+
+		await runMorning()
+
+		expect(db.select({ noteId: digestItems.noteId }).from(digestItems).all()).toEqual([
+			{ noteId: id },
+		])
+		expect(warn.mock.calls).toEqual([['Could not archive by TTL', { day }]])
 	})
 
 	it('notifies once when the daily schedule fires at 08:30 in Tokyo', async () => {

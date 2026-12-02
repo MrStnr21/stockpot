@@ -67,7 +67,7 @@
 		{#each rows as row (row.id)}
 			<BaseRow
 				{row}
-				view={rowView(row, categories)}
+				view={rowView(row, categories, notesStrings)}
 				privateLabel={notesStrings.private}
 				current={currentNote.current === row.id}
 				onopen={(event, id) => {

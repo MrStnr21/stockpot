@@ -31,6 +31,9 @@ export type UnplacedStatus = AssertNone<Exclude<NoteStatus, (typeof listStatuses
 /** What a row says about its card: a draft by a fallback engine wins over an unsure answer. */
 export type NoteFlag = 'draft' | 'unsure'
 
+/** Why the expiry job archived a note. */
+export type NoteArchive = 'unread' | 'unseen'
+
 /** A part of a search snippet; `match` parts are drawn marked. */
 export interface SnippetSegment {
 	readonly text: string
@@ -53,6 +56,7 @@ export interface NoteRow {
 	/** The meaning the newest first-level card explains. */
 	readonly sense: string | null
 	readonly flag: NoteFlag | null
+	readonly archive: NoteArchive | null
 	/** Only in search results: where the note matched. */
 	readonly snippet: readonly SnippetSegment[] | null
 }
