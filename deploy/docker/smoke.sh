@@ -251,6 +251,28 @@ check_backup_restore() {
   check_persisted_owner
 }
 
+check_daily_restore() {
+  local id daily=stockpot-2000-01-01.db
+  read_recipe daily >"$scratch/daily.sh" || fail 'Missing the documented daily restore commands.'
+  # The scheduled job runs at night, so make a snapshot of the claimed database the way it does.
+  id=$(container_id)
+  docker exec "$id" sh -ec 'mkdir -p -m 700 /data/backups'
+  docker exec "$id" bun -e "import { Database } from 'bun:sqlite'; \
+    new Database('/data/stockpot.db').run(\"VACUUM INTO '/data/backups/$daily'\")"
+
+  if project="$project" daily=../stockpot.db bash "$scratch/daily.sh" >"$scratch/daily-name.log" 2>&1; then
+    fail 'Daily restore accepted a file that is not a daily backup.'
+  fi
+  project="$project" daily="$daily" bash "$scratch/daily.sh" >"$scratch/daily.log" 2>&1
+  id=$(container_id)
+  docker exec "$id" sh -ec 'set -- /data/damaged-*/stockpot.db; test "$#" -eq 1; test -s "$1"' \
+    || fail 'The replaced database was not kept.'
+  [[ $(docker exec "$id" stat -c '%a:%u:%g' /data/stockpot.db) == 600:1000:1000 ]] \
+    || fail 'The restored daily backup has the wrong mode or owner.'
+  check_health
+  check_persisted_owner
+}
+
 main() {
   set +x
   set -Eeuo pipefail
@@ -309,6 +331,9 @@ main() {
 
   printf 'Backing up and restoring the claimed install in a separate Compose project.\n'
   check_backup_restore "$arch" "$new_id" "$volume"
+
+  printf 'Restoring a daily backup in place.\n'
+  check_daily_restore
   printf 'Compose smoke passed on %s.\n' "$arch"
 }
 

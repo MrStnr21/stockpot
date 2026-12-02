@@ -95,7 +95,8 @@ that maps to the container's `1000:1000` write access. Leave other directories a
 
 The database and its backups hold provider keys in plain text. stockpot keeps the newest 14 daily
 database backups in `/data/backups/`. They share the volume's disk. Keep a private copy on another
-disk or host. See [Back up and restore the database](restore.md) for the daily snapshots. The
+disk or host. [Back up and restore the database](restore.md) says how the daily snapshots work; to
+put one back in a container, follow [Restore a daily backup](#restore-a-daily-backup). The other
 commands below are for the shipped named volume and archive the entire stopped data directory,
 including `stockpot.db-wal` and `stockpot.db-shm` if present.
 
@@ -195,6 +196,54 @@ name and volume until you no longer need them. If the replacement fails to start
 wrong, stop it with `docker compose -p "$restore_project" stop stockpot`. Go back to the original
 checkout, settings and project name, then start the original instance with
 `docker compose -p "$project" up --no-build --wait --wait-timeout 120`.
+
+### Restore a daily backup
+
+This puts one of the snapshots in `/data/backups/` back into the same volume. Notes saved after the
+snapshot are not in it. List the snapshots and choose one:
+
+```sh
+docker compose -p "$project" run --rm -T --no-deps --entrypoint ls stockpot /data/backups
+```
+
+In Bash, set `daily` to its file name, for example `daily=stockpot-2026-11-24.db`. The block stops
+stockpot, moves the current database and its side files into a new `/data/damaged-...` folder, puts
+a copy of the snapshot in their place and starts stockpot again.
+
+<!-- docker-smoke: daily -->
+
+```bash
+(
+  set -euo pipefail
+  : "${project:?}" "${daily:?}"
+  docker compose -p "$project" stop stockpot
+  docker compose -p "$project" run --rm -T --no-deps -e "DAILY=$daily" --entrypoint sh stockpot -ec '
+    cd /data
+    case $DAILY in
+      stockpot-????-??-??.db) ;;
+      *) printf "%s\n" "Not a daily backup name." >&2; exit 1 ;;
+    esac
+    test -s "backups/$DAILY"
+    umask 077
+    cp "backups/$DAILY" restoring.db
+    damaged=$(mktemp -d damaged-XXXXXXXX)
+    for file in stockpot.db stockpot.db-wal stockpot.db-shm; do
+      if [ -e "$file" ]; then mv "$file" "$damaged/"; fi
+    done
+    mv restoring.db stockpot.db
+  ' </dev/null
+  docker compose -p "$project" up --no-build --wait --wait-timeout 120
+)
+```
+
+If the block fails, the service stays stopped: read the error before you start it again, and look
+for the database in the newest `damaged-...` folder if `/data/stockpot.db` is gone. When your notes
+look right, remove that folder:
+
+```sh
+docker compose -p "$project" exec stockpot sh -c 'ls -d /data/damaged-*'
+docker compose -p "$project" exec stockpot rm -r /data/damaged-XXXXXXXX
+```
 
 ## Stop or remove the container
 
