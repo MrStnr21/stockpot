@@ -19,18 +19,23 @@ the checkout. For macOS, use `"$STOCKPOT_HOME/current/docs/"`, with `STOCKPOT_HO
 plain text, replace `https://github.com/MrStnr21/stockpot/blob/` with
 `https://raw.githubusercontent.com/MrStnr21/stockpot/`. When running a release, substitute its
 `v…` tag for `main` in that URL. Run each named section's commands as written at the running
-version. Its guides take precedence over this skill.
+version. On how a step is done, the guides win over this skill. The safety rules below always apply,
+whatever a guide says: run a guide's log command only with the filter given here, and leave a command
+that shows the setup code or another secret to the operator.
 
 <!-- stockpot-safety:start -->
 
 - **Secrets stay with the operator.** Never read, generate, print, echo, summarise, paste or record
   secret values in files, issues or chat. This covers engine keys, `STOCKPOT_METRICS_TOKEN`, the value
   of `STOCKPOT_AGENT_COMMAND`, device tokens (`sp1_…`), cookies, passwords, the setup code, and the
-  contents of `.env`, `stockpot.env`, databases and backups. Follow the guides when handling database
-  and backup files without displaying their contents. Keep keys in the app settings, where the
-  operator enters them. Give the operator the command and file for any other secret they must set.
-  To inspect env files, list variable names only with `grep -o '^[A-Z_]*=' <env file>`, using the
-  quoted path to the file.
+  contents of `.env`, `stockpot.env`, `compose.override.yaml`, databases and backups. Follow the
+  guides when handling database and backup files without displaying their contents. Keep keys in the
+  app settings, where the operator enters them. Give the operator the command and file for any other
+  secret they must set. The operator makes every edit to `.env`, `stockpot.env` and
+  `compose.override.yaml`: give them the lines to change, and never open, print or write these files.
+  The one exception is listing variable names in an env file with
+  `grep -o '^[A-Z_]*=' <env file>`, using the quoted path. Never run `docker compose config` without
+  `-q`, or `docker inspect` without a `--format` given in these skills: both can print secrets.
 - **Filter logs before reading them.** Until the owner exists, the log holds the setup code. Read
   logs only through `grep -v 'setup code'`. Let the operator read the code privately.
 - **Ask first, every time.** State what will change, what cannot be undone and which verified

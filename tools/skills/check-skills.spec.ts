@@ -117,7 +117,7 @@ describe('findSkillProblems', () => {
 		])
 	})
 
-	it.each(['', 'description: " "', 'description: []', `description: ${'a'.repeat(1025)}`])(
+	it.each(['', 'description: " "', 'description: 5', `description: ${'a'.repeat(1025)}`])(
 		'rejects an invalid description field (%s)',
 		(description) => {
 			expect(check(skill(`name: stockpot-demo\n${description}`))).toEqual([
@@ -130,18 +130,15 @@ describe('findSkillProblems', () => {
 		},
 	)
 
-	it.each(['" "', '[]', 'a'.repeat(501)])(
-		'rejects an invalid compatibility value (%s)',
-		(value) => {
-			expect(check(skill(`${frontmatter}\ncompatibility: ${value}`))).toEqual([
-				{
-					source: path,
-					line: 1,
-					reason: 'compatibility must be a non-blank string of at most 500 characters',
-				},
-			])
-		},
-	)
+	it.each(['" "', '5', 'a'.repeat(501)])('rejects an invalid compatibility value (%s)', (value) => {
+		expect(check(skill(`${frontmatter}\ncompatibility: ${value}`))).toEqual([
+			{
+				source: path,
+				line: 1,
+				reason: 'compatibility must be a non-blank string of at most 500 characters',
+			},
+		])
+	})
 
 	it.each([
 		['an empty body', '', 'body is empty'],
@@ -181,6 +178,30 @@ describe('findSkillProblems', () => {
 
 		expect(problem).toMatchObject({ source: path, line: link.includes('\n') ? 13 : 12 })
 		expect(problem?.reason).toContain(reason)
+	})
+
+	it.each([
+		['a repeated key', 'license: A\nlicense: B', 'frontmatter repeats a key'],
+		['a flow mapping', 'metadata: {a: b}', 'must not use flow collections'],
+		['an anchor', 'license: &id AGPL', 'must not use flow collections'],
+		['a tag', 'license: !!str AGPL', 'must not use flow collections'],
+		['a delimiter inside a value', 'license: "a --- b"', 'frontmatter must not contain ---'],
+	])('rejects %s, which the reference validator cannot read', (_, extra, reason) => {
+		const problems = check(skill(`${frontmatter}\n${extra}`))
+
+		expect(problems.map((problem) => problem.reason).join('; ')).toContain(reason)
+	})
+
+	it.each([
+		"[Guide](../../docs/guide.md 'Title')",
+		'[Guide](../../docs/guide.md (Title))',
+		'<a href=../../docs/guide.md>Guide</a>',
+	])('rejects the relative link %s', (link) => {
+		expect(check(skill(frontmatter, `${body}\n${link}`))).toContainEqual({
+			source: path,
+			line: 12,
+			reason: 'relative or unsupported link: ../../docs/guide.md',
+		})
 	})
 
 	it('reports a different copy of the safety block', () => {

@@ -26,11 +26,13 @@ const fence = /^\s*(?<marker>`{3,}|~{3,})/u
 
 const codeSpan = /(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)/gu
 
-const inlineLink = /\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*(?<target><[^>]*>|[^\s)]*)(?:\s+"[^"]*")?\s*\)/gu
+const inlineLink =
+	/\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*(?<target><[^>]*>|[^\s)]*)(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)/gu
 
 const referenceDefinition = /^ {0,3}\[(?!\^)[^\]]+\]:\s*(?<target><[^>]*>|\S+)/gmu
 
-const htmlLink = /<(?:a|img)\s[^>]*?(?:href|src)=(?<quote>["'])(?<target>.*?)\k<quote>/gu
+const htmlLink =
+	/<(?:a|img)\s[^>]*?(?:href|src)=(?:(?<quote>["'])(?<target>.*?)\k<quote>|(?<bare>[^\s"'`=<>]+))/gu
 
 const autolink = /<(?<target>[a-z][a-z0-9+.-]*:[^<>\s]+)>/giu
 
@@ -134,7 +136,9 @@ export function linksOf(markdown: string, includeWebLinks = false): Link[] {
 	return matches
 		.toSorted((first, second) => first.index - second.index)
 		.flatMap((match) => {
-			const target = (match.groups?.target ?? '').replace(/^<(?<inner>.*)>$/u, '$<inner>')
+			const raw = match.groups?.target ?? match.groups?.bare ?? ''
+
+			const target = raw.replace(/^<(?<inner>.*)>$/u, '$<inner>')
 			const line = text.slice(0, match.index).split('\n').length
 
 			return !includeWebLinks && (target === '' || ignoredScheme.test(target))

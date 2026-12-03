@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { YAML } from 'bun'
 import { posix } from 'node:path'
-import * as v from 'valibot'
 
 import {
 	findBrokenLinks,
@@ -11,19 +9,9 @@ import {
 	readTrackedMarkdown,
 	type TrackedMarkdown,
 } from '../docs/check-links.ts'
+import { frontmatterProblems } from './frontmatter.ts'
 
 const skillPath = /^skills\/(?<directory>[^/]+)\/SKILL\.md$/u
-
-const skillName = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
-
-const fields = new Set([
-	'name',
-	'description',
-	'license',
-	'compatibility',
-	'metadata',
-	'allowed-tools',
-])
 
 const allowedLink = /^(?:https?:|mailto:|#)/iu
 
@@ -40,75 +28,6 @@ interface SkillProblem {
 	source: string
 	line: number
 	reason: string
-}
-
-const mapping = v.record(v.string(), v.unknown())
-
-const nameField = v.pipe(v.string(), v.maxLength(64), v.regex(skillName))
-
-const stringMap = v.record(v.string(), v.string())
-
-function nonBlankString(maxLength: number) {
-	return v.pipe(
-		v.string(),
-		v.regex(new RegExp(`^.{1,${maxLength}}$`, 'su')),
-		v.check((value) => value.trim() !== ''),
-	)
-}
-
-const descriptionField = nonBlankString(1024)
-
-const compatibilityField = nonBlankString(500)
-
-function frontmatterProblems(yaml: string, directory: string) {
-	let parsed: unknown
-
-	try {
-		parsed = YAML.parse(yaml)
-	} catch {
-		return ['invalid YAML frontmatter']
-	}
-
-	if (Array.isArray(parsed) || !v.is(mapping, parsed)) {
-		return ['frontmatter must be a mapping']
-	}
-
-	const problems = Object.keys(parsed)
-		.filter((key) => !fields.has(key))
-		.map((key) => `unknown frontmatter field: ${key}`)
-
-	const { name, description, license, compatibility, metadata } = parsed
-
-	if (Object.hasOwn(parsed, 'allowed-tools')) {
-		problems.push('allowed-tools is forbidden')
-	}
-
-	if (!v.is(nameField, name)) {
-		problems.push('name must be 1–64 lowercase letters, digits or single hyphen-separated words')
-	} else if (name !== directory) {
-		problems.push('name must match its directory')
-	}
-
-	if (!v.is(descriptionField, description)) {
-		problems.push('description must be a non-blank string of at most 1024 characters')
-	}
-
-	if (Object.hasOwn(parsed, 'license') && !v.is(v.string(), license)) {
-		problems.push('license must be a string')
-	}
-
-	if (Object.hasOwn(parsed, 'compatibility') && !v.is(compatibilityField, compatibility)) {
-		problems.push('compatibility must be a non-blank string of at most 500 characters')
-	}
-
-	if (
-		Object.hasOwn(parsed, 'metadata') &&
-		(Array.isArray(metadata) || !v.is(stringMap, metadata))
-	) {
-		problems.push('metadata must map strings to strings')
-	}
-
-	return problems
 }
 
 type Report = (line: number, reason: string) => void
@@ -137,7 +56,7 @@ function readSkill(markdown: string, directory: string, report: Report): SkillBo
 		return null
 	}
 
-	for (const reason of frontmatterProblems(lines.slice(1, closing).join('\n'), directory)) {
+	for (const reason of frontmatterProblems(lines.slice(1, closing), directory)) {
 		report(1, reason)
 	}
 
