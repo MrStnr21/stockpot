@@ -13,6 +13,7 @@
 		"dev": "bun run -F @stockpot/app dev",
 		"build": "bun run -F @stockpot/app build",
 		"start": "bun run -F @stockpot/app start",
+		"audit": "bun audit --prod --audit-level=high",
 		"check": "bun run --filter '@stockpot/*' check",
 		"test": "bun run --filter '@stockpot/*' test",
 		"e2e": "bun run -F @stockpot/app e2e && bun run -F @stockpot/ui e2e",
