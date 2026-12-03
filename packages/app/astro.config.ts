@@ -205,6 +205,26 @@ export default defineConfig({
 		 * HTTP to a LAN or tailnet name, where browsers send no Sec-Fetch-Site, it refuses the owner's
 		 * own form posts. The middleware compares with STOCKPOT_PUBLIC_ORIGIN, read at runtime. */
 		checkOrigin: false,
+		// Let Astro hash the scripts it generates for hydrated pages.
+		csp: {
+			directives: [
+				"default-src 'self'",
+				"base-uri 'none'",
+				"object-src 'none'",
+				"frame-ancestors 'none'",
+				"form-action 'self'",
+				"img-src 'self' data:",
+				"font-src 'self'",
+				"connect-src 'self'",
+				"manifest-src 'self'",
+				"worker-src 'self'",
+			],
+			/*
+			 * Google's Search Suggestions bring their own <style> into a srcdoc frame, which inherits
+			 * the page policy. Svelte also renders `style:` directives as style attributes.
+			 */
+			styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
+		},
 	},
 	integrations: [svelte(), boot(), migrations(), serviceWorker()],
 	vite: {

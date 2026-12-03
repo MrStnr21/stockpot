@@ -9,7 +9,13 @@
  */
 import { log } from '#/server/log'
 
-import { EngineError, redactPrivate, type EngineErrorKind, type EngineFailure } from './contract'
+import {
+	EngineError,
+	EngineRedirectError,
+	redactPrivate,
+	type EngineErrorKind,
+	type EngineFailure,
+} from './contract'
 import type { EngineSet, RouterSettings } from './router'
 import { configuredEngines, type EngineId } from './settings'
 import { suggestionFormat } from './suggestion'
@@ -138,11 +144,12 @@ export function createEngineTester({
 			} catch (error) {
 				const result = failedResult(tested, error instanceof EngineError ? error.failure : null)
 
-				// The name only: the message may quote the provider or what the call sent.
+				// Only the redirect error has a fixed message independent of provider content.
 				log.warn('Engine test failed', {
 					engine: id,
 					outcome: result.outcome,
 					error: error instanceof Error ? error.name : 'unknown',
+					...(error instanceof EngineRedirectError && { reason: error.message }),
 				})
 
 				return { status: 'done', result }

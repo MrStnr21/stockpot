@@ -8,6 +8,7 @@ import { categories } from '#/server/db/schema/notes'
 import {
 	defaultTimeoutMs,
 	EngineError,
+	EngineRedirectError,
 	redactPrivate,
 	type SuggestInput,
 } from '#/server/engines/contract'
@@ -131,8 +132,9 @@ function fromEngine(db: Db, output: Suggestion, choices: Input['categories']): C
 	}
 }
 
-function warnUnexpected(name: string, lastLogged: Map<string, number>): void {
+function warnUnexpected(error: Error | null, lastLogged: Map<string, number>): void {
 	const now = Date.now()
+	const name = error?.name ?? 'UnknownError'
 	const cutoff = now - warningIntervalMs
 	const previous = lastLogged.get(name)
 
@@ -148,7 +150,10 @@ function warnUnexpected(name: string, lastLogged: Map<string, number>): void {
 
 	lastLogged.set(name, now)
 	// Provider messages can contain the note in any encoding.
-	log.warn('Category suggestion failed', { name })
+	log.warn('Category suggestion failed', {
+		name,
+		...(error instanceof EngineRedirectError && { reason: error.message }),
+	})
 }
 
 const pending = Symbol('pending')
@@ -183,7 +188,7 @@ export function createSuggester({
 			return answer === pending ? null : answer.output
 		} catch (error) {
 			if (!(error instanceof EngineError)) {
-				warnUnexpected(error instanceof Error ? error.name : 'UnknownError', lastLogged)
+				warnUnexpected(error instanceof Error ? error : null, lastLogged)
 			}
 
 			return null

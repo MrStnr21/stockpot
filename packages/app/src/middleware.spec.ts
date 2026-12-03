@@ -45,10 +45,13 @@ describe('middleware', () => {
 		locals = { owner: null }
 	})
 
-	async function run(request: Request) {
+	async function run(request: Request, routePattern = new URL(request.url).pathname) {
 		const middleware = createMiddleware({ resolveOwner, publicOrigin })
 
-		return middleware({ request, locals, cookies: createCookieJar(), isPrerendered: false }, next)
+		return middleware(
+			{ request, routePattern, locals, cookies: createCookieJar(), isPrerendered: false },
+			next,
+		)
 	}
 
 	describe('with a cross-site form post', () => {
@@ -67,6 +70,15 @@ describe('middleware', () => {
 
 		it('runs neither the resolver nor the route', () => {
 			expect([resolveOwner.mock.calls.length, next.mock.calls.length]).toEqual([0, 0])
+		})
+
+		it('sets security headers without marking the response private', () => {
+			expect(Object.fromEntries(response.headers)).toMatchObject({
+				'x-content-type-options': 'nosniff',
+				'strict-transport-security': 'max-age=31536000',
+				'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+			})
+			expect(response.headers.get('cache-control')).toBeNull()
 		})
 	})
 
@@ -94,11 +106,14 @@ describe('middleware', () => {
 	})
 
 	describe('when prerendering', () => {
+		let response: Response
+
 		beforeEach(async () => {
 			locals = {}
-			await createMiddleware({ resolveOwner, publicOrigin })(
+			response = await createMiddleware({ resolveOwner, publicOrigin })(
 				{
 					request: new Request(publicOrigin),
+					routePattern: '/',
 					locals,
 					cookies: createCookieJar(),
 					isPrerendered: true,
@@ -109,6 +124,10 @@ describe('middleware', () => {
 
 		it('stores nobody on locals', () => {
 			expect(locals.owner).toBeNull()
+		})
+
+		it('leaves security headers to the static host', () => {
+			expect(response.headers.get('x-content-type-options')).toBeNull()
 		})
 	})
 
@@ -125,6 +144,10 @@ describe('middleware', () => {
 
 		it('runs the route', async () => {
 			expect(await response.text()).toBe('page')
+		})
+
+		it('marks the response private after resolving the owner', () => {
+			expect(response.headers.get('cache-control')).toBe('private')
 		})
 	})
 
@@ -160,6 +183,14 @@ describe('middleware', () => {
 
 			it('logs the error', () => {
 				expect(logged).toHaveBeenCalledTimes(1)
+			})
+
+			it('sets security headers on the private JSON error', () => {
+				expect(Object.fromEntries(response.headers)).toMatchObject({
+					'x-content-type-options': 'nosniff',
+					'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+					'cache-control': 'private',
+				})
 			})
 		})
 
@@ -241,6 +272,7 @@ describe('middleware', () => {
 
 			const context = {
 				request,
+				routePattern: '/api/notes',
 				locals: { owner: null },
 				cookies: nextRequestCookies(signedIn),
 				isPrerendered: false,

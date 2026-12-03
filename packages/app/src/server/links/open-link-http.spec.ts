@@ -88,6 +88,32 @@ describe('openLink HTTP responses', () => {
 			})
 		})
 
+		it('looks up each redirect hop and sends it to the address checked for that hop', async () => {
+			const addresses = [ipv4, '1.1.1.1', '8.8.8.8']
+			const names: string[] = []
+			const requests: string[] = []
+
+			const outcome = await openLink(site, {
+				lookup: async (name) => {
+					const answer = addresses.slice(names.length, names.length + 1)
+					names.push(name)
+
+					return answer
+				},
+				fetch: async (url) => {
+					requests.push(url)
+
+					return requests.length < 3 ? redirect(`next-${requests.length}`) : new Response(null)
+				},
+			})
+
+			expect({ outcome, names, requests }).toEqual({
+				outcome: { kind: 'open', status: 200 },
+				names: ['example.com', 'example.com', 'example.com'],
+				requests: [`https://${ipv4}/`, 'https://1.1.1.1/next-1', 'https://8.8.8.8/next-2'],
+			})
+		})
+
 		it.each(['http://127.0.0.1/', 'https://user@example.com/'])(
 			'checks the redirect to %p before sending it',
 			async (location) => {

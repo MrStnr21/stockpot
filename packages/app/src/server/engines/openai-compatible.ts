@@ -13,6 +13,7 @@ import type { Db } from '#/server/db/client'
 
 import {
 	EngineError,
+	EngineRedirectError,
 	parseJsonText,
 	parseOutput,
 	type Engine,
@@ -124,7 +125,13 @@ async function post(
 	signal?.addEventListener('abort', onAbort, { once: true })
 
 	try {
-		const response = await fetch(url, { ...init, signal: controller.signal })
+		const response = await fetch(url, { ...init, redirect: 'manual', signal: controller.signal })
+
+		if (response.status >= 300 && response.status < 400) {
+			response.body?.cancel().catch(() => null)
+
+			throw new EngineRedirectError(response.status)
+		}
 
 		return { status: response.status, headers: response.headers, text: await response.text() }
 	} catch (error) {

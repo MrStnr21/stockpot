@@ -30,6 +30,7 @@ Run the full check list from the repository root, in this order:
 
 ```sh
 bun install --frozen-lockfile
+bun run audit
 bun run check
 bun run test
 bun run fmt:check
@@ -41,6 +42,7 @@ bun run build
 bun run e2e
 ```
 
+- `audit` checks production dependencies for known high and critical vulnerabilities.
 - `check` type-checks every workspace. Run it before `lint`: `astro check` generates the Astro
   types that the app's `tsconfig.json` includes.
 - `test` runs the unit specs of every workspace. `e2e` builds the app and the UI kit book and runs

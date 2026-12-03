@@ -1,5 +1,7 @@
 # Security policy
 
+See the [security checklist](docs/security.md) for deployment guidance and the controls in the app.
+
 ## Reporting a vulnerability
 
 Report vulnerabilities privately through GitHub's **Report a vulnerability** form:

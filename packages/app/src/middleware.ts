@@ -3,6 +3,7 @@
 
 import { instanceAuth } from '#/server/auth'
 import { config } from '#/server/config'
+import { withSecurityHeaders } from '#/server/headers'
 import { jsonError, type RouteContext } from '#/server/http'
 import { log } from '#/server/log'
 import {
@@ -11,6 +12,7 @@ import {
 	type OwnerResolver,
 	type ResolverContext,
 } from '#/server/policy'
+import { createRateLimiter } from '#/server/rate-limit'
 
 export interface MiddlewareOptions {
 	readonly resolveOwner: OwnerResolver
@@ -20,7 +22,11 @@ export interface MiddlewareOptions {
 type Next = () => Promise<Response>
 
 type Middleware = (
-	context: RouteContext & { readonly isPrerendered: boolean; readonly cookies: CookieJar },
+	context: RouteContext & {
+		readonly isPrerendered: boolean
+		readonly cookies: CookieJar
+		readonly routePattern: string
+	},
 	next: Next,
 ) => Promise<Response>
 
@@ -49,34 +55,57 @@ function toApiResponse(response: Response) {
 	return response.status >= 500 ? jsonError(500, internalError) : response
 }
 
+function rateLimited(seconds: number) {
+	const response = jsonError(429, {
+		code: 'rate_limited',
+		message: `Too many requests; try again in ${seconds} s.`,
+	})
+
+	response.headers.set('retry-after', String(seconds))
+
+	return response
+}
+
 /**
  * Runs before every request: refuses one sent from another site, then puts the owner on
- * `Astro.locals`, where pages and `route.authorized` read it. On `/api/*` every error is JSON.
+ * `Astro.locals` and checks the owner's API rate limits. On `/api/*` every error is JSON.
  */
 export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptions): Middleware {
+	const retryAfter = createRateLimiter()
+
 	return async (context, next) => {
+		const { locals } = context
+
+		locals.owner = null
+
 		// Prerendering has no request to judge, and nobody is signed in.
 		if (context.isPrerendered) {
-			context.locals.owner = null
-
 			return next()
 		}
 
 		if (isCrossSite(context.request, publicOrigin)) {
-			return jsonError(403, {
-				code: 'cross_site',
-				message: 'Requests from another site are refused.',
-			})
+			return withSecurityHeaders(
+				jsonError(403, {
+					code: 'cross_site',
+					message: 'Requests from another site are refused.',
+				}),
+				{ publicOrigin, isPrivate: false },
+			)
 		}
 
 		const api = isApi(context.request)
+		let response: Response
 
 		try {
-			context.locals.owner = (await resolveOwner(context)) ?? null
+			locals.owner = (await resolveOwner(context)) ?? null
 
-			const response = await next()
+			const seconds =
+				locals.owner === null
+					? null
+					: retryAfter(context.request.method.toUpperCase(), context.routePattern, locals.owner.via)
 
-			return api ? toApiResponse(response) : response
+			response = seconds === null ? await next() : rateLimited(seconds)
+			response = api ? toApiResponse(response) : response
 		} catch (error) {
 			if (!api) {
 				throw error
@@ -91,8 +120,10 @@ export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptio
 				error: error instanceof Error ? error : String(error),
 			})
 
-			return jsonError(500, internalError)
+			response = jsonError(500, internalError)
 		}
+
+		return withSecurityHeaders(response, { publicOrigin, isPrivate: locals.owner !== null })
 	}
 }
 
