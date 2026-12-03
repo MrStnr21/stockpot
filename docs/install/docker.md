@@ -115,7 +115,7 @@ your fork if you change the code. `TZ` defaults to UTC and sets the default time
 and scheduling settings. A time zone saved in the app takes precedence.
 
 If you use `/metrics`, pass `STOCKPOT_METRICS_TOKEN` in the service's `environment` through a local
-`compose.override.yaml` and keep the token private. See the [configuration reference](../../README.md#configuration).
+`compose.override.yaml` and keep the token private. See the [configuration reference](../configure.md#environment-variables).
 After changing the environment, run `docker compose -p "$project" up --wait --wait-timeout 120` so
 Compose can recreate the service with the new settings.
 
