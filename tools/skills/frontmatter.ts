@@ -15,10 +15,14 @@ const fields = new Set([
 	'allowed-tools',
 ])
 
-// The reference validator parses strictyaml, which refuses these forms that Bun's parser accepts.
-const looseValue = /^\s*(?:[^\s#'"][^:]*:|-)\s+[{[&*!]/u
+// The reference validator parses strictyaml, which refuses much of what Bun's parser accepts. So the
+// check allows only plain forms instead of listing the refused ones: a bare key with a one-line or
+// block value, and `metadata:` followed by entries indented by two spaces.
+const scalar = String.raw`(?:"[^"\\]*"|'[^']*'|[^\s"'{[&*!|>%@\x60#][^#]*)`
 
-const topLevelKey = /^(?<key>[^\s#:][^:]*):(?:\s|$)/u
+const entry = new RegExp(`^(?<key>[a-z]+(?:-[a-z]+)*): +(?<value>[>|]-?|${scalar})$`, 'u')
+
+const metadataEntry = new RegExp(`^  (?<key>[A-Za-z0-9_-]+): +${scalar}$`, 'u')
 
 const mapping = v.record(v.string(), v.unknown())
 
@@ -38,17 +42,54 @@ const descriptionField = nonBlankString(1024)
 
 const compatibilityField = nonBlankString(500)
 
+type Block = 'text' | 'metadata' | null
+
 /** Forms that Bun.YAML reads but the reference validator refuses or splits in the wrong place. */
 function strictnessProblems(lines: string[]) {
-	const keys = lines.flatMap((line) => topLevelKey.exec(line)?.groups?.key ?? [])
+	const keys: string[] = []
+	let block: Block = null
+	let isPlain = true
+
+	for (const line of lines.filter((candidate) => candidate.trim() !== '')) {
+		if (line.startsWith(' ')) {
+			const key = block === 'metadata' ? metadataEntry.exec(line)?.groups?.key : undefined
+
+			if (key !== undefined) {
+				keys.push(`metadata.${key}`)
+			} else if (block !== 'text') {
+				isPlain = false
+			}
+
+			continue
+		}
+
+		const groups = line === 'metadata:' ? { key: 'metadata' } : entry.exec(line)?.groups
+
+		if (groups === undefined) {
+			isPlain = false
+			block = null
+
+			continue
+		}
+
+		keys.push(groups.key ?? '')
+		block = line === 'metadata:' ? 'metadata' : null
+
+		if (/^[>|]-?$/u.test(groups.value ?? '')) {
+			block = 'text'
+		}
+	}
+
 	const problems: string[] = []
 
 	if (new Set(keys).size !== keys.length) {
 		problems.push('frontmatter repeats a key')
 	}
 
-	if (lines.some((line) => looseValue.test(line))) {
-		problems.push('frontmatter must not use flow collections, anchors, aliases or tags')
+	if (!isPlain) {
+		problems.push(
+			'frontmatter allows only plain keys, one-line or block values and metadata entries',
+		)
 	}
 
 	if (lines.some((line) => line.includes('---'))) {
@@ -111,5 +152,8 @@ function parsedProblems(yaml: string, directory: string) {
 
 /** The problems of the lines between a skill's two --- delimiters, for the skill in `directory`. */
 export function frontmatterProblems(lines: string[], directory: string): string[] {
-	return [...strictnessProblems(lines), ...parsedProblems(lines.join('\n'), directory)]
+	const problems = parsedProblems(lines.join('\n'), directory)
+
+	// A wrong field already fails the skill; the form is judged once the fields are right.
+	return problems.length > 0 ? problems : strictnessProblems(lines)
 }

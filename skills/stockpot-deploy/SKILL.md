@@ -37,7 +37,9 @@ that shows the setup code or another secret to the operator.
   `grep -o '^[A-Z_]*=' <env file>`, using the quoted path. Never run `docker compose config` without
   `-q`, or `docker inspect` without a `--format` given in these skills: both can print secrets.
 - **Filter logs before reading them.** Until the owner exists, the log holds the setup code. Read
-  logs only through `grep -v 'setup code'`. Let the operator read the code privately.
+  logs only through `grep -v 'setup code'`. Let the operator read the code privately. On a Mac, use
+  `grep -v -e 'setup code' -e 'stockpot\.env'`: a shell error in `stockpot.env` can quote part of a
+  value, so lines that name the file are for the operator to read.
 - **Ask first, every time.** State what will change, what cannot be undone and which verified
   backup covers it. Wait for an explicit yes in this conversation before any restore, going back
   a version, switching image and source builds, moving the checkout or image tag, changing the

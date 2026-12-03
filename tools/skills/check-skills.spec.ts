@@ -181,15 +181,45 @@ describe('findSkillProblems', () => {
 	})
 
 	it.each([
-		['a repeated key', 'license: A\nlicense: B', 'frontmatter repeats a key'],
-		['a flow mapping', 'metadata: {a: b}', 'must not use flow collections'],
-		['an anchor', 'license: &id AGPL', 'must not use flow collections'],
-		['a tag', 'license: !!str AGPL', 'must not use flow collections'],
-		['a delimiter inside a value', 'license: "a --- b"', 'frontmatter must not contain ---'],
-	])('rejects %s, which the reference validator cannot read', (_, extra, reason) => {
+		['a repeated key', 'license: A\nlicense: B', 'repeats a key'],
+		['a repeated metadata key', 'metadata:\n  a: "1"\n  a: "2"', 'repeats a key'],
+		['a quoted key', '"name": stockpot-demo', 'allows only plain keys'],
+		['a spaced key', 'license : A', 'allows only plain keys'],
+		['a flow mapping', 'metadata: {a: b}', 'allows only plain keys'],
+		['a flow mapping below its key', 'metadata:\n  {a: b}', 'allows only plain keys'],
+		['a quoted key with a flow mapping', '"metadata": {a: b}', 'allows only plain keys'],
+		['an anchor', 'license: &id AGPL', 'allows only plain keys'],
+		['an anchor below its key', 'license:\n  &id AGPL', 'allows only plain keys'],
+		['a tag', 'license: !!str AGPL', 'allows only plain keys'],
+		['a tag below its key', 'license:\n  !!str AGPL', 'allows only plain keys'],
+		['a delimiter inside a value', 'license: "a --- b"', 'must not contain ---'],
+	])('rejects %s, which the reference validator may not read', (_, extra, reason) => {
 		const problems = check(skill(`${frontmatter}\n${extra}`))
 
 		expect(problems.map((problem) => problem.reason).join('; ')).toContain(reason)
+	})
+
+	it('rejects a frontmatter written as one flow mapping', () => {
+		expect(check(skill('{name: stockpot-demo, description: A guide.}'))).toMatchObject([
+			{
+				reason: 'frontmatter allows only plain keys, one-line or block values and metadata entries',
+			},
+		])
+	})
+
+	it('accepts block descriptions with blank lines', () => {
+		expect(check(skill('name: stockpot-demo\ndescription: >-\n  A guide.\n\n  More: {x}'))).toEqual(
+			[],
+		)
+	})
+
+	it.each([
+		'https://github.com/MrStnr21/stockpot/blob/main/docs/lost.md',
+		'See https://github.com/MrStnr21/stockpot/blob/main/docs/lost.md.',
+	])('checks the bare address in %s', (line) => {
+		expect(check(skill(frontmatter, `${body}\n${line}`))).toMatchObject([
+			{ source: path, line: 12 },
+		])
 	})
 
 	it.each([

@@ -34,7 +34,9 @@ const referenceDefinition = /^ {0,3}\[(?!\^)[^\]]+\]:\s*(?<target><[^>]*>|\S+)/g
 const htmlLink =
 	/<(?:a|img)\s[^>]*?(?:href|src)=(?:(?<quote>["'])(?<target>.*?)\k<quote>|(?<bare>[^\s"'`=<>]+))/gu
 
-const autolink = /<(?<target>[a-z][a-z0-9+.-]*:[^<>\s]+)>/giu
+// An address in angle brackets, or a bare web address, which GitHub also turns into a link.
+const autolink =
+	/<(?<target>[a-z][a-z0-9+.-]*:[^<>\s]+)>|(?<bare>https?:\/\/[^\s<>()[\]"'`]*[^\s<>()[\]"'`.,:;!?*_~])/giu
 
 const htmlAnchor = /<a\s[^>]*?(?:id|name)=(?<quote>["'])(?<id>.+?)\k<quote>/gu
 

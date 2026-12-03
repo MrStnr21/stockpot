@@ -37,7 +37,9 @@ that shows the setup code or another secret to the operator.
   `grep -o '^[A-Z_]*=' <env file>`, using the quoted path. Never run `docker compose config` without
   `-q`, or `docker inspect` without a `--format` given in these skills: both can print secrets.
 - **Filter logs before reading them.** Until the owner exists, the log holds the setup code. Read
-  logs only through `grep -v 'setup code'`. Let the operator read the code privately.
+  logs only through `grep -v 'setup code'`. Let the operator read the code privately. On a Mac, use
+  `grep -v -e 'setup code' -e 'stockpot\.env'`: a shell error in `stockpot.env` can quote part of a
+  value, so lines that name the file are for the operator to read.
 - **Ask first, every time.** State what will change, what cannot be undone and which verified
   backup covers it. Wait for an explicit yes in this conversation before any restore, going back
   a version, switching image and source builds, moving the checkout or image tag, changing the
@@ -93,7 +95,8 @@ that shows the setup code or another secret to the operator.
 
 3. Read filtered logs only. For Docker, use `docker compose -p "$project" logs stockpot | grep -v 'setup code'`.
    On macOS at the default log location, use
-   `grep -v 'setup code' ~/Library/Logs/stockpot/stockpot.log | tail -n 100`. If `STOCKPOT_LOG_DIR`
+   `grep -v -e 'setup code' -e 'stockpot\.env' ~/Library/Logs/stockpot/stockpot.log | tail -n 100`. If it
+   shows no reason for a failed start, ask the operator to read the lines that name `stockpot.env`. If `STOCKPOT_LOG_DIR`
    is overridden, use its log path as described in
    [docs/install/macos.md — Overrides](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#overrides). Report the symptom and
    relevant diagnostics without disclosing secret values.
