@@ -112,7 +112,8 @@ in and verify their notes.
 - For a large Mac log, check its size and give the operator the in-place truncation instructions in
   [docs/install/macos.md — Logs](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#logs), using their log folder from [docs/install/macos.md — Overrides](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#overrides).
 - Give Docker operators [docs/install/docker.md — Stop or remove the container](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#stop-or-remove-the-container) for a stop or removal, subject to the
-  volume-deletion gate. Give them [docs/install/docker.md — Install](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#install) or [docs/install/docker.md — Use a published image](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#use-a-published-image) to start again.
+  volume-deletion gate. To start a stopped service again, give them the command that resumes without an
+  update, in [docs/install/docker.md — Back up the volume](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#back-up-the-volume). The install steps are for a new checkout.
   The volume survives a crash. Docker restarts the service with the daemon unless it was stopped.
 - On Mac, explain crash recovery and start at login with [docs/install/macos.md — What stockpot survives](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#what-stockpot-survives). Give the
   operator the restart command in [docs/install/macos.md — Configure](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#configure). After consent, give them [docs/install/macos.md — Uninstall](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#uninstall)

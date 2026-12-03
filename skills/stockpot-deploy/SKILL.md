@@ -89,6 +89,9 @@ Record the installed source commit after installation.
 - **Mac LaunchAgent.** Check [docs/install/macos.md — What you need](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#what-you-need). Give the operator the installer command
   from [docs/install/macos.md — Install](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#install) for the chosen ref, to run as the logged-in account.
 
+Say what a reboot does. Docker starts the service again when its daemon starts, which may be only at
+login. The Mac LaunchAgent starts at login, not before.
+
 Check service state and database health. When healthy, direct the operator to [docs/install/docker.md — Sign in the first time](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#sign-in-the-first-time)
 or [docs/install/macos.md — Sign in the first time](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#sign-in-the-first-time) to read the setup code privately and sign in.
 

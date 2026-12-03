@@ -50,7 +50,7 @@ function strictnessProblems(lines: string[]) {
 	let block: Block = null
 	let isPlain = true
 
-	for (const line of lines.filter((candidate) => candidate.trim() !== '')) {
+	for (const line of lines.filter((candidate) => !/^ *$/u.test(candidate))) {
 		if (line.startsWith(' ')) {
 			const key = block === 'metadata' ? metadataEntry.exec(line)?.groups?.key : undefined
 
@@ -152,7 +152,7 @@ function parsedProblems(yaml: string, directory: string) {
 
 /** The problems of the lines between a skill's two --- delimiters, for the skill in `directory`. */
 export function frontmatterProblems(lines: string[], directory: string): string[] {
-	const nonPrintable = /(?![\t\n])\p{Cc}/u
+	const nonPrintable = /(?![\t\n])[\p{Cc}￾￿]/u
 
 	if (lines.some((line) => nonPrintable.test(line))) {
 		return ['frontmatter contains a non-printable character']
