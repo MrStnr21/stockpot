@@ -27,3 +27,7 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - A tag-triggered workflow that publishes amd64 and arm64 images to GHCR and creates a GitHub
   release from this changelog
   ([#59](https://github.com/MrStnr21/stockpot/issues/59)).
+- Security headers and a Content Security Policy for the web app. Signed-in API writes now return
+  429 with a retry time when their rate limit is reached. OpenAI-compatible engines require the
+  final base URL and refuse redirects to keep credentials on the configured endpoint
+  ([#60](https://github.com/MrStnr21/stockpot/issues/60)).

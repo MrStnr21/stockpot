@@ -13,6 +13,7 @@ import type { Db } from '#/server/db/client'
 
 import {
 	EngineError,
+	EngineRedirectError,
 	parseJsonText,
 	parseOutput,
 	type Engine,
@@ -129,9 +130,7 @@ async function post(
 		if (response.status >= 300 && response.status < 400) {
 			response.body?.cancel().catch(() => null)
 
-			throw new Error(
-				`The OpenAI-compatible endpoint redirected with status ${response.status}. Set its base URL to the final address.`,
-			)
+			throw new EngineRedirectError(response.status)
 		}
 
 		return { status: response.status, headers: response.headers, text: await response.text() }

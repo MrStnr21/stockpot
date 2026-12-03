@@ -172,6 +172,16 @@ export type EngineFailure =
 
 export type EngineErrorKind = EngineFailure['kind']
 
+export class EngineRedirectError extends Error {
+	public override readonly name = 'EngineRedirectError'
+
+	public constructor(status: number) {
+		super(
+			`The OpenAI-compatible endpoint redirected with status ${status}. Set its base URL to the final address.`,
+		)
+	}
+}
+
 export class EngineError extends Error {
 	public override readonly name = 'EngineError'
 	public readonly failure: EngineFailure

@@ -68,7 +68,7 @@ export function createRateLimiter() {
 		const now = Date.now()
 		const window = windows.get(key)
 
-		if (window === undefined || now >= window.endsAt) {
+		if (window === undefined || now >= window.endsAt || window.endsAt - now > rule.windowMs) {
 			windows.set(key, { endsAt: now + rule.windowMs, count: 1, warned: false })
 
 			return null

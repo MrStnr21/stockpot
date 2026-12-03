@@ -55,6 +55,22 @@ describe('createRateLimiter', () => {
 		expect(retryAfter('POST', '/api/suggest', 'device')).toBe(60)
 	})
 
+	it('renews the session write window for revocation after a backward clock step', () => {
+		for (let request = 0; request < 240; request += 1) {
+			expect(retryAfter('POST', '/api/notes', 'session')).toBeNull()
+		}
+
+		expect(retryAfter('DELETE', '/api/devices/[id]', 'session')).toBe(60)
+		setSystemTime(new Date(start - 3_600_000))
+		expect(retryAfter('DELETE', '/api/devices/[id]', 'session')).toBeNull()
+
+		for (let request = 1; request < 240; request += 1) {
+			expect(retryAfter('POST', '/api/notes', 'session')).toBeNull()
+		}
+
+		expect(retryAfter('DELETE', '/api/devices/[id]', 'session')).toBe(60)
+	})
+
 	it('warns once for each exhausted bucket in a window', () => {
 		fillSuggestions()
 		expect(warn).not.toHaveBeenCalled()
