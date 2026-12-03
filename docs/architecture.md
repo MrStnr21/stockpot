@@ -33,18 +33,18 @@ stockpot/
 │   │   ├── tests/      setup/ (seeded Faker, createTestDb), factories/, e2e/
 │   │   └── evals/      the eval set, the rubric and the runner that measure engines
 │   ├── ui/             @stockpot/ui: shared primitives and theme tokens, source exports, no build step
-│   └── website/        the documentation site (M9)
+│   └── website/        @stockpot/website, a static site built from docs/ with no client JavaScript
+│                       imports @stockpot/ui styles only and has no app dependency
 ├── tools/              @stockpot/tools: lint plugins, the license header check, third-party
 │                       notices, the docs link check and the migration check
 ├── docs/               principles, architecture, engines, guidelines, ADRs, the design canvas;
-│                       later install and privacy
+│                       install guides, configuration, security, privacy and FAQ
 ├── deploy/             launchd service for a Mac, Docker image and compose file (M8, M9)
 ├── skills/             operator skills for installing and running an instance (M9)
 └── .github/            workflows, issue forms, pull request template
 ```
 
-`packages/website`, `deploy/` and `skills/` do not exist yet; they arrive
-with the story and milestones named above.
+`skills/` arrives in M9.
 
 ## The app: `packages/app/src/`
 

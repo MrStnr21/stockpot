@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 The stockpot authors
+
+# Publishes the documentation site from main. Only the owner can turn Pages on, so until then a run
+# builds the site, says what is missing and stays green.
+name: Documentation site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/website/**'
+      - 'docs/**'
+      - 'packages/ui/package.json'
+      - 'packages/ui/src/theme.css'
+      - 'packages/ui/src/fonts/**'
+      - 'package.json'
+      - 'bun.lock'
+      - 'bunfig.toml'
+      - '.github/workflows/website.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: website-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build the documentation site
+        run: bun run -F @stockpot/website build
+
+      - name: Upload the site for Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: packages/website/dist
+
+  pages:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: read
+    outputs:
+      enabled: ${{ steps.source.outputs.enabled }}
+    steps:
+      - name: Check the Pages source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if ! has_pages=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages); then
+            echo '::error::Could not check whether GitHub Pages is enabled.'
+            exit 1
+          fi
+          if [[ "$has_pages" != true ]]; then
+            echo '::notice title=GitHub Pages is off::In Settings → Pages, set Source to GitHub Actions, then run this workflow.'
+            echo 'GitHub Pages is off. In Settings → Pages, set Source to GitHub Actions, then run this workflow.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! build_type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type); then
+            echo '::error::Could not read the GitHub Pages build type.'
+            exit 1
+          fi
+          if [[ "$build_type" != workflow ]]; then
+            echo '::error::In Settings → Pages, set Source to GitHub Actions.'
+            exit 1
+          fi
+          echo 'enabled=true' >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [build, pages]
+    if: needs.pages.outputs.enabled == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

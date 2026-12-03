@@ -22,6 +22,7 @@ The repository is a Bun workspace with one lockfile, `bun.lock`, at the root:
 - `packages/app` (`@stockpot/app`): the Astro server with Svelte components and Tailwind;
 - `packages/ui` (`@stockpot/ui`): shared UI primitives and theme tokens, exported as source with
   no build step (see its [README](packages/ui/README.md));
+- `packages/website` (`@stockpot/website`): the static documentation site, built from `docs/`;
 - `tools` (`@stockpot/tools`): lint settings and repository checks.
 
 ## Before you open a pull request
@@ -39,6 +40,7 @@ bun run check:license
 bun run check:links
 bun run check:migrations
 bun run build
+bun run -F @stockpot/website build
 bun run e2e
 ```
 
@@ -66,6 +68,16 @@ review: it is faster than waiting for CI to find the same failure.
 
 For a user-facing change, also try the flow in a browser at phone and desktop widths, and say in
 the pull request what you checked.
+
+## Documentation site
+
+Edit the Markdown in `docs/` and start the local dev server with `bun run -F @stockpot/website dev`.
+`bun run -F @stockpot/website build` generates the site and checks the built links, Markdown
+copies and page lists in `llms.txt` and `llms-full.txt`.
+
+The [website workflow](.github/workflows/website.yml) deploys from `main` on GitHub Pages. For
+the first deploy, the repository owner sets **Source** to **GitHub Actions** in **Settings → Pages**
+and runs the **Documentation site** workflow manually from `main`.
 
 ## Git hooks
 

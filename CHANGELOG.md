@@ -31,3 +31,5 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   429 with a retry time when their rate limit is reached. OpenAI-compatible engines require the
   final base URL and refuse redirects to keep credentials on the configured endpoint
   ([#60](https://github.com/MrStnr21/stockpot/issues/60)).
+- A static documentation site with `llms.txt`, `llms-full.txt` and Markdown copies of its pages
+  ([#61](https://github.com/MrStnr21/stockpot/issues/61)).
