@@ -45,10 +45,13 @@ describe('middleware', () => {
 		locals = { owner: null }
 	})
 
-	async function run(request: Request) {
+	async function run(request: Request, routePattern = new URL(request.url).pathname) {
 		const middleware = createMiddleware({ resolveOwner, publicOrigin })
 
-		return middleware({ request, locals, cookies: createCookieJar(), isPrerendered: false }, next)
+		return middleware(
+			{ request, routePattern, locals, cookies: createCookieJar(), isPrerendered: false },
+			next,
+		)
 	}
 
 	describe('with a cross-site form post', () => {
@@ -110,6 +113,7 @@ describe('middleware', () => {
 			response = await createMiddleware({ resolveOwner, publicOrigin })(
 				{
 					request: new Request(publicOrigin),
+					routePattern: '/',
 					locals,
 					cookies: createCookieJar(),
 					isPrerendered: true,
@@ -268,6 +272,7 @@ describe('middleware', () => {
 
 			const context = {
 				request,
+				routePattern: '/api/notes',
 				locals: { owner: null },
 				cookies: nextRequestCookies(signedIn),
 				isPrerendered: false,

@@ -12,6 +12,7 @@ import {
 	type OwnerResolver,
 	type ResolverContext,
 } from '#/server/policy'
+import { createRateLimiter } from '#/server/rate-limit'
 
 export interface MiddlewareOptions {
 	readonly resolveOwner: OwnerResolver
@@ -21,7 +22,11 @@ export interface MiddlewareOptions {
 type Next = () => Promise<Response>
 
 type Middleware = (
-	context: RouteContext & { readonly isPrerendered: boolean; readonly cookies: CookieJar },
+	context: RouteContext & {
+		readonly isPrerendered: boolean
+		readonly cookies: CookieJar
+		readonly routePattern: string
+	},
 	next: Next,
 ) => Promise<Response>
 
@@ -50,11 +55,24 @@ function toApiResponse(response: Response) {
 	return response.status >= 500 ? jsonError(500, internalError) : response
 }
 
+function rateLimited(seconds: number) {
+	const response = jsonError(429, {
+		code: 'rate_limited',
+		message: `Too many requests; try again in ${seconds} s.`,
+	})
+
+	response.headers.set('retry-after', String(seconds))
+
+	return response
+}
+
 /**
  * Runs before every request: refuses one sent from another site, then puts the owner on
- * `Astro.locals`, where pages and `route.authorized` read it. On `/api/*` every error is JSON.
+ * `Astro.locals` and checks the owner's API rate limits. On `/api/*` every error is JSON.
  */
 export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptions): Middleware {
+	const retryAfter = createRateLimiter()
+
 	return async (context, next) => {
 		const { locals } = context
 
@@ -81,7 +99,12 @@ export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptio
 		try {
 			locals.owner = (await resolveOwner(context)) ?? null
 
-			response = await next()
+			const seconds =
+				locals.owner === null
+					? null
+					: retryAfter(context.request.method.toUpperCase(), context.routePattern, locals.owner.via)
+
+			response = seconds === null ? await next() : rateLimited(seconds)
 			response = api ? toApiResponse(response) : response
 		} catch (error) {
 			if (!api) {

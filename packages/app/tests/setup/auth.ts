@@ -57,7 +57,8 @@ export async function sendThroughMiddleware(
 	handler: RouteHandler,
 ): Promise<Response> {
 	const middleware = createMiddleware({ resolveOwner: auth.resolveOwner, publicOrigin })
-	const context = { request, locals: {}, cookies, params, isPrerendered: false }
+	const routePattern = new URL(request.url).pathname
+	const context = { request, routePattern, locals: {}, cookies, params, isPrerendered: false }
 
 	return middleware(context, async () => handler(context))
 }
