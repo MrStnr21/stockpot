@@ -30,7 +30,9 @@ passwords, tokens, cookies, setup codes, database contents and unfiltered output
 
 - Release tags: `git ls-remote --tags --refs https://github.com/MrStnr21/stockpot.git 'v*'`.
   In the running checkout: `git rev-parse HEAD` and `git tag --contains <commit>` (use the commit hash).
-- Health: `curl --fail http://localhost:4321/healthz`. Ask for the installed port if it changed.
+- Health: `curl --fail http://localhost:4321/healthz`. Ask whether the operator set `HOST` or `PORT`.
+  Use their port, and a specific `HOST` address in place of `localhost` (keep `localhost` for
+  `0.0.0.0` or `::`; put an IPv6 address in brackets).
 - Containers: `docker ps -a --filter "label=com.docker.compose.project=<project>" --format '{{.Names}} {{.Status}} {{.Image}}'`.
   Ask for the installed project name (default `stockpot`). Use the stockpot service's container name for logs.
 - Mac service: `launchctl print "gui/$(id -u)/local.stockpot" >/dev/null 2>&1 && echo loaded || echo 'not loaded'`.
@@ -81,12 +83,14 @@ Check release tags first. On failure, stop. With no tags, explain that the code 
 offer Docker from source on `main` or a Mac install with an explicit ref such as `main`.
 Record the installed source commit after installation.
 
-- **Docker source.** Check prerequisites in [docs/install/docker.md — What you need](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#what-you-need). Give the operator the commands
+- **Docker source.** Ask the operator to confirm the prerequisites in [docs/install/docker.md — What you need](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#what-you-need). Give the operator the commands
   in [docs/install/docker.md — Install](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#install). Keep the installed project name: it selects the volume.
 - **Published image.** Only offer this path for a published release. Give the operator the
   instructions in [docs/install/docker.md — Use a published image](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#use-a-published-image) with matching exact image and source tags.
-  If access is denied, offer the source build at the same tag.
-- **Mac LaunchAgent.** Check [docs/install/macos.md — What you need](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#what-you-need). Give the operator the installer command
+  If access is denied, offer the source build at the same tag. Before that build, the operator removes
+  the `image` and `build: !reset null` settings from `compose.override.yaml`, as the same section
+  describes for going back to a source build.
+- **Mac LaunchAgent.** Ask the operator to confirm [docs/install/macos.md — What you need](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#what-you-need). Give the operator the installer command
   from [docs/install/macos.md — Install](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#install) for the chosen ref, to run as the logged-in account.
 
 Say what a reboot does. Docker starts the service again when its daemon starts, which may be only at

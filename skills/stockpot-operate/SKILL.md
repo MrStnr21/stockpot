@@ -30,7 +30,9 @@ passwords, tokens, cookies, setup codes, database contents and unfiltered output
 
 - Release tags: `git ls-remote --tags --refs https://github.com/MrStnr21/stockpot.git 'v*'`.
   In the running checkout: `git rev-parse HEAD` and `git tag --contains <commit>` (use the commit hash).
-- Health: `curl --fail http://localhost:4321/healthz`. Ask for the installed port if it changed.
+- Health: `curl --fail http://localhost:4321/healthz`. Ask whether the operator set `HOST` or `PORT`.
+  Use their port, and a specific `HOST` address in place of `localhost` (keep `localhost` for
+  `0.0.0.0` or `::`; put an IPv6 address in brackets).
 - Containers: `docker ps -a --filter "label=com.docker.compose.project=<project>" --format '{{.Names}} {{.Status}} {{.Image}}'`.
   Ask for the installed project name (default `stockpot`). Use the stockpot service's container name for logs.
 - Mac service: `launchctl print "gui/$(id -u)/local.stockpot" >/dev/null 2>&1 && echo loaded || echo 'not loaded'`.

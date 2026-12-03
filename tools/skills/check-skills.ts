@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { file } from 'bun'
 import { posix } from 'node:path'
 
 import {
@@ -184,9 +185,29 @@ export function findSkillProblems(
 	return [...problems, ...findBrokenLinks(documents, files, linkSources)]
 }
 
+/**
+ * A skill's text as a strict reader gets it: a byte order mark stays, so the first line is no longer
+ * ---, and bytes that are not UTF-8 throw instead of being replaced.
+ */
+export function decodeSkill(bytes: ArrayBuffer): string {
+	return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
+}
+
+async function readSkillFile(root: string, path: string) {
+	const bytes = await file(posix.join(root, path)).arrayBuffer()
+
+	return [path, decodeSkill(bytes)] as const
+}
+
 async function main() {
-	const { documents, files } = await readTrackedMarkdown(posix.join(import.meta.dir, '../..'))
-	const problems = findSkillProblems(documents, files)
+	const root = posix.join(import.meta.dir, '../..')
+	const { documents, files } = await readTrackedMarkdown(root)
+
+	const skills = await Promise.all(
+		[...files].flatMap((path) => (skillPath.test(path) ? [readSkillFile(root, path)] : [])),
+	)
+
+	const problems = findSkillProblems(new Map([...documents, ...skills]), files)
 
 	if (problems.length > 0) {
 		console.error(
@@ -197,8 +218,7 @@ async function main() {
 		return
 	}
 
-	const count = [...files].filter((path) => skillPath.test(path)).length
-	console.log(`${count} Agent Skills validate.`)
+	console.log(`${skills.length} Agent Skills validate.`)
 }
 
 if (import.meta.main) {

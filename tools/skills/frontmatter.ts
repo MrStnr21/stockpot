@@ -152,7 +152,7 @@ function parsedProblems(yaml: string, directory: string) {
 
 /** The problems of the lines between a skill's two --- delimiters, for the skill in `directory`. */
 export function frontmatterProblems(lines: string[], directory: string): string[] {
-	const nonPrintable = /(?![\t\n])[\p{Cc}￾￿]/u
+	const nonPrintable = /(?![\t\n])[\p{Cc}\u2028\u2029\uFFFE\uFFFF]/u
 
 	if (lines.some((line) => nonPrintable.test(line))) {
 		return ['frontmatter contains a non-printable character']

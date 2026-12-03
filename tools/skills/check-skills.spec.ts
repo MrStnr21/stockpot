@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'bun:test'
 
-import { findSkillProblems } from './check-skills.ts'
+import { decodeSkill, findSkillProblems } from './check-skills.ts'
 
 const path = 'skills/stockpot-demo/SKILL.md'
 
@@ -199,6 +199,7 @@ describe('findSkillProblems', () => {
 		['a control on a blank line', '\u000B', 'non-printable character'],
 		['a noncharacter', 'license: a\uFFFE', 'non-printable character'],
 		['a tab on its own line', '\t', 'allows only plain keys'],
+		['a line separator', 'license: a\u2028b', 'non-printable character'],
 		['a delimiter inside a value', 'license: "a --- b"', 'must not contain ---'],
 	])('rejects %s, which the reference validator may not read', (_, extra, reason) => {
 		const problems = check(skill(`${frontmatter}\n${extra}`))
@@ -243,6 +244,15 @@ describe('findSkillProblems', () => {
 			line: 12,
 			reason: 'relative or unsupported link: ../../docs/guide.md',
 		})
+	})
+
+	it('keeps a byte order mark and refuses bytes that are not UTF-8', () => {
+		const marked = new TextEncoder().encode(`\uFEFF${skill()}`)
+
+		expect(check(decodeSkill(marked.buffer))).toMatchObject([
+			{ reason: 'frontmatter must open and close with a --- line' },
+		])
+		expect(() => decodeSkill(new Uint8Array([0xff]).buffer)).toThrow()
 	})
 
 	it('reports a different copy of the safety block', () => {
