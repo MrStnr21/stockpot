@@ -1,0 +1,27 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro'
+
+import SiteLayout from '../layouts/site-layout.astro'
+import { loadDocumentation } from '../load-pages'
+
+export const getStaticPaths = (async () => {
+	const pages = await loadDocumentation()
+
+	return pages.map((page) => ({ params: { slug: page.slug }, props: { page } }))
+}) satisfies GetStaticPaths
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>
+
+const { page } = Astro.props
+
+const { Content, description, slug, title } = page
+---
+
+<SiteLayout {title} {description} {slug}>
+	<article class="prose">
+		<Content />
+	</article>
+</SiteLayout>

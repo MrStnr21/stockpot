@@ -20,6 +20,11 @@ pre-commit:
       glob: *formatted
       run: *prettier
       stage_fixed: true
+    - name: fmt (website)
+      root: packages/website/
+      glob: *formatted
+      run: *prettier
+      stage_fixed: true
     - name: fmt (tools)
       root: tools/
       glob: *formatted

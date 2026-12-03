@@ -1,0 +1,37 @@
+{
+	"name": "@stockpot/website",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"license": "AGPL-3.0-or-later",
+	"scripts": {
+		"dev": "bunx --bun astro dev",
+		"preview": "bunx --bun astro preview",
+		"build": "bunx --bun astro build && bun scripts/check-dist.ts",
+		"check": "bunx --bun astro check",
+		"fmt": "bunx --bun prettier --cache --write .",
+		"fmt:check": "bunx --bun prettier --cache --check .",
+		"lint": "OXLINT_TSGOLINT_PATH=../../tools/lint/tsrs-lint.ts bunx --bun oxlint --deny-warnings",
+		"lint:fix": "OXLINT_TSGOLINT_PATH=../../tools/lint/tsrs-lint.ts bunx --bun oxlint --deny-warnings --fix",
+		"test": "bun test --pass-with-no-tests"
+	},
+	"devDependencies": {
+		"@astrojs/check": "^0.9.12",
+		"@astrojs/markdown-satteri": "^0.4.10",
+		"@configg/bases": "^0.1.18",
+		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+		"@stockpot/ui": "workspace:*",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/bun": "^1.4.5",
+		"astro": "^7.4.13",
+		"eslint-plugin-astro": "^3.2.1",
+		"oxlint": "^1.94.0",
+		"prettier": "^3.10.1",
+		"prettier-plugin-astro": "^1.1.2",
+		"prettier-plugin-tailwindcss": "^0.8.1",
+		"satteri": "^0.11.7",
+		"tailwindcss": "^4.3.5",
+		"tsrs": "^0.25.0-ts7.1.0-beta",
+		"typescript": "^6.0.3"
+	}
+}
