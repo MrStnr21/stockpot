@@ -36,15 +36,13 @@ stockpot/
 │   └── website/        @stockpot/website, a static site built from docs/ with no client JavaScript
 │                       imports @stockpot/ui styles only and has no app dependency
 ├── tools/              @stockpot/tools: lint plugins, the license header check, third-party
-│                       notices, the docs link check and the migration check
+│                       notices, the docs link check, the skills check and the migration check
 ├── docs/               principles, architecture, engines, guidelines, ADRs, the design canvas;
 │                       install guides, configuration, security, privacy and FAQ
 ├── deploy/             launchd service for a Mac, Docker image and compose file (M8, M9)
-├── skills/             operator skills for installing and running an instance (M9)
+├── skills/             Agent Skills for operators: deploy, configure, operate, troubleshoot
 └── .github/            workflows, issue forms, pull request template
 ```
-
-`skills/` arrives in M9.
 
 ## The app: `packages/app/src/`
 

@@ -26,11 +26,17 @@ const fence = /^\s*(?<marker>`{3,}|~{3,})/u
 
 const codeSpan = /(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)/gu
 
-const inlineLink = /\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*(?<target><[^>]*>|[^\s)]+)(?:\s+"[^"]*")?\s*\)/gu
+const inlineLink =
+	/\[(?:\\.|[^[\]\\]|\[(?:[^[\]]|\[[^\]]*\])*\])*\]\(\s*(?<target><[^>]*>|[^\s)]*)(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)/gu
 
-const referenceDefinition = /^ {0,3}\[(?!\^)[^\]]+\]:\s*(?<target><[^>]*>|\S+)/gmu
+const referenceDefinition = /^ {0,3}(?:> {0,3})*\[(?!\^)[^\]]+\]:\s*(?<target><[^>]*>|\S+)/gmu
 
-const htmlLink = /<(?:a|img)\s[^>]*?(?:href|src)=(?<quote>["'])(?<target>.*?)\k<quote>/gu
+const htmlLink =
+	/<(?:a|img)\s[^>]*?(?:href|src)\s*=\s*(?:(?<quote>["'])(?<target>.*?)\k<quote>|(?<bare>[^\s"'`=<>]+))/giu
+
+// An address in angle brackets, or a bare web address, which GitHub also turns into a link.
+const autolink =
+	/<(?<target>[a-z][a-z0-9+.-]*:[^<>\s]+)>|(?<bare>https?:\/\/[^\s<>()[\]"'`]*[^\s<>()[\]"'`.,:;!?*_~])/giu
 
 const htmlAnchor = /<a\s[^>]*?(?:id|name)=(?<quote>["'])(?<id>.+?)\k<quote>/gu
 
@@ -111,7 +117,7 @@ function anchorsOf(markdown: string) {
 	return anchors
 }
 
-function linksOf(markdown: string): Link[] {
+export function linksOf(markdown: string, includeWebLinks = false): Link[] {
 	const text = withoutCodeSpans(withoutFencedCode(markdown))
 
 	const matches = [
@@ -120,13 +126,26 @@ function linksOf(markdown: string): Link[] {
 		...text.matchAll(htmlLink),
 	]
 
+	if (includeWebLinks) {
+		const standalone = [...text.matchAll(autolink)].filter(
+			({ index }) =>
+				!matches.some((match) => index >= match.index && index < match.index + match[0].length),
+		)
+
+		matches.push(...standalone)
+	}
+
 	return matches
 		.toSorted((first, second) => first.index - second.index)
 		.flatMap((match) => {
-			const target = (match.groups?.target ?? '').replace(/^<(?<inner>.*)>$/u, '$<inner>')
+			const raw = match.groups?.target ?? match.groups?.bare ?? ''
+
+			const target = raw.replace(/^<(?<inner>.*)>$/u, '$<inner>')
 			const line = text.slice(0, match.index).split('\n').length
 
-			return target === '' || ignoredScheme.test(target) ? [] : [{ line, target }]
+			return !includeWebLinks && (target === '' || ignoredScheme.test(target))
+				? []
+				: [{ line, target }]
 		})
 }
 
@@ -169,11 +188,13 @@ function foldersOf(files: ReadonlySet<string>) {
  * Finds the links in `documents` (repository path to Markdown text) whose file or heading does not
  * exist. `files` holds every tracked path: a target must be one of them, or a folder that holds one,
  * with the same case. Headings are checked only in the given documents, and an anchor on a link to a
- * folder is looked up in that folder's README.md, which is what GitHub shows there.
+ * folder is looked up in that folder's README.md, which is what GitHub shows there. Callers can
+ * provide transformed sources while still resolving headings against the original documents.
  */
 export function findBrokenLinks(
 	documents: ReadonlyMap<string, string>,
 	files: ReadonlySet<string>,
+	sources = documents,
 ): BrokenLink[] {
 	const folders = foldersOf(files)
 	const anchors = new Map([...documents].map(([path, markdown]) => [path, anchorsOf(markdown)]))
@@ -206,7 +227,7 @@ export function findBrokenLinks(
 		return ''
 	}
 
-	return [...documents].flatMap(([source, markdown]) =>
+	return [...sources].flatMap(([source, markdown]) =>
 		linksOf(markdown).flatMap(({ line, target }) => {
 			const reason = reasonFor(source, target, resolvedPath(source, target))
 
@@ -215,8 +236,12 @@ export function findBrokenLinks(
 	)
 }
 
-async function main() {
-	const root = posix.join(import.meta.dir, '../..')
+export interface TrackedMarkdown {
+	documents: ReadonlyMap<string, string>
+	files: ReadonlySet<string>
+}
+
+export async function readTrackedMarkdown(root: string): Promise<TrackedMarkdown> {
 	const tracked = await $`git ls-files -z`.cwd(root).text()
 	// A file deleted from the working tree stays listed until the deletion is staged.
 	const deleted = await $`git ls-files -z --deleted`.cwd(root).text()
@@ -229,6 +254,12 @@ async function main() {
 	)
 
 	const documents = new Map(markdownPaths.map((path, index) => [path, texts[index] ?? '']))
+
+	return { documents, files }
+}
+
+async function main() {
+	const { documents, files } = await readTrackedMarkdown(posix.join(import.meta.dir, '../..'))
 	const broken = findBrokenLinks(documents, files)
 
 	if (broken.length === 0) {

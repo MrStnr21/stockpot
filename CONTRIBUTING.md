@@ -38,6 +38,7 @@ bun run fmt:check
 bun run lint
 bun run check:license
 bun run check:links
+bun run check:skills
 bun run check:migrations
 bun run build
 bun run -F @stockpot/website build
@@ -53,6 +54,7 @@ bun run e2e
   formats everything; `bun run lint:fix` applies automatic lint fixes, so review its diff.
 - `check:license` fails on a source file without its SPDX header, and `check:links` on a broken
   relative link or anchor in the Markdown files.
+- `check:skills` validates the operator skills' format, guide links and shared safety instructions.
 - `check:migrations` fails when your branch changed a database migration that is on `origin/main`,
   or added one that sorts before the last migration there; run `git fetch origin main` first. See the
   [migrations README](packages/app/src/server/db/migrations/README.md).

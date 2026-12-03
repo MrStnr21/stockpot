@@ -107,6 +107,9 @@ jobs:
       - name: Links in the docs
         run: bun run check:links
 
+      - name: Agent Skills
+        run: bun run check:skills
+
       # A push checks the commit against its parent, including when the release workflow calls CI.
       - name: Migrations on main unchanged
         run: |
