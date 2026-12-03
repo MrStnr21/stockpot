@@ -192,6 +192,8 @@ describe('findSkillProblems', () => {
 		['an anchor below its key', 'license:\n  &id AGPL', 'allows only plain keys'],
 		['a tag', 'license: !!str AGPL', 'allows only plain keys'],
 		['a tag below its key', 'license:\n  !!str AGPL', 'allows only plain keys'],
+		['a leading comma', 'license: ,x', 'allows only plain keys'],
+		['a control character', 'license: a\u0007', 'allows only plain keys'],
 		['a delimiter inside a value', 'license: "a --- b"', 'must not contain ---'],
 	])('rejects %s, which the reference validator may not read', (_, extra, reason) => {
 		const problems = check(skill(`${frontmatter}\n${extra}`))
@@ -226,6 +228,10 @@ describe('findSkillProblems', () => {
 		"[Guide](../../docs/guide.md 'Title')",
 		'[Guide](../../docs/guide.md (Title))',
 		'<a href=../../docs/guide.md>Guide</a>',
+		'<A HREF = "../../docs/guide.md">Guide</A>',
+		String.raw`[a \] b](../../docs/guide.md)`,
+		'[a [b [c]]](../../docs/guide.md)',
+		'> [guide]: ../../docs/guide.md',
 	])('rejects the relative link %s', (link) => {
 		expect(check(skill(frontmatter, `${body}\n${link}`))).toContainEqual({
 			source: path,

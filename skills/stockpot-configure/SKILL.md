@@ -34,12 +34,32 @@ that shows the setup code or another secret to the operator.
   secret they must set. The operator makes every edit to `.env`, `stockpot.env` and
   `compose.override.yaml`: give them the lines to change, and never open, print or write these files.
   The one exception is listing variable names in an env file with
-  `grep -o '^[A-Z_]*=' <env file>`, using the quoted path. Never run `docker compose config` without
-  `-q`, or `docker inspect` without a `--format` given in these skills: both can print secrets.
-- **Filter logs before reading them.** Until the owner exists, the log holds the setup code. Read
-  logs only through `grep -v 'setup code'`. Let the operator read the code privately. On a Mac, use
-  `grep -v -e 'setup code' -e 'stockpot\.env'`: a shell error in `stockpot.env` can quote part of a
-  value, so lines that name the file are for the operator to read.
+  `grep -o '^[A-Z_]*=' <env file>`, using the quoted path. Never run `docker compose config` except in the one-word
+  check below, or `docker inspect` without a `--format` given in these skills: both can print secrets.
+- **Read logs by allowlist only.** Until the owner exists, the log holds the setup code. Keep only
+  stockpot's own lines and drop the code by piping a log through:
+
+  ```sh
+  grep -E '^(\{"level":|stockpot cannot start: invalid environment\.$|- [A-Za-z_]+ .*, got [0-9]+ characters$|stockpot: starting [A-Za-z0-9._-]+ at [0-9TZ:-]+$)' |
+    grep -v 'setup code'
+  ```
+
+  Shell errors, crash traces and anything else in a log are for the operator to read in their own
+  terminal.
+
+- **The operator runs what reads the settings.** Never run `deploy/macos/install.sh`, `update.sh` or
+  `uninstall.sh`, and never source `stockpot.env` or `.env`: a bad line prints or runs part of a
+  secret. Give the operator the exact command, then check `/healthz`, the agent state and the filtered
+  log. Before any other `docker compose` command, and after the operator edits `.env` or
+  `compose.override.yaml`, run:
+
+  ```sh
+  docker compose -p "$project" config -q >/dev/null 2>&1 && echo valid || echo invalid
+  ```
+
+  On `invalid`, stop: the operator runs `docker compose -p "$project" config -q` to read the error,
+  which can quote a value.
+
 - **Ask first, every time.** State what will change, what cannot be undone and which verified
   backup covers it. Wait for an explicit yes in this conversation before any restore, going back
   a version, switching image and source builds, moving the checkout or image tag, changing the
@@ -78,7 +98,8 @@ that shows the setup code or another secret to the operator.
   `.env` beside `compose.yaml` or the environment of the shell running Compose. Compose forwards
   only the settings the guide lists. For metrics, the operator sets the variable in the service
   environment through `compose.override.yaml` beside `compose.yaml`. Keep the installed project
-  name as `$project`. Check Compose with `docker compose -p "$project" config -q` and follow the
+  name as `$project`. Check the files with
+  `docker compose -p "$project" config -q >/dev/null 2>&1 && echo valid || echo invalid` and follow the
   guide to recreate the service.
 - **macOS.** Use [docs/install/macos.md — Configure](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#configure) for
   `stockpot.env` under `STOCKPOT_HOME`. Apply the documented restart:

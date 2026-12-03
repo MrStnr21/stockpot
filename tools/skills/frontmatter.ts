@@ -18,7 +18,7 @@ const fields = new Set([
 // The reference validator parses strictyaml, which refuses much of what Bun's parser accepts. So the
 // check allows only plain forms instead of listing the refused ones: a bare key with a one-line or
 // block value, and `metadata:` followed by entries indented by two spaces.
-const scalar = String.raw`(?:"[^"\\]*"|'[^']*'|[^\s"'{[&*!|>%@\x60#][^#]*)`
+const scalar = String.raw`(?:"[^"\\]*"|'[^']*'|[^\s"'{}[\],&*!|>%@\x60#][^#\x00-\x1f\x7f]*)`
 
 const entry = new RegExp(`^(?<key>[a-z]+(?:-[a-z]+)*): +(?<value>[>|]-?|${scalar})$`, 'u')
 

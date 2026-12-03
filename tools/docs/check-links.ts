@@ -27,12 +27,12 @@ const fence = /^\s*(?<marker>`{3,}|~{3,})/u
 const codeSpan = /(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)/gu
 
 const inlineLink =
-	/\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*(?<target><[^>]*>|[^\s)]*)(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)/gu
+	/\[(?:\\.|[^[\]\\]|\[(?:[^[\]]|\[[^\]]*\])*\])*\]\(\s*(?<target><[^>]*>|[^\s)]*)(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)/gu
 
-const referenceDefinition = /^ {0,3}\[(?!\^)[^\]]+\]:\s*(?<target><[^>]*>|\S+)/gmu
+const referenceDefinition = /^ {0,3}(?:> {0,3})*\[(?!\^)[^\]]+\]:\s*(?<target><[^>]*>|\S+)/gmu
 
 const htmlLink =
-	/<(?:a|img)\s[^>]*?(?:href|src)=(?:(?<quote>["'])(?<target>.*?)\k<quote>|(?<bare>[^\s"'`=<>]+))/gu
+	/<(?:a|img)\s[^>]*?(?:href|src)\s*=\s*(?:(?<quote>["'])(?<target>.*?)\k<quote>|(?<bare>[^\s"'`=<>]+))/giu
 
 // An address in angle brackets, or a bare web address, which GitHub also turns into a link.
 const autolink =
