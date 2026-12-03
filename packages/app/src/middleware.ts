@@ -3,6 +3,7 @@
 
 import { instanceAuth } from '#/server/auth'
 import { config } from '#/server/config'
+import { withSecurityHeaders } from '#/server/headers'
 import { jsonError, type RouteContext } from '#/server/http'
 import { log } from '#/server/log'
 import {
@@ -55,28 +56,33 @@ function toApiResponse(response: Response) {
  */
 export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptions): Middleware {
 	return async (context, next) => {
+		const { locals } = context
+
+		locals.owner = null
+
 		// Prerendering has no request to judge, and nobody is signed in.
 		if (context.isPrerendered) {
-			context.locals.owner = null
-
 			return next()
 		}
 
 		if (isCrossSite(context.request, publicOrigin)) {
-			return jsonError(403, {
-				code: 'cross_site',
-				message: 'Requests from another site are refused.',
-			})
+			return withSecurityHeaders(
+				jsonError(403, {
+					code: 'cross_site',
+					message: 'Requests from another site are refused.',
+				}),
+				{ publicOrigin, isPrivate: false },
+			)
 		}
 
 		const api = isApi(context.request)
+		let response: Response
 
 		try {
-			context.locals.owner = (await resolveOwner(context)) ?? null
+			locals.owner = (await resolveOwner(context)) ?? null
 
-			const response = await next()
-
-			return api ? toApiResponse(response) : response
+			response = await next()
+			response = api ? toApiResponse(response) : response
 		} catch (error) {
 			if (!api) {
 				throw error
@@ -91,8 +97,10 @@ export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptio
 				error: error instanceof Error ? error : String(error),
 			})
 
-			return jsonError(500, internalError)
+			response = jsonError(500, internalError)
 		}
+
+		return withSecurityHeaders(response, { publicOrigin, isPrivate: locals.owner !== null })
 	}
 }
 

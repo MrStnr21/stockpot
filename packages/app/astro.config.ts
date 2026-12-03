@@ -205,6 +205,23 @@ export default defineConfig({
 		 * HTTP to a LAN or tailnet name, where browsers send no Sec-Fetch-Site, it refuses the owner's
 		 * own form posts. The middleware compares with STOCKPOT_PUBLIC_ORIGIN, read at runtime. */
 		checkOrigin: false,
+		// Let Astro hash the scripts and styles it generates for hydrated pages.
+		csp: {
+			directives: [
+				"default-src 'self'",
+				"base-uri 'none'",
+				"object-src 'none'",
+				"frame-ancestors 'none'",
+				"form-action 'self'",
+				"img-src 'self' data:",
+				"font-src 'self'",
+				"connect-src 'self'",
+				"manifest-src 'self'",
+				"worker-src 'self'",
+			],
+			// Svelte renders `style:` directives as style attributes on the server.
+			styleDirective: { resources: [{ resource: "'unsafe-inline'", kind: 'attribute' }] },
+		},
 	},
 	integrations: [svelte(), boot(), migrations(), serviceWorker()],
 	vite: {

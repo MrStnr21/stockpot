@@ -35,7 +35,7 @@ const { title, lang = 'en' } = Astro.props
 		<link rel="preload" href={interFont} as="font" type="font/woff2" crossorigin />
 		<link rel="preload" href={literataFont} as="font" type="font/woff2" crossorigin />
 		<title>{title}</title>
-		<script is:inline>
+		<script>
 			/* The shell's offline banner shows while this attribute is set; the worker sets it on a stored page. */
 			if (!navigator.onLine) {
 				document.documentElement.dataset.connection = 'offline'
@@ -50,15 +50,14 @@ const { title, lang = 'en' } = Astro.props
 					}
 				})
 			}
-		</script>
-		{import.meta.env.PROD && <script is:inline>
+
 			/* After load, so the worker's first download does not compete with the page. */
-			if ('serviceWorker' in navigator) {
+			if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 				addEventListener('load', () => {
 					navigator.serviceWorker.register('/sw.js', { scope: '/' })
 				})
 			}
-		</script>}
+		</script>
 	</head>
 	<body class="bg-canvas font-sans text-ink antialiased">
 		<slot />
