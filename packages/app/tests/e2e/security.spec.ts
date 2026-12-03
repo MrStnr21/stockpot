@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { Database } from 'bun:sqlite'
 import { faker } from '@faker-js/faker'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -41,6 +42,50 @@ async function collectPolicyViolations(page: Page) {
 	})
 
 	return { consoleErrors, pageErrors, violations }
+}
+
+function seedSearchSuggestions(dataDir: string) {
+	const html = [
+		'<style>.chip { color: rgb(1, 2, 3) }</style>',
+		'<div class="chip" style="padding: 3px">Search for Bun</div>',
+		'<script>document.body.dataset.ran = "true"</script>',
+	].join('')
+
+	const db = new Database(`${dataDir}/stockpot.db`)
+
+	try {
+		db.run('PRAGMA busy_timeout = 5000')
+
+		const card = db
+			.query<{ noteId: number }, [string]>(
+				`UPDATE explanations SET search_suggestions = ?1
+				 WHERE depth = 1 AND note_id IN (SELECT id FROM notes WHERE text = 'Bun')
+				 RETURNING note_id AS noteId`,
+			)
+			.get(html)
+
+		if (card === null) {
+			throw new Error('Could not seed Search Suggestions for Bun')
+		}
+
+		return card.noteId
+	} finally {
+		db.close()
+	}
+}
+
+async function expectStyledSuggestions(page: Page) {
+	const frame = page.frameLocator('iframe[srcdoc]')
+	const chip = frame.getByText('Search for Bun', { exact: true })
+
+	await expect(chip).toBeVisible()
+	await expect.soft(chip).toHaveCSS('color', 'rgb(1, 2, 3)')
+	await expect(chip).toHaveCSS('padding-top', '3px')
+	await expect(frame.locator('body')).not.toHaveAttribute('data-ran')
+	await expect(frame.owner()).toHaveAttribute(
+		'sandbox',
+		'allow-popups allow-popups-to-escape-sandbox',
+	)
 }
 
 test.describe('content security policy', () => {
@@ -85,6 +130,12 @@ test.describe('content security policy', () => {
 
 		expect(scripts.find((directive) => directive.startsWith('script-src '))).toMatch(/'sha256-/u)
 		expect(scripts.join(';')).not.toContain("'unsafe-inline'")
+		expect(
+			policy
+				.split(';')
+				.map((directive) => directive.trim())
+				.filter((directive) => directive.startsWith('style-src')),
+		).toEqual(["style-src 'self' 'unsafe-inline'"])
 		await waitForHydration(page)
 		await page.getByLabel('Password').fill(password)
 		await page.getByRole('button', { name: 'Sign in' }).click()
@@ -103,6 +154,32 @@ test.describe('content security policy', () => {
 		await page.goto(`${origin}/settings`)
 		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
 		await waitForHydration(page)
+
+		expect(observed).toEqual({ consoleErrors: [], pageErrors: [], violations: [] })
+	})
+
+	test("styles Google's search suggestions in their frame without policy violations", async ({
+		page,
+	}) => {
+		const observed = await collectPolicyViolations(page)
+		const password = faker.internet.password({ length: 16 })
+
+		await createOwner(page, server.code, password)
+		seedToday(server.dataDir)
+		const noteId = seedSearchSuggestions(server.dataDir)
+
+		await page.goto(`${origin}/notes/${noteId}`)
+		await expectStyledSuggestions(page)
+
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await page.goto(`${origin}/notes`)
+		await waitForHydration(page)
+		await page
+			.getByRole('link', { name: /^Bun\b/u })
+			.and(page.locator(`a[href="/notes/${noteId}"]`))
+			.click()
+		await expect(page).toHaveURL(`${origin}/notes?note=${noteId}`)
+		await expectStyledSuggestions(page)
 
 		expect(observed).toEqual({ consoleErrors: [], pageErrors: [], violations: [] })
 	})

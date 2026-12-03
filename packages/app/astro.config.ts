@@ -205,7 +205,7 @@ export default defineConfig({
 		 * HTTP to a LAN or tailnet name, where browsers send no Sec-Fetch-Site, it refuses the owner's
 		 * own form posts. The middleware compares with STOCKPOT_PUBLIC_ORIGIN, read at runtime. */
 		checkOrigin: false,
-		// Let Astro hash the scripts and styles it generates for hydrated pages.
+		// Let Astro hash the scripts it generates for hydrated pages.
 		csp: {
 			directives: [
 				"default-src 'self'",
@@ -219,8 +219,11 @@ export default defineConfig({
 				"manifest-src 'self'",
 				"worker-src 'self'",
 			],
-			// Svelte renders `style:` directives as style attributes on the server.
-			styleDirective: { resources: [{ resource: "'unsafe-inline'", kind: 'attribute' }] },
+			/*
+			 * Google's Search Suggestions bring their own <style> into a srcdoc frame, which inherits
+			 * the page policy. Svelte also renders `style:` directives as style attributes.
+			 */
+			styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
 		},
 	},
 	integrations: [svelte(), boot(), migrations(), serviceWorker()],
