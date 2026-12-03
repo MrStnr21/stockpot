@@ -152,6 +152,12 @@ function parsedProblems(yaml: string, directory: string) {
 
 /** The problems of the lines between a skill's two --- delimiters, for the skill in `directory`. */
 export function frontmatterProblems(lines: string[], directory: string): string[] {
+	const nonPrintable = /(?![\t\n])\p{Cc}/u
+
+	if (lines.some((line) => nonPrintable.test(line))) {
+		return ['frontmatter contains a non-printable character']
+	}
+
 	const problems = parsedProblems(lines.join('\n'), directory)
 
 	// A wrong field already fails the skill; the form is judged once the fields are right.

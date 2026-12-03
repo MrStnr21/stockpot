@@ -193,7 +193,10 @@ describe('findSkillProblems', () => {
 		['a tag', 'license: !!str AGPL', 'allows only plain keys'],
 		['a tag below its key', 'license:\n  !!str AGPL', 'allows only plain keys'],
 		['a leading comma', 'license: ,x', 'allows only plain keys'],
-		['a control character', 'license: a\u0007', 'allows only plain keys'],
+		['a control character', 'license: a\u0007', 'non-printable character'],
+		['a control in a quoted value', 'license: "a\u007F"', 'non-printable character'],
+		['a control in block text', 'license: |-\n  a\u009F', 'non-printable character'],
+		['a control on a blank line', '\u000B', 'non-printable character'],
 		['a delimiter inside a value', 'license: "a --- b"', 'must not contain ---'],
 	])('rejects %s, which the reference validator may not read', (_, extra, reason) => {
 		const problems = check(skill(`${frontmatter}\n${extra}`))
