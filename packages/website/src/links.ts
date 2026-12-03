@@ -6,8 +6,23 @@ import { posix } from 'node:path'
 
 import { BASE, pages, REPOSITORY_URL, SITE_ORIGIN } from './site'
 
-// Astro and the workspace tests run from packages/website, including the bundled prerenderer.
-export const repositoryRoot = posix.resolve('../..')
+// Searched for from the working directory: the prerenderer bundles this module, so its own path says
+// nothing, and a spec may be started from the repository root as well as from this package.
+async function findRepositoryRoot(directory: string): Promise<string> {
+	if (await file(posix.join(directory, 'bun.lock')).exists()) {
+		return directory
+	}
+
+	const parent = posix.dirname(directory)
+
+	if (parent === directory) {
+		throw new Error('Cannot find the repository root: no bun.lock above the working directory.')
+	}
+
+	return findRepositoryRoot(parent)
+}
+
+export const repositoryRoot = await findRepositoryRoot(posix.resolve('.'))
 
 const slugs = new Map<string, string>(pages.map(({ path, slug }) => [path, slug]))
 

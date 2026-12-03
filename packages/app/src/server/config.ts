@@ -8,7 +8,7 @@ import * as v from 'valibot'
 /*
  * The environment, validated once when the server starts: what an instance needs before it can
  * open its database or answer a request. Everything the owner changes in the app lives in settings
- * instead (src/features/settings/server.ts). The variables are listed in the README.
+ * instead (src/features/settings/server.ts). The variables are listed in docs/configure.md.
  */
 
 export interface Config {
