@@ -84,6 +84,29 @@
         "tailwindcss": "^4.3.5",
       },
     },
+    "packages/website": {
+      "name": "@stockpot/website",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@astrojs/check": "^0.9.12",
+        "@astrojs/markdown-satteri": "^0.4.10",
+        "@configg/bases": "^0.1.18",
+        "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+        "@stockpot/ui": "workspace:*",
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/bun": "^1.4.5",
+        "astro": "^7.4.13",
+        "eslint-plugin-astro": "^3.2.1",
+        "oxlint": "^1.94.0",
+        "prettier": "^3.10.1",
+        "prettier-plugin-astro": "^1.1.2",
+        "prettier-plugin-tailwindcss": "^0.8.1",
+        "satteri": "^0.11.7",
+        "tailwindcss": "^4.3.5",
+        "tsrs": "^0.25.0-ts7.1.0-beta",
+        "typescript": "^6.0.3",
+      },
+    },
     "tools": {
       "name": "@stockpot/tools",
       "version": "0.0.0",
@@ -488,6 +511,8 @@
     "@stockpot/tools": ["@stockpot/tools@workspace:tools"],
 
     "@stockpot/ui": ["@stockpot/ui@workspace:packages/ui"],
+
+    "@stockpot/website": ["@stockpot/website@workspace:packages/website"],
 
     "@sveltejs/acorn-typescript": ["@sveltejs/acorn-typescript@1.0.13", "", { "peerDependencies": { "acorn": "^8.9.0" } }, "sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ=="],
 

@@ -1,0 +1,87 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { loadDocumentation } from '../load-pages'
+import { groups, REPOSITORY_URL, SITE_URL } from '../site'
+
+import '../styles/site.css'
+
+interface Props {
+	title: string
+	description: string
+	slug?: string
+	notFound?: boolean
+}
+
+const { title, description, slug, notFound = false } = Astro.props
+
+const base = import.meta.env.BASE_URL
+
+const pages = await loadDocumentation()
+
+const current = pages.find((page) => page.slug === slug)
+
+const canonical = new URL(Astro.url.pathname, SITE_URL)
+
+const home = slug === undefined && !notFound
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<meta name="description" content={description} />
+		<title>{home ? title : `${title} · stockpot documentation`}</title>
+		<link rel="canonical" href={canonical.href} />
+		<link rel="describedby" href={`${base}llms.txt`} />
+		{current && <link rel="alternate" type="text/markdown" href="index.md" />}
+	</head>
+	<body class="bg-canvas font-ui text-body text-ink">
+		<a class="skip-link" href="#content">
+			Skip to content
+		</a>
+		<header class="border-b border-line bg-surface">
+			<nav aria-label="Documentation" class="shell py-4">
+				<a class="text-title-m" href={base} aria-current={home ? 'page' : undefined}>
+					stockpot
+				</a>
+				<div class="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+					{groups.map((group) => (
+						<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+							<span class="text-label text-ink-2">{group}</span>
+							<ul class="flex flex-wrap gap-x-3 gap-y-1 text-body-s">
+								{pages
+									.filter((page) => page.group === group)
+									.map((page) => (
+										<li>
+											<a
+												href={`${base}${page.slug}/`}
+												aria-current={page.slug === slug ? 'page' : undefined}
+											>
+												{page.label ?? page.title}
+											</a>
+										</li>
+									))}
+							</ul>
+						</div>
+					))}
+				</div>
+			</nav>
+		</header>
+		<main class="reading-column py-10 sm:py-14" id="content" tabindex="-1">
+			<slot />
+		</main>
+		<footer class="border-t border-line bg-surface text-body-s text-ink-2">
+			<div class="shell flex flex-wrap gap-x-5 gap-y-2 py-4">
+				<a href={`${REPOSITORY_URL}/blob/main/LICENSE`}>AGPL-3.0-or-later</a>
+				<a href={REPOSITORY_URL}>Repository</a>
+				<a href={`${REPOSITORY_URL}/${current ? `blob/main/${current.path}` : 'tree/main/docs'}`}>
+					Source
+				</a>
+			</div>
+		</footer>
+	</body>
+</html>

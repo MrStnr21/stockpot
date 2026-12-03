@@ -1,0 +1,17 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import SiteLayout from '../layouts/site-layout.astro'
+
+const base = import.meta.env.BASE_URL
+---
+
+<SiteLayout title="Page not found" description="Page not found" notFound>
+	<div class="prose">
+		<h1>Page not found</h1>
+		<p>
+			<a href={base}>Go to the documentation home</a>.
+		</p>
+	</div>
+</SiteLayout>

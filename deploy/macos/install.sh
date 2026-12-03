@@ -36,7 +36,7 @@ chmod 700 "$home" "$data_dir" "$STOCKPOT_LOG_DIR"
 if [ ! -e "$env_file" ]; then
 	cat >"$env_file" <<EOF
 # stockpot settings, read every time stockpot starts. One KEY='value' per line, in shell syntax.
-# The README lists every variable under "Configuration". After a change, restart stockpot:
+# docs/configure.md in the repository lists every variable. After a change, restart stockpot:
 #   launchctl kickstart -k gui/\$(id -u)/$label
 #
 # The database lives in $data_dir unless you set STOCKPOT_DATA_DIR.

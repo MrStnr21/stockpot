@@ -46,7 +46,7 @@ Everything stockpot keeps is in one folder:
 
 ## Configure
 
-`stockpot.env` holds the variables the [README](../../README.md#configuration) lists, one
+`stockpot.env` holds the variables the [configuration reference](../configure.md#environment-variables) lists, one
 `KEY='value'` per line in shell syntax. Uncomment a line and change its value:
 
 ```sh
@@ -75,7 +75,7 @@ again every 10 seconds, and each try adds the same message, until you fix the fi
 ## Sign in the first time
 
 Until you create the owner, stockpot writes a one-time setup code to its log every time it starts
-([First run and signing in](../../README.md#first-run-and-signing-in)). Find it with:
+([First run and signing in](../configure.md#first-run-and-signing-in)). Find it with:
 
 ```sh
 grep 'setup code' ~/Library/Logs/stockpot/stockpot.log | tail -n 1

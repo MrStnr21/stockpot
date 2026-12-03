@@ -45,7 +45,7 @@ in external services are outside scope. See the [security policy](../SECURITY.md
 - [x] **AUTH5** The one-time setup code uses 80 random bits, lives in memory and is checked with a constant-time comparison of hashes. Note: Setup prints the code to the server log. It expires at owner creation or restart (`packages/app/src/server/auth/owner.ts`, `packages/app/src/server/auth/index.ts`, `packages/app/src/server/auth/tokens.ts`).
 - [x] **AUTH6** API handlers declare access through the shared route helpers. Test: `packages/app/src/pages/_routes.spec.ts` › "declare their access with route.public, route.authorized or route.session"
 - [x] **AUTH7** `/metrics` returns 404 when `STOCKPOT_METRICS_TOKEN` is unset. Otherwise it requires the bearer token and compares hashes in constant time. Note: The token must be at least 32 printable ASCII characters without spaces (`packages/app/src/server/config.ts`, `packages/app/src/server/metrics.ts`, `packages/app/src/server/auth/tokens.ts`).
-- [x] **AUTH8** Completing setup after an operator resets the owner password ends previous sessions and revokes all device tokens before issuing the new session. Note: See the [password reset instructions](../README.md#first-run-and-signing-in) and the setup transaction in `packages/app/src/server/auth/index.ts`.
+- [x] **AUTH8** Completing setup after an operator resets the owner password ends previous sessions and revokes all device tokens before issuing the new session. Note: See the [password reset instructions](configure.md#first-run-and-signing-in) and the setup transaction in `packages/app/src/server/auth/index.ts`.
 
 ### Keys and secrets
 
