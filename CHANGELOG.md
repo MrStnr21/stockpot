@@ -33,3 +33,5 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   ([#60](https://github.com/MrStnr21/stockpot/issues/60)).
 - A static documentation site with `llms.txt`, `llms-full.txt` and Markdown copies of its pages
   ([#61](https://github.com/MrStnr21/stockpot/issues/61)).
+- Agent Skills for operators: deploy, configure, operate and troubleshoot
+  ([#62](https://github.com/MrStnr21/stockpot/issues/62)).

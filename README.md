@@ -21,6 +21,30 @@ researches each one, and in the morning you get a short digest of cards to read.
 - [Security checklist](docs/security.md)
 - [Frequently asked questions](docs/faq.md)
 
+## Operator skills
+
+These four skills follow the [Agent Skills](https://agentskills.io/specification) format.
+
+- `stockpot-deploy` installs stockpot with Docker or as a macOS LaunchAgent.
+- `stockpot-configure` applies settings and sets up HTTPS access.
+- `stockpot-operate` covers backups, updates, restores and service maintenance.
+- `stockpot-troubleshoot` diagnoses problems with health checks and filtered logs.
+
+Copy the folders into the skills folder of a tool that supports the format. Many tools read
+`~/.agents/skills/` for every project; others use a folder of their own, so check your tool's
+documentation.
+
+```sh
+git clone https://github.com/MrStnr21/stockpot.git
+mkdir -p ~/.agents/skills
+cp -R stockpot/skills/stockpot-* ~/.agents/skills/
+```
+
+To update the skills, copy the folders again from a newer checkout. Read the skills before using
+them, since they run commands on the machine that runs stockpot. They ask before deleting data,
+restoring, going back a version or opening the instance to other networks. The operator handles
+keys and the setup code.
+
 ## Development
 
 stockpot is a [Bun](https://bun.sh) workspace: an [Astro](https://astro.build) server with
