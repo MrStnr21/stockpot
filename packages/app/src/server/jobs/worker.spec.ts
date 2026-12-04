@@ -162,7 +162,8 @@ describe('worker', () => {
 			const stopped = runner.stop()
 
 			jest.advanceTimersByTime(10_000)
-			await stopped
+
+			return stopped
 		}
 
 		beforeEach(async () => {
@@ -197,10 +198,11 @@ describe('worker', () => {
 			expect(jobRows(db)).toMatchObject([
 				{ status: 'queued', attempts: 1, lastError: 'Timed out after 60 s' },
 			])
+			expect(await stopWithinTenSeconds()).toBe(false)
 		})
 
 		it('stops within 10 seconds and leaves the job running for the next start', async () => {
-			await stopWithinTenSeconds()
+			expect(await stopWithinTenSeconds()).toBe(false)
 
 			expect(signals[0]?.aborted).toBe(true)
 			expect(jobRows(db)).toMatchObject([{ status: 'running', attempts: 1 }])

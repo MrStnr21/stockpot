@@ -7,6 +7,7 @@
  * the setup, sign-in, sign-out and device handlers call it.
  */
 import { config } from '#/server/config'
+import { seedBuiltInCategories } from '#/server/db/built-in-categories'
 import type { Db } from '#/server/db/client'
 import { instanceDb } from '#/server/db/instance'
 import { log } from '#/server/log'
@@ -72,6 +73,9 @@ export interface CheckedSignIn {
 
 export type SignInResult = CheckedSignIn | ThrottledSignIn
 
+type PasswordConfirmation =
+	{ readonly status: 'confirmed' } | { readonly status: 'wrong_password' } | ThrottledSignIn
+
 /** The owner's devices and their tokens. Routes that call these accept a session only. */
 export interface DeviceTokens {
 	/** Creates a device; the answer holds its token, which is never readable again. */
@@ -91,6 +95,8 @@ export interface Auth {
 	readonly setUp: (cookies: CookieJar, form: SetupForm) => Promise<SetupResult>
 	/** Signs the owner in, after the backoff that repeated wrong passwords earn. */
 	readonly signIn: (cookies: CookieJar, password: string) => Promise<SignInResult>
+	/** Checks the owner's password with the sign-in backoff and leaves the session alone. */
+	readonly confirmPassword: (cookies: CookieJar, password: string) => Promise<PasswordConfirmation>
 	/** Ends the request's session and drops its cookie. */
 	readonly signOut: (context: ResolverContext) => void
 	readonly resolveOwner: (context: ResolverContext) => Promise<Owner | null>
@@ -113,6 +119,29 @@ function deviceTokens(db: Db): DeviceTokens {
 		list: () => listDevices(db),
 		revoke: (id) => revokeDevice(db, id),
 	}
+}
+
+async function checkPassword(
+	db: Db,
+	backoff: Backoff,
+	password: string,
+): Promise<PasswordConfirmation> {
+	const wait = backoff.wait()
+
+	// The password is not even checked during the wait, so guessing gains nothing from it.
+	if (wait > 0) {
+		return { status: 'throttled', retryAfter: Math.ceil(wait / 1000) }
+	}
+
+	backoff.fail()
+
+	if (!(await verifyPassword(db, password))) {
+		return { status: 'wrong_password' }
+	}
+
+	backoff.succeed()
+
+	return { status: 'confirmed' }
 }
 
 export function createAuth({ db, publicOrigin, announce = printToLog }: AuthOptions): Auth {
@@ -157,8 +186,13 @@ export function createAuth({ db, publicOrigin, announce = printToLog }: AuthOpti
 		return true
 	}
 
+	async function confirmPassword(cookies: CookieJar, password: string) {
+		return checkPassword(db, backoffFor(cookies), password)
+	}
+
 	return {
 		needsSetup,
+		confirmPassword,
 
 		async setUp(cookies, { code, password }) {
 			if (!needsSetup() || setup.code === undefined) {
@@ -176,6 +210,8 @@ export function createAuth({ db, publicOrigin, announce = printToLog }: AuthOpti
 				if (!insertOwner(tx, passwordHash)) {
 					return false
 				}
+
+				seedBuiltInCategories(tx)
 
 				// Sessions and device tokens of an owner deleted by hand (a password reset) end with it.
 				endAllSessions(tx)
@@ -196,21 +232,12 @@ export function createAuth({ db, publicOrigin, announce = printToLog }: AuthOpti
 				return { status: 'no_owner' }
 			}
 
-			const backoff = backoffFor(cookies)
-			const wait = backoff.wait()
+			const confirmation = await confirmPassword(cookies, password)
 
-			// The password is not even checked during the wait, so guessing gains nothing from it.
-			if (wait > 0) {
-				return { status: 'throttled', retryAfter: Math.ceil(wait / 1000) }
+			if (confirmation.status !== 'confirmed') {
+				return confirmation
 			}
 
-			backoff.fail()
-
-			if (!(await verifyPassword(db, password))) {
-				return { status: 'wrong_password' }
-			}
-
-			backoff.succeed()
 			db.transaction((tx) => {
 				replaceSession({ db: tx, cookies, cookie })
 				rememberBrowser({ db: tx, cookies, cookie: browser })

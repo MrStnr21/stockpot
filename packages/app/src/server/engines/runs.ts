@@ -5,6 +5,7 @@
  * What every concrete engine does around a call: one call at a time, and one `engine_runs` row per
  * call with its outcome, duration and whatever usage the provider reported.
  */
+import { lastErasedAt } from '#/server/data/erasure'
 import type { Db } from '#/server/db/client'
 import { engineRuns, type engineOutcomes } from '#/server/db/schema/jobs'
 import { log } from '#/server/log'
@@ -42,6 +43,7 @@ export async function recordRun<TOutput>(
 	call: (report: RunReport) => Promise<TOutput>,
 ): Promise<EngineResult<TOutput>> {
 	const startedAt = new Date()
+	const previousErase = lastErasedAt(db)
 
 	const report: RunReport = {
 		model,
@@ -75,21 +77,27 @@ export async function recordRun<TOutput>(
 
 		throw error
 	} finally {
-		const durationMs = Date.now() - startedAt.getTime()
+		// Even if the clock moved back, a call from before the erase belongs to the old owner.
+		if (
+			lastErasedAt(db) === previousErase &&
+			(previousErase === undefined || startedAt > previousErase)
+		) {
+			const durationMs = Date.now() - startedAt.getTime()
 
-		// The row is bookkeeping: a database error must not replace the call's own answer or error.
-		try {
-			const { inputTokens, outputTokens, searches, costUsd } = report
-			const usage = { model: report.model, inputTokens, outputTokens, searches, costUsd }
+			// The row is bookkeeping: a database error must not replace the call's own answer or error.
+			try {
+				const { inputTokens, outputTokens, searches, costUsd } = report
+				const usage = { model: report.model, inputTokens, outputTokens, searches, costUsd }
 
-			db.insert(engineRuns)
-				.values({ ...usage, jobId, engine, task, outcome, startedAt, durationMs })
-				.run()
-		} catch (error) {
-			log.error(`Could not record the ${engine} run`, {
-				engine,
-				error: error instanceof Error ? error : String(error),
-			})
+				db.insert(engineRuns)
+					.values({ ...usage, jobId, engine, task, outcome, startedAt, durationMs })
+					.run()
+			} catch (error) {
+				log.error(`Could not record the ${engine} run`, {
+					engine,
+					error: error instanceof Error ? error : String(error),
+				})
+			}
 		}
 	}
 }
@@ -146,6 +154,7 @@ export function oneAtATime(): Line {
 
 		try {
 			await turn(previous, signal)
+			signal?.throwIfAborted()
 
 			return await call()
 		} finally {

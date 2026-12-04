@@ -40,7 +40,7 @@ import { log } from '#/server/log'
  */
 
 interface ProcessServices {
-	suggester?: Suggester
+	suggester?: { service: Suggester; lifetime: AbortController }
 	researchJob?: { db: Db; job: JobDefinition<ResearchPayload> }
 	deeperJob?: { db: Db; job: JobDefinition<DeeperPayload> }
 	batchJob?: Promise<JobDefinition<ScheduledRun>>
@@ -51,17 +51,39 @@ const thisProcess: ProcessServices = {}
 export { instanceRouter } from '#/instance-engines'
 
 export async function instanceSuggester(): Promise<Suggester> {
-	thisProcess.suggester ??= createSuggester({
-		router: {
-			async suggest(input, options) {
-				const router = await instanceRouter()
+	if (thisProcess.suggester === undefined) {
+		const lifetime = new AbortController()
 
-				return router.suggest(input, options)
+		const service = createSuggester({
+			router: {
+				async suggest(input, options) {
+					const router = await instanceRouter()
+
+					const signal =
+						options?.signal === undefined
+							? lifetime.signal
+							: AbortSignal.any([lifetime.signal, options.signal])
+
+					signal.throwIfAborted()
+
+					return router.suggest(input, { ...options, signal })
+				},
 			},
-		},
-	})
+		})
 
-	return thisProcess.suggester
+		thisProcess.suggester = { service, lifetime }
+	}
+
+	return thisProcess.suggester.service
+}
+
+/** A pending suggestion can still be waiting in an engine's queue when its owner is erased. */
+export function abortInstanceSuggestions(): void {
+	thisProcess.suggester?.lifetime.abort()
+}
+
+export function forgetInstanceSuggester(): void {
+	delete thisProcess.suggester
 }
 
 function queueAgain<Payload extends { noteId: number; now?: true }>(
