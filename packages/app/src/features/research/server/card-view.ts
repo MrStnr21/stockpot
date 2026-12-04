@@ -107,6 +107,10 @@ function newestPerDepth(rows: readonly CardRow[]): Map<number, CardRow> {
 // Logged once per card and process: a page that polls must not repeat it every few seconds.
 const reported = new Set<number>()
 
+export function clearReportedCards(): void {
+	reported.clear()
+}
+
 function readBlocks(noteId: number, row: CardRow, depth: Depth): Block[] | null {
 	const blocks = isFormatId(row.format) ? readCardBody(row.format, depth, row) : null
 

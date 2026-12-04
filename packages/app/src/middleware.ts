@@ -6,6 +6,7 @@ import { config } from '#/server/config'
 import { withSecurityHeaders } from '#/server/headers'
 import { jsonError, type RouteContext } from '#/server/http'
 import { log } from '#/server/log'
+import { requestGate, type RequestGate } from '#/server/owner-data/gate'
 import {
 	isCrossSite,
 	type CookieJar,
@@ -17,6 +18,7 @@ import { createRateLimiter } from '#/server/rate-limit'
 export interface MiddlewareOptions {
 	readonly resolveOwner: OwnerResolver
 	readonly publicOrigin: string
+	readonly gate?: RequestGate
 }
 
 type Next = () => Promise<Response>
@@ -33,10 +35,6 @@ type Middleware = (
 const internalError = { code: 'internal', message: 'Something went wrong on the server.' }
 
 const notFound = { code: 'not_found', message: 'There is no such API route.' }
-
-function isApi(request: Request) {
-	return new URL(request.url).pathname.startsWith('/api/')
-}
 
 /**
  * API clients read JSON, so on `/api/*` Astro's HTML 404 page for an unknown path and its HTML 500
@@ -70,7 +68,11 @@ function rateLimited(seconds: number) {
  * Runs before every request: refuses one sent from another site, then puts the owner on
  * `Astro.locals` and checks the owner's API rate limits. On `/api/*` every error is JSON.
  */
-export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptions): Middleware {
+export function createMiddleware({
+	resolveOwner,
+	publicOrigin,
+	gate,
+}: MiddlewareOptions): Middleware {
 	const retryAfter = createRateLimiter()
 
 	return async (context, next) => {
@@ -93,7 +95,24 @@ export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptio
 			)
 		}
 
-		const api = isApi(context.request)
+		const { pathname } = new URL(context.request.url)
+
+		// Probes can read during an erase without going through auth and rotating a session.
+		if (pathname === '/healthz' || pathname === '/metrics') {
+			return withSecurityHeaders(await next(), { publicOrigin, isPrivate: false })
+		}
+
+		const leave = gate?.enter()
+
+		if (leave === null) {
+			const response = jsonError(503, { code: 'erasing', message: 'An erase is in progress.' })
+
+			response.headers.set('retry-after', '5')
+
+			return withSecurityHeaders(response, { publicOrigin, isPrivate: true })
+		}
+
+		const api = pathname.startsWith('/api/')
 		let response: Response
 
 		try {
@@ -112,8 +131,6 @@ export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptio
 			}
 
 			// The path without its query, which could carry something private.
-			const { pathname } = new URL(context.request.url)
-
 			log.error('A request failed', {
 				method: context.request.method,
 				path: pathname,
@@ -121,6 +138,8 @@ export function createMiddleware({ resolveOwner, publicOrigin }: MiddlewareOptio
 			})
 
 			response = jsonError(500, internalError)
+		} finally {
+			leave?.()
 		}
 
 		return withSecurityHeaders(response, { publicOrigin, isPrivate: locals.owner !== null })
@@ -136,4 +155,5 @@ async function resolveInstanceOwner(context: ResolverContext) {
 export const onRequest = createMiddleware({
 	resolveOwner: resolveInstanceOwner,
 	publicOrigin: config.publicOrigin,
+	gate: requestGate,
 })

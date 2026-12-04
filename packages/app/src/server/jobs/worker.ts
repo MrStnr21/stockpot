@@ -9,6 +9,7 @@ import {
 	failJob,
 	finishJob,
 	nextRunAt,
+	requeueInterrupted,
 	retryJob,
 	type JobRow,
 	type Queryable,
@@ -31,6 +32,7 @@ export interface Worker {
 	plans: Map<string, Plan>
 	timeZone: () => string
 	running: boolean
+	initializing: boolean
 	stopping: AbortController
 	/** The one timer, set for the earliest queued run time. */
 	timer?: ReturnType<typeof setTimeout>
@@ -38,8 +40,8 @@ export interface Worker {
 	draining?: Promise<void>
 	/** Set from a database error until the worker next gets through the queue. */
 	failure?: Failure
-	/** The stop that gave up waiting for the job in hand: that job writes nothing more. */
-	abandoned?: AbortController
+	/** Calls still in flight, including ones the queue timed out. */
+	pending: Map<Promise<void>, string>
 }
 
 const defaultMaxAttempts = 5
@@ -49,9 +51,6 @@ const firstRetryDelay = 30_000
 const longestRetryDelay = 3_600_000
 
 const defaultTimeout = 30 * 60_000
-
-// How long a stop waits for the job in hand before it leaves the job for the next start.
-const stopWait = 10_000
 
 const firstFailureDelay = 30_000
 
@@ -103,6 +102,17 @@ async function execute(worker: Worker, job: JobRow) {
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: enqueue stored this payload for this kind.
 		const run = handler.run(job.payload as never, { id: job.id, attempt: job.attempts, signal })
 
+		const settled = run.then(
+			() => {
+				worker.pending.delete(settled)
+			},
+			() => {
+				worker.pending.delete(settled)
+			},
+		)
+
+		worker.pending.set(settled, job.kind)
+
 		await Promise.race([run, expired])
 	} catch (error) {
 		// The row stays running, so the next start requeues it as it would after a crash.
@@ -125,9 +135,7 @@ async function execute(worker: Worker, job: JobRow) {
 		clearTimeout(timer)
 	}
 
-	if (worker.abandoned !== stopping) {
-		finishJob(worker.db, job.id, new Date())
-	}
+	finishJob(worker.db, job.id, new Date())
 }
 
 function claimAndPlan(worker: Worker, db: Queryable) {
@@ -219,17 +227,15 @@ function recordFailure(worker: Worker, error: Error) {
 
 async function drainSafely(worker: Worker) {
 	try {
+		if (worker.initializing) {
+			initialize(worker)
+		}
+
 		await drain(worker)
 		delete worker.failure
 	} catch (error) {
 		recordFailure(worker, error instanceof Error ? error : new Error(String(error)))
 	}
-}
-
-function armAfterFailure(worker: Worker, failure: Failure) {
-	worker.timer = setTimeout(() => {
-		work(worker)
-	}, failure.delay)
 }
 
 /** Plans the next wake-up once the worker has drained, after a delay when it hit an error. */
@@ -240,8 +246,12 @@ function resume(worker: Worker) {
 		recordFailure(worker, error instanceof Error ? error : new Error(String(error)))
 	}
 
-	if (worker.running && worker.failure !== undefined) {
-		armAfterFailure(worker, worker.failure)
+	const { failure } = worker
+
+	if (worker.running && failure !== undefined) {
+		worker.timer = setTimeout(() => {
+			work(worker)
+		}, failure.delay)
 	}
 }
 
@@ -256,33 +266,34 @@ export function planSchedules(worker: Worker): void {
 	planWake(worker)
 }
 
-async function settlesWithin(promise: Promise<void>, milliseconds: number) {
-	const { promise: late, resolve } = Promise.withResolvers<boolean>()
-
-	const timer = setTimeout(() => {
-		resolve(false)
-	}, milliseconds)
-
-	const settled = await Promise.race([promise.then(() => true), late])
-
-	clearTimeout(timer)
-
-	return settled
+function initialize(worker: Worker) {
+	requeueInterrupted(worker.db)
+	planSchedules(worker)
+	worker.initializing = false
 }
 
-/*
- * Takes no new job, aborts the one in hand and waits up to 10 s for its handler. A job still in hand
- * then stays running, and the next start requeues it as it would after a crash.
- */
-export async function stopWorker(worker: Worker): Promise<void> {
-	const { draining, stopping } = worker
+export function startWorker(worker: Worker, retryStart: boolean): void {
+	if (worker.running) {
+		return
+	}
 
-	worker.running = false
-	clearTimeout(worker.timer)
-	delete worker.timer
-	stopping.abort()
+	if (worker.draining !== undefined || worker.pending.size > 0) {
+		throw new Error('The previous job handler is still running')
+	}
 
-	if (draining !== undefined && !(await settlesWithin(draining, stopWait))) {
-		worker.abandoned = stopping
+	worker.running = true
+	worker.initializing = true
+	worker.stopping = new AbortController()
+
+	try {
+		initialize(worker)
+	} catch (error) {
+		if (!retryStart) {
+			worker.running = false
+			throw error
+		}
+
+		recordFailure(worker, error instanceof Error ? error : new Error(String(error)))
+		resume(worker)
 	}
 }

@@ -1,10 +1,56 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { insertJob, requeueInterrupted } from './queue'
+import { log } from '#/server/log'
+
+import { insertJob } from './queue'
 import { toPlan } from './schedules'
 import type { JobDefinition, Runner, RunnerHealth, RunnerOptions } from './types'
-import { planSchedules, planWake, stopWorker, type Worker } from './worker'
+import { planSchedules, planWake, startWorker, type Worker } from './worker'
+
+const stopWait = 10_000
+
+async function workerIdle(worker: Worker): Promise<void> {
+	await worker.draining
+
+	if (!worker.running) {
+		await Promise.all(worker.pending.keys())
+	}
+}
+
+async function settlesWithin(promise: Promise<void>, milliseconds: number) {
+	const { promise: late, resolve } = Promise.withResolvers<boolean>()
+
+	const timer = setTimeout(() => {
+		resolve(false)
+	}, milliseconds)
+
+	const settled = await Promise.race([promise.then(() => true), late])
+
+	clearTimeout(timer)
+
+	return settled
+}
+
+/*
+ * Takes no new job, aborts the one in hand and waits up to 10 s for any handlers still in flight.
+ */
+async function stopWorker(worker: Worker): Promise<boolean> {
+	worker.running = false
+	clearTimeout(worker.timer)
+	delete worker.timer
+	worker.stopping.abort()
+
+	const settled = await settlesWithin(workerIdle(worker), stopWait)
+
+	if (!settled) {
+		log.warn('Job handlers are still running after the runner stopped', {
+			kinds: [...new Set(worker.pending.values())],
+		})
+	}
+
+	return settled
+}
 
 function registerJobs(jobs: readonly JobDefinition<never>[]) {
 	const handlers = new Map<string, JobDefinition<never>>()
@@ -30,6 +76,7 @@ export function createRunner({
 	jobs = [],
 	schedules = [],
 	timeZone = () => Temporal.Now.timeZoneId(),
+	retryStart = false,
 }: RunnerOptions): Runner {
 	const worker: Worker = {
 		db,
@@ -37,7 +84,9 @@ export function createRunner({
 		plans: new Map(schedules.map((schedule) => [schedule.job.kind, toPlan(schedule)])),
 		timeZone,
 		running: false,
+		initializing: false,
 		stopping: new AbortController(),
+		pending: new Map(),
 	}
 
 	return {
@@ -58,22 +107,15 @@ export function createRunner({
 		},
 
 		start() {
-			if (worker.running) {
-				return
-			}
-
-			worker.running = true
-			worker.stopping = new AbortController()
-			requeueInterrupted(db)
-			planSchedules(worker)
+			startWorker(worker, retryStart)
 		},
 
 		async stop() {
-			await stopWorker(worker)
+			return stopWorker(worker)
 		},
 
 		async idle() {
-			await worker.draining
+			await workerIdle(worker)
 		},
 
 		refreshSchedules() {
@@ -94,7 +136,9 @@ export function createRunner({
 interface ProcessRunner {
 	runner?: Runner
 	/** Set while that runner stops; a start waits for it. */
-	stopping?: Promise<void>
+	stopping?: Promise<boolean>
+	/** The bounded stop ended, but handlers may still write until this resolves. */
+	settling?: Promise<void>
 }
 
 const thisProcess: ProcessRunner = {}
@@ -102,6 +146,7 @@ const thisProcess: ProcessRunner = {}
 /** Starts the one runner of this process; src/boot.ts calls it at startup. */
 export async function startRunner(options: RunnerOptions): Promise<Runner> {
 	await thisProcess.stopping
+	await thisProcess.settling
 
 	if (thisProcess.runner !== undefined) {
 		throw new Error('The job runner has already started')
@@ -119,17 +164,28 @@ export async function startRunner(options: RunnerOptions): Promise<Runner> {
  * Stops the runner on shutdown and waits for the job in hand. The runner counts as started until it
  * has stopped, so a new runner never requeues a job the old one is still running.
  */
-export async function stopRunner(): Promise<void> {
+export async function stopRunner(): Promise<boolean> {
 	const { runner } = thisProcess
 
 	if (runner !== undefined && thisProcess.stopping === undefined) {
-		thisProcess.stopping = runner.stop().finally(() => {
-			delete thisProcess.runner
-			delete thisProcess.stopping
-		})
+		thisProcess.stopping = runner
+			.stop()
+			.then((settled) => {
+				if (!settled) {
+					thisProcess.settling = runner.idle().finally(() => {
+						delete thisProcess.settling
+					})
+				}
+
+				return settled
+			})
+			.finally(() => {
+				delete thisProcess.runner
+				delete thisProcess.stopping
+			})
 	}
 
-	await thisProcess.stopping
+	return (await thisProcess.stopping) ?? thisProcess.settling === undefined
 }
 
 /**

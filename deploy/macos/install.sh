@@ -75,6 +75,9 @@ plutil -insert ProgramArguments -string "$home/current/deploy/macos/run.sh" -app
 plutil -insert RunAtLoad -bool true "$tmp"
 plutil -insert KeepAlive -bool true "$tmp"
 plutil -insert ThrottleInterval -integer 10 "$tmp"
+# launchd sends SIGKILL a system-defined time after SIGTERM. Give a stop the same minute as compose.yaml,
+# so a Delete everything or a nightly backup in progress can finish.
+plutil -insert ExitTimeOut -integer 60 "$tmp"
 plutil -insert Umask -integer 63 "$tmp"
 plutil -insert WorkingDirectory -string "$data_dir" "$tmp"
 plutil -insert StandardOutPath -string "$log_file" "$tmp"

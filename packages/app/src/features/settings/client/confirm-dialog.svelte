@@ -11,7 +11,8 @@
 		title: string
 		text: string
 		confirmLabel: string
-		cancelLabel: string
+		confirmVariant?: 'danger' | 'primary'
+		cancelLabel?: string | null
 		busy?: boolean
 		/** Whether the confirm button can be pressed, such as once a target is picked. */
 		canConfirm?: boolean
@@ -26,6 +27,7 @@
 		title,
 		text,
 		confirmLabel,
+		confirmVariant = 'danger',
 		cancelLabel,
 		busy = false,
 		canConfirm = true,
@@ -63,8 +65,17 @@
 	<h2 id={`${id}-title`} class="font-ui text-title-m">{title}</h2>
 	<p id={`${id}-text`} class="font-ui text-body-compact text-ink-2">{text}</p>
 	{@render children?.()}
-	<Button variant="danger" block loading={busy} disabled={!canConfirm} onclick={onconfirm}>
+	<Button
+		variant={confirmVariant}
+		block
+		loading={busy}
+		disabled={!canConfirm}
+		autofocus={!cancelLabel}
+		onclick={onconfirm}
+	>
 		{confirmLabel}
 	</Button>
-	<Button variant="outline" block autofocus onclick={oncancel}>{cancelLabel}</Button>
+	{#if cancelLabel}
+		<Button variant="outline" block autofocus onclick={oncancel}>{cancelLabel}</Button>
+	{/if}
 </dialog>

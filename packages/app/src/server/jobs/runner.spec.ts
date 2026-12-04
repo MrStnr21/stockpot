@@ -3,12 +3,13 @@
 
 import { $ } from 'bun'
 import type { Database } from 'bun:sqlite'
-import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from 'bun:test'
 import { join } from 'node:path'
 import { createTestDb, migrationsFolder, type TestDb } from '#tests/setup/db'
 import { advanceBy, jobRows, succeedingHandler, type Handler } from '#tests/setup/jobs'
 
 import { openDatabase } from '#/server/db/client'
+import { log } from '#/server/log'
 
 import type { JobRow } from './queue'
 import { createRunner, startRunner, stopRunner } from './runner'
@@ -110,6 +111,33 @@ describe('runner', () => {
 			expect(order).toEqual(['batch 1', 'now', 'batch 2', 'batch 3'])
 		})
 	})
+	it('retries starting a recovery runner once the database takes writes again', async () => {
+		jest.useFakeTimers()
+
+		const { db, sqlite } = await createTestDb()
+
+		const logged = spyOn(log, 'error').mockImplementation(() => {
+			// A read-only database is deliberate.
+		})
+
+		const runner = createRunner({ db, retryStart: true })
+
+		try {
+			sqlite.run('PRAGMA query_only = ON')
+			runner.start()
+			expect(runner.health()).toMatchObject({ status: 'failing' })
+
+			sqlite.run('PRAGMA query_only = OFF')
+			await advanceBy(runner, 30_000)
+			expect(runner.health()).toEqual({ status: 'healthy' })
+		} finally {
+			await runner.stop()
+			logged.mockRestore()
+			sqlite.close()
+			jest.useRealTimers()
+		}
+	})
+
 	describe('with a stopRunner that is not awaited before startRunner', () => {
 		let sqlite: Database
 		let calls: number

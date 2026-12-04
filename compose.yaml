@@ -15,7 +15,8 @@ services:
     volumes:
       - data:/data
     # A stop aborts the job in hand and waits at most 10 seconds for it. The rest of the minute is for
-    # database work that cannot be interrupted, such as the nightly backup.
+    # database work that cannot be interrupted, such as the nightly backup or a Delete everything that
+    # has already deleted the rows and is removing the copies (about 12 seconds for 780 MB).
     stop_grace_period: 1m
 
 volumes:

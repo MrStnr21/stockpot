@@ -17,6 +17,7 @@ export interface ProgressBoard {
 	/** Replaces the note's progress with the four counts of `progress`. */
 	readonly set: (noteId: number, progress: ResearchProgress) => void
 	readonly clear: (noteId: number) => void
+	readonly clearAll: () => void
 	/** The note's progress, or `null` when its idea is not being researched now. */
 	readonly get: (noteId: number) => ResearchProgress | null
 }
@@ -30,6 +31,9 @@ export function createProgressBoard(): ProgressBoard {
 		},
 		clear(noteId) {
 			entries.delete(noteId)
+		},
+		clearAll() {
+			entries.clear()
 		},
 		get(noteId) {
 			return entries.get(noteId) ?? null

@@ -15,61 +15,71 @@ import {
 } from '#/server/engines/router'
 
 /*
- * The process's engines, built once from the settings feature and shared by the router and the
- * settings "Test" button: Gemini counts its requests inside its engine, so a test call and real
- * work must go through the same one for its limits to hold.
+ * The router and the settings "Test" button share engines: Gemini counts both kinds of call
+ * towards the same limits. Erase drops the counters seeded by the old owner's runs.
  */
 
-interface SharedEngines {
+interface EngineServices {
 	readonly db: Db
 	readonly settings: () => RouterSettings
-	readonly engines: EngineSet
+	engines?: EngineSet
+	router?: Router
+	tester?: EngineTester
 }
 
-interface EngineServices {
-	shared?: Promise<SharedEngines>
-	router?: Promise<Router>
-	tester?: Promise<EngineTester>
+let thisProcess: EngineServices | undefined
+
+async function engineServices(): Promise<EngineServices> {
+	const db = await instanceDb()
+
+	// The process has one database, but specs can swap it.
+	if (thisProcess?.db !== db) {
+		thisProcess = { db, settings: () => readSettings(db) }
+	}
+
+	return thisProcess
 }
 
-const thisProcess: EngineServices = {}
+function currentEngines(services: EngineServices): EngineSet {
+	const { db, settings } = services
+	services.engines ??= createEngines({ db, settings, agentCommand: config.agentCommand })
 
-async function sharedEngines(): Promise<SharedEngines> {
-	thisProcess.shared ??= instanceDb().then((db) => {
-		function settings() {
-			const { engines, routing } = readSettings(db)
-
-			return { engines, routing }
-		}
-
-		const engines = createEngines({ db, settings, agentCommand: config.agentCommand })
-
-		return { db, settings, engines }
-	})
-
-	return thisProcess.shared
+	return services.engines
 }
 
-/** The engines of the process, each built once. */
 export async function instanceEngineSet(): Promise<EngineSet> {
-	const { engines } = await sharedEngines()
-
-	return engines
+	return currentEngines(await engineServices())
 }
 
 export async function instanceRouter(): Promise<Router> {
-	thisProcess.router ??= sharedEngines().then(({ db, settings, engines }) =>
-		createRouter({ db, settings, agentCommand: config.agentCommand, build: () => engines }),
-	)
+	const services = await engineServices()
+	const { db, settings } = services
+	services.router ??= createRouter({
+		db,
+		settings,
+		agentCommand: config.agentCommand,
+		build: () => currentEngines(services),
+	})
 
-	return thisProcess.router
+	return services.router
 }
 
 /** The one engine tester of the process, so its guard holds across requests. */
 export async function instanceEngineTester(): Promise<EngineTester> {
-	thisProcess.tester ??= sharedEngines().then(({ settings, engines }) =>
-		createEngineTester({ engines, settings, agentCommand: config.agentCommand }),
-	)
+	const services = await engineServices()
+	services.tester ??= createEngineTester({
+		engines: () => currentEngines(services),
+		settings: services.settings,
+		agentCommand: config.agentCommand,
+	})
 
-	return thisProcess.tester
+	return services.tester
+}
+
+export function forgetInstanceEngines(): void {
+	if (thisProcess !== undefined) {
+		// The probe cooldown belongs to the process and fetches the rebuilt engines on its next call.
+		delete thisProcess.router
+		delete thisProcess.engines
+	}
 }

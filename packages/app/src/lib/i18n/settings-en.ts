@@ -16,6 +16,27 @@ export const settingsEn = {
 		enginesAndDevices: 'Engines and devices',
 		attention: 'Needs attention',
 	},
+	data: {
+		export: 'Export data',
+		erase: 'Delete everything',
+		confirm:
+			'This deletes your notes, cards, settings, account and the server’s backups. Anything already sent to engine providers stays with them. Export your data first if you want a copy.',
+		cancel: 'Cancel',
+		continue: 'Continue',
+		erased: 'Your data was deleted',
+		residue: {
+			files: 'Some copies could not be removed. The server log lists their paths.',
+			database: 'Older deleted content may remain in the database file.',
+			wal: 'The database journal could not be cleared. SQLite normally removes it when the server restarts.',
+		},
+		errors: {
+			wrongPassword: 'Nothing was deleted. The password is incorrect.',
+			throttled: 'Nothing was deleted. Wait before trying again.',
+			busy: 'Nothing was deleted by this request. Try again when the server is ready.',
+			stopping: 'Nothing was deleted. The server is stopping; try again once it is back.',
+			failed: 'Nothing was deleted. The server could not complete the deletion.',
+		},
+	},
 	digest: {
 		intro:
 			'At the night run the server explains what you saved. At the digest time you get up to the limit; the rest waits for tomorrow, repeats first.',

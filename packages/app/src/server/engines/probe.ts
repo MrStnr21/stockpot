@@ -64,8 +64,8 @@ export type EngineTestAnswer =
 	| { readonly status: 'too_soon'; readonly retryAfterMs: number }
 
 export interface EngineTesterOptions {
-	/** The process's engines, shared with the router. */
-	readonly engines: EngineSet
+	/** Gets the current engines shared with the router, including after an erase. */
+	readonly engines: () => EngineSet
 	readonly settings: () => RouterSettings
 	readonly agentCommand: string | null
 	readonly now?: () => Date
@@ -103,7 +103,7 @@ export function createEngineTester({
 	const lastStarts = new Map<EngineId, number>()
 
 	async function run(id: EngineId, tested: TestedAt): Promise<EngineTestResult> {
-		const engine = engines[id]
+		const engine = engines()[id]
 
 		if (engine === null) {
 			throw new Error(`The ${id} engine is configured but was not built`)

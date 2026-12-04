@@ -35,3 +35,5 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   ([#61](https://github.com/MrStnr21/stockpot/issues/61)).
 - Agent Skills for operators: deploy, configure, operate and troubleshoot
   ([#62](https://github.com/MrStnr21/stockpot/issues/62)).
+- JSON data export, password-confirmed deletion from Settings, and a privacy guide
+  ([#63](https://github.com/MrStnr21/stockpot/issues/63)).

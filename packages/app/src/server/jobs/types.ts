@@ -63,6 +63,8 @@ export interface RunnerOptions {
 	 * src/boot.ts passes the time zone setting.
 	 */
 	timeZone?: () => string
+	/** A runner recovering from an erase retries initialization after a database error. */
+	retryStart?: boolean
 }
 
 /** What the health check reports: healthy, or the last error the runner hit and when. */
@@ -78,9 +80,9 @@ export interface Runner {
 	) => number
 	/** Requeues the jobs a stop interrupted, plans the schedules, then works through the queue. */
 	start: () => void
-	/** Takes no new job, aborts the one in hand and waits for its handler to return. */
-	stop: () => Promise<void>
-	/** Resolves when the worker has finished what it is doing; specs await it after moving the clock. */
+	/** Stops taking jobs and aborts the current one. False if handlers are still in flight after 10 s. */
+	stop: () => Promise<boolean>
+	/** Waits for the queue to drain. After stopping, also waits for any timed-out handlers. */
 	idle: () => Promise<void>
 	/** Plans each schedule's next run again after its time or time zone changes. */
 	refreshSchedules: () => void
