@@ -66,7 +66,22 @@ describe('createDataExport', () => {
 		expect([snapshot.mode % 0o1000, directory.mode % 0o1000]).toEqual([0o600, 0o700])
 
 		await noteRowFactory.transient({ db }).create()
-		const bytes = await new Response(download.body).text()
+		let yielded = false
+		// oxlint-disable-next-line no-undef -- Bun implements the setImmediate global.
+		setImmediate(() => {
+			yielded = true
+		})
+
+		const checked = download.body.pipeThrough(
+			new TransformStream<Uint8Array, Uint8Array>({
+				transform(chunk, controller) {
+					expect(yielded).toBe(true)
+					controller.enqueue(chunk)
+				},
+			}),
+		)
+
+		const bytes = await new Response(checked).text()
 		const document = v.parse(notesInExport, JSON.parse(bytes))
 
 		expect(document.tables.notes).toEqual(saved.map(({ id, text }) => ({ id, text })))

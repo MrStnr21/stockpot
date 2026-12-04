@@ -156,6 +156,10 @@ function streamSnapshot({ sqlite, path, startedAt }: Snapshot, signal?: AbortSig
 		await stop()
 	}
 
+	function hasEnded(): boolean {
+		return ended
+	}
+
 	function disconnect() {
 		// The cleanup failure is already logged and there is nobody to report it to.
 		abort().catch(() => null)
@@ -171,6 +175,15 @@ function streamSnapshot({ sqlite, path, startedAt }: Snapshot, signal?: AbortSig
 				streamController = controller
 			},
 			async pull(controller) {
+				await new Promise<void>((resolve) => {
+					// oxlint-disable-next-line no-undef -- Bun implements the setImmediate global.
+					setImmediate(resolve)
+				})
+
+				if (hasEnded()) {
+					return
+				}
+
 				try {
 					const chunk = chunks.next()
 
