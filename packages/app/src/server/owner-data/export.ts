@@ -101,9 +101,15 @@ async function removeSnapshot(path: string) {
 	}
 }
 
-/** Removes downloads that were interrupted by process exit. Called before accepting requests. */
+/** Tries to remove downloads interrupted by process exit before accepting requests. */
 export async function clearExportSnapshots(dataDir: string): Promise<void> {
-	await $`rm -rf ${join(dataDir, dataFiles.exportsDirectory)}`.quiet()
+	const path = join(dataDir, dataFiles.exportsDirectory)
+
+	try {
+		await $`rm -rf ${path}`.quiet()
+	} catch {
+		log.error('Could not clear export snapshots', { path })
+	}
 }
 
 interface Snapshot {

@@ -91,11 +91,10 @@ the database file while the service is stopped and before storing anything new. 
 journal**, the log names the WAL file. SQLite normally removes it when the last connection closes
 on restart.
 
-On a large database, Delete everything takes several seconds (about 12 seconds for 780 MB), and the
-server answers nothing meanwhile, the health check included. If stockpot is asked to stop during
-that time, it finishes the erase first. If it is killed or loses power, the next start finishes it:
-the log reports it before the new setup code, along with anything it could not remove. Until that
-start, the backups and the old content stay on disk, so start stockpot again after an interrupted
-delete.
+On a large database, Delete everything takes several seconds (about 12 seconds for 780 MB). The
+server may stop responding while it deletes the data. If stockpot is asked to stop during that time,
+it finishes the erase first. If it is killed or loses power, the next start finishes it: the log
+reports it before the new setup code, along with anything it could not remove. Until that start,
+the backups and the old content stay on disk, so start stockpot again after an interrupted delete.
 
 Each stockpot instance is [self-hosted by its owner](principles.md#out-of-scope-for-v01).

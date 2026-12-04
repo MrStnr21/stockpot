@@ -188,4 +188,26 @@ describe('createDataExport', () => {
 		expect(await file(directory).exists()).toBe(false)
 		expect(await file(join(dataDir, 'stockpot.db')).exists()).toBe(true)
 	})
+
+	it('logs a startup cleanup failure and continues when an export directory is read-only', async () => {
+		const directory = join(dataDir, 'exports')
+		const blocked = join(directory, 'read-only')
+
+		await $`mkdir -p ${blocked}`.quiet()
+		await write(join(blocked, 'export-0-leftover.db'), '')
+
+		const logged = spyOn(log, 'error').mockImplementation(() => {
+			// The cleanup failure is expected.
+		})
+
+		try {
+			await $`chmod 500 ${blocked}`.quiet()
+			await clearExportSnapshots(dataDir)
+
+			expect(logged).toHaveBeenCalledWith('Could not clear export snapshots', { path: directory })
+		} finally {
+			logged.mockRestore()
+			await $`chmod 700 ${blocked}`.quiet()
+		}
+	})
 })
