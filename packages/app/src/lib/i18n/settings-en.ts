@@ -33,6 +33,7 @@ export const settingsEn = {
 			wrongPassword: 'Nothing was deleted. The password is incorrect.',
 			throttled: 'Nothing was deleted. Wait before trying again.',
 			busy: 'Nothing was deleted by this request. Try again when the server is ready.',
+			stopping: 'Nothing was deleted. The server is stopping; try again once it is back.',
 			failed: 'Nothing was deleted. The server could not complete the deletion.',
 		},
 	},

@@ -7,8 +7,9 @@
 	import { pagesCacheName } from '#/lib/offline/policy'
 
 	import ConfirmDialog from './confirm-dialog.svelte'
+	import { eraseFailure } from './erase-outcome'
 	import PasswordField from './password-field.svelte'
-	import { createSettingsApi, type ApiFailure } from './settings-api'
+	import { createSettingsApi } from './settings-api'
 
 	interface Props {
 		strings: SettingsMessages['data']
@@ -41,22 +42,6 @@
 		}
 	}
 
-	function eraseError(result: ApiFailure) {
-		if (result.code === 'wrong_password') {
-			return strings.errors.wrongPassword
-		}
-
-		if (result.status === 429) {
-			return strings.errors.throttled
-		}
-
-		if (result.code === 'busy' || result.code === 'erasing') {
-			return strings.errors.busy
-		}
-
-		return strings.errors.failed
-	}
-
 	async function erase(event: SubmitEvent) {
 		event.preventDefault()
 
@@ -80,10 +65,17 @@
 		if (!result.ok) {
 			busy = false
 
-			if (result.status === 0 || result.code === 'unreadable') {
+			// A 401 has already sent the page to sign in.
+			if (result.status === 401) {
+				return
+			}
+
+			const failure = eraseFailure(result)
+
+			if (failure === 'reload') {
 				location.replace('/')
-			} else if (result.status !== 401) {
-				error = eraseError(result)
+			} else {
+				error = strings.errors[failure]
 			}
 
 			return
