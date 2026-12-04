@@ -70,9 +70,9 @@ export async function dropPages(env: WorkerEnv): Promise<void> {
 	await env.caches.delete(pagesCacheName)
 }
 
-/** Whether an answer says the session is gone: a redirect that ends on the sign-in page. */
+/** Whether an answer says the session is gone: a redirect to sign-in or first setup. */
 export function isSignedOut(answer: PageAnswer): boolean {
-	return answer.kind === 'redirect' && new URL(answer.to).pathname === signInPath
+	return answer.kind === 'redirect' && [signInPath, '/setup'].includes(new URL(answer.to).pathname)
 }
 
 /** A copy with the offline marker in its `<html>` tag; the body is decoded, so its length and encoding headers go. */
@@ -133,7 +133,7 @@ async function storeIfServable(env: WorkerEnv, path: string, response: Response)
  *
  * Known and accepted: the stored copy is also shown when the server is slow or answers 502 to 504,
  * even if the session has expired meanwhile. It is the owner's own device, and the copy is dropped
- * at the next answer that redirects to sign-in.
+ * at the next answer that redirects to sign-in or setup.
  */
 export async function servePage(
 	env: WorkerEnv,

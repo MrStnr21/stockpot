@@ -6,29 +6,34 @@ import { Database } from 'bun:sqlite'
 import { dirname } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 
-/** Resolves with the setup code once the server has printed it and listens; keeps reading after. */
-async function readSetupCode(stdout: ReadableStream<Uint8Array>) {
+/** Resolves with the first setup code once the server listens, and records later codes too. */
+function readSetupLog(stdout: ReadableStream<Uint8Array>) {
 	const { promise, resolve, reject } = Promise.withResolvers<string>()
 	const decoder = new TextDecoder()
+	const codes = new Set<string>()
 	let log = ''
 
 	async function drain() {
 		for await (const chunk of stdout) {
 			log += decoder.decode(chunk, { stream: true })
 
-			const code = /setup code (?<code>[\dA-Z-]{19})/u.exec(log)?.groups?.code
+			for (const [match] of log.matchAll(/(?<=setup code )[\dA-Z-]{19}(?=\.)/gu)) {
+				codes.add(match)
+			}
+
+			const code = codes.values().next().value
 
 			if (code !== undefined && log.includes('Server listening')) {
 				resolve(code)
 			}
 		}
 
-		reject(new Error(`The server stopped without printing a setup code:\n${log}`))
+		reject(new Error('The server stopped before it was ready with a setup code.'))
 	}
 
 	drain().catch(reject)
 
-	return promise
+	return { ready: promise, setupCodes: (): readonly string[] => [...codes] }
 }
 
 interface OwnerServer {
@@ -36,7 +41,12 @@ interface OwnerServer {
 	readonly startServer: (
 		configFile: string,
 		environment?: Record<string, string>,
-	) => Promise<{ code: string; dataDir: string; stop: () => Promise<void> }>
+	) => Promise<{
+		code: string
+		dataDir: string
+		setupCodes: () => readonly string[]
+		stop: () => Promise<void>
+	}>
 	readonly createOwner: (page: Page, code: string, password: string) => Promise<void>
 	readonly signIn: (page: Page, password: string) => Promise<void>
 }
@@ -76,7 +86,9 @@ export function ownerServer(offset: number): OwnerServer {
 			await $`rm -rf ${directory}`
 		}
 
-		return { code: await readSetupCode(server.stdout), dataDir: directory, stop }
+		const { ready, setupCodes } = readSetupLog(server.stdout)
+
+		return { code: await ready, dataDir: directory, setupCodes, stop }
 	}
 
 	/** Claims the instance on its setup page, finishes the first run at once and lands on Today, signed in. */

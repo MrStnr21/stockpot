@@ -147,6 +147,18 @@ describe('the private pages', () => {
 					expect(harness.storage.stores.has('pages')).toBe(false)
 				})
 			})
+
+			it('drops the stored pages when a redirect ends at setup', async () => {
+				harness.network.answers.set(
+					'/',
+					html('<html>setup</html>', { redirected: true, url: `${origin}/setup` }),
+				)
+
+				const response = await serve('/')
+
+				expect(response.headers.get('location')).toBe(`${origin}/setup`)
+				expect(harness.storage.stores.has('pages')).toBe(false)
+			})
 		})
 
 		it('serves the offline page for a page that was never stored', async () => {

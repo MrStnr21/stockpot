@@ -51,6 +51,7 @@ export interface CreatedDevice {
 
 export interface SettingsApi {
 	readonly patchSettings: (change: SettingsChange) => Promise<ApiResult<PublicSettings>>
+	readonly eraseData: (password: string) => Promise<ApiResult<v.InferOutput<typeof erasedData>>>
 	readonly testEngine: (id: EngineId) => Promise<ApiResult<EngineTestResult>>
 	readonly listDevices: () => Promise<ApiResult<readonly DeviceRow[]>>
 	readonly createDevice: (name: string) => Promise<ApiResult<CreatedDevice>>
@@ -148,6 +149,11 @@ const errorSchema = v.object({
 
 const noContent = v.null()
 
+const erasedData = v.object({
+	erased: v.literal(true),
+	residue: v.array(v.picklist(['files', 'database', 'wal'])),
+})
+
 // Stands for a body that is not JSON, which no schema accepts.
 const unreadable = Symbol('unreadable')
 
@@ -172,6 +178,7 @@ async function failureOf(response: Response): Promise<ApiFailure> {
 type RequestBody =
 	| SettingsChange
 	| Partial<CategoryFields>
+	| { readonly password: string }
 	| { readonly name: string }
 	| { readonly ids: readonly number[] }
 	| { readonly engine: EngineId | null }
@@ -224,6 +231,8 @@ export function createSettingsApi({
 	return {
 		patchSettings: async (change) =>
 			request('/api/settings', jsonInit('PATCH', change), publicSettingsSchema),
+		eraseData: async (password) =>
+			request('/api/erase', jsonInit('POST', { password }), erasedData),
 		testEngine: async (id) =>
 			request(`/api/engines/${id}/test`, { method: 'POST' }, testResultSchema),
 		listDevices: async () => request('/api/devices', { method: 'GET' }, devicesSchema),

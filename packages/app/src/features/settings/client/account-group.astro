@@ -4,6 +4,7 @@
 
 import type { Messages } from '#/lib/i18n/en'
 
+import EraseData from './erase-data.svelte'
 import SettingsGroup from './settings-group.svelte'
 
 interface Props {
@@ -13,13 +14,27 @@ interface Props {
 }
 
 const { strings, head, class: className } = Astro.props
+
+const { password, show, hide } = strings.onboarding.account
 ---
 
 <SettingsGroup {head} class={className}>
+	<a
+		href="/api/export"
+		download
+		class="flex min-h-13 w-full items-center bg-surface px-3.5 py-2 font-ui text-body/5.5 text-ink outline-focus focus-visible:outline-2 focus-visible:-outline-offset-4 active:bg-fill"
+	>
+		{strings.settings.data.export}
+	</a>
+	<EraseData
+		client:idle
+		strings={strings.settings.data}
+		passwordLabels={{ password, show, hide }}
+	/>
 	<form method="post" action="/signout">
 		<button
 			type="submit"
-			class="flex min-h-13 w-full cursor-pointer items-center bg-surface px-3.5 py-2 text-start font-ui text-body/5.5 font-semibold text-danger-ink outline-focus focus-visible:outline-2 focus-visible:-outline-offset-4 active:bg-fill"
+			class="flex min-h-13 w-full cursor-pointer items-center border-t border-line bg-surface px-3.5 py-2 text-start font-ui text-body/5.5 font-semibold text-danger-ink outline-focus focus-visible:outline-2 focus-visible:-outline-offset-4 active:bg-fill"
 		>
 			{strings.signOut}
 		</button>
