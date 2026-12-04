@@ -29,6 +29,10 @@ describe('checkSecurityChecklist', () => {
 - [x] **HDR1** Keeps the policy. Test: \`src/example.spec.ts\` › "keeps the session"; \`src/[id].spec.ts\` › "refuses %d"
 - [x] **HDR2** Applies only to dynamic responses. Note: The static host serves assets.
 
+### Data
+
+- [x] **DATA1** Keeps the session. Test: \`src/example.spec.ts\` › "keeps the session"
+
 ## Other information
 
 - Outside the checklist`

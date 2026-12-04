@@ -22,8 +22,11 @@
 
 ## In your browser
 
-Your browser holds the session cookie and, if you enable notifications, a push subscription. The
-service worker caches app assets in `assets-*` and the last successful copies of Today and Notes in
+Your browser holds the session cookie, the long-lived `stockpot_browser` cookie set at sign-in,
+and, if you enable notifications, a push subscription. The `stockpot_browser` cookie is a random
+token that the server stores only as a hash. It lasts a year after the browser was last seen and never signs
+anyone in by itself: it only lets sign-in backoff tell your browser apart from someone guessing
+passwords. The service worker caches app assets in `assets-*` and the last successful copies of Today and Notes in
 `pages` for offline reading. Capturing a note requires the server to be reachable.
 
 ## What leaves your instance
@@ -87,5 +90,12 @@ remain in free pages. Free disk space and run **Delete everything** again after 
 the database file while the service is stopped and before storing anything new. For the **database
 journal**, the log names the WAL file. SQLite normally removes it when the last connection closes
 on restart.
+
+On a large database, Delete everything takes several seconds (about 12 seconds for 780 MB), and the
+server answers nothing meanwhile, the health check included. If stockpot is asked to stop during
+that time, it finishes the erase first. If it is killed or loses power, the next start finishes it:
+the log reports it before the new setup code, along with anything it could not remove. Until that
+start, the backups and the old content stay on disk, so start stockpot again after an interrupted
+delete.
 
 Each stockpot instance is [self-hosted by its owner](principles.md#out-of-scope-for-v01).

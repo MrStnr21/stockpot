@@ -19,7 +19,7 @@ const nextSection = /^#{1,2}\s/u
 const listItem = /^\s*(?:[-+*]|\d+[.)])\s/u
 
 const checkedItem =
-	/^- \[x\] \*\*(?<id>(?:HDR|RATE|AUTH|KEY|NET|DEP|REP)[1-9]\d*)\*\* \S.*? (?<kind>Test|Note): (?<evidence>\S.*?)\s*$/u
+	/^- \[x\] \*\*(?<id>(?:HDR|RATE|AUTH|KEY|NET|DEP|REP|DATA)[1-9]\d*)\*\* \S.*? (?<kind>Test|Note): (?<evidence>\S.*?)\s*$/u
 
 const testReference = /^`(?<path>[\w./[\]-]+)` › "(?<name>[^"]+)"$/u
 
