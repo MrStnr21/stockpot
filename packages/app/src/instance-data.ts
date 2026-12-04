@@ -16,7 +16,13 @@ import { forgetInstancePushSender } from '#/instance-push'
 import { startInstanceRunner } from '#/instance-runner'
 import { instanceAuth, type Auth } from '#/server/auth'
 import { config } from '#/server/config'
-import { compactDatabase, eraseDatabase, eraseFiles, type EraseResidue } from '#/server/data/erase'
+import {
+	clearErasePending,
+	compactDatabase,
+	eraseDatabase,
+	eraseFiles,
+	type EraseResidue,
+} from '#/server/data/erase'
 import { markErased } from '#/server/data/erasure'
 import { createDataExport, type DataExport } from '#/server/data/export'
 import { requestGate } from '#/server/data/gate'
@@ -93,7 +99,14 @@ export async function importInstanceData(document: unknown): Promise<void> {
 	importData(await instanceDb(), document, { checkSetting })
 }
 
-let restarting: Promise<void> | undefined
+interface EraseState {
+	stopping: boolean
+	restarting?: Promise<void>
+	/** Assigned in the same tick as the stopping check, so settleErase never misses an erase. */
+	active?: Promise<Response>
+}
+
+const stoppingError = { code: 'stopping', message: 'The server is stopping. Nothing was deleted.' }
 
 function eraseBusy() {
 	return jsonError(409, { code: 'busy', message: 'The instance is busy. Try again later.' })
@@ -119,27 +132,35 @@ async function finishStep(
 	}
 }
 
-function restartAfterIdle(runner: Runner, path: string) {
-	restarting = finishStep('restart runner after idle', path, async () => {
-		await runner.idle()
+// A stopping server exits instead, and its next start runs the jobs.
+async function restartRunner(state: EraseState, after?: Runner) {
+	await after?.idle()
+
+	if (!state.stopping) {
 		await startInstanceRunner({ retryStart: true })
-	}).then(() => {
-		restarting = undefined
+	}
+}
+
+function restartAfterIdle(state: EraseState, runner: Runner, path: string) {
+	state.restarting = finishStep('restart runner after idle', path, async () =>
+		restartRunner(state, runner),
+	).then(() => {
+		delete state.restarting
 	})
 }
 
-async function eraseWhileClosed(auth: Auth) {
+async function eraseWhileClosed(auth: Auth, state: EraseState) {
 	const { dataDir } = config
 	const path = join(dataDir, 'stockpot.db')
 	const oldRunner = currentRunner()
 
-	if (restarting !== undefined) {
+	if (state.restarting !== undefined) {
 		return eraseBusy()
 	}
 
 	if (!(await stopRunner())) {
 		if (oldRunner !== undefined) {
-			restartAfterIdle(oldRunner, path)
+			restartAfterIdle(state, oldRunner, path)
 		}
 
 		return eraseBusy()
@@ -151,6 +172,11 @@ async function eraseWhileClosed(auth: Auth) {
 	try {
 		await abortActiveExport()
 		const db = await instanceDb()
+
+		// The last check before the delete, and no await follows: a later stop waits for this erase.
+		if (state.stopping) {
+			return jsonError(503, stoppingError)
+		}
 
 		eraseDatabase(db, path)
 		erased = true
@@ -167,6 +193,10 @@ async function eraseWhileClosed(auth: Auth) {
 		}
 
 		residue.push(...compactDatabase(db, path, join(dataDir, dataFiles.wal)))
+		// A marker left behind only makes the next start repeat the steps above.
+		await finishStep('clear erase marker', path, () => {
+			clearErasePending(db)
+		})
 	} catch {
 		log.error('Could not complete the data erase', { path })
 	}
@@ -181,9 +211,7 @@ async function eraseWhileClosed(auth: Auth) {
 		])
 	}
 
-	await finishStep('restart runner', path, async () => {
-		await startInstanceRunner({ retryStart: true })
-	})
+	await finishStep('restart runner', path, async () => restartRunner(state))
 	await finishStep('prepare setup', path, () => {
 		if (erased) {
 			auth.prepareSetupAfterErase()
@@ -195,30 +223,15 @@ async function eraseWhileClosed(auth: Auth) {
 	return erased ? { erased, residue } : eraseFailed()
 }
 
-export async function eraseInstance(context: ResolverContext, password: string): Promise<Response> {
-	const auth = await instanceAuth()
-	const confirmation = await auth.confirmPassword(context.cookies, password)
-
-	if (confirmation.status === 'wrong_password') {
-		return jsonError(403, { code: 'wrong_password', message: 'The password is wrong.' })
-	}
-
-	if (confirmation.status === 'throttled') {
-		const response = jsonError(429, { code: 'throttled', message: 'Try again later.' })
-
-		response.headers.set('retry-after', String(confirmation.retryAfter))
-
-		return response
-	}
-
+async function eraseConfirmed(context: ResolverContext, auth: Auth, state: EraseState) {
 	if (!(await requestGate.close({ keep: 1, timeoutMs: 15_000 }))) {
-		return eraseBusy()
+		return state.stopping ? jsonError(503, stoppingError) : eraseBusy()
 	}
 
 	let result: Awaited<ReturnType<typeof eraseWhileClosed>>
 
 	try {
-		result = await eraseWhileClosed(auth)
+		result = await eraseWhileClosed(auth, state)
 	} finally {
 		requestGate.open()
 	}
@@ -233,3 +246,55 @@ export async function eraseInstance(context: ResolverContext, password: string):
 
 	return Response.json(result)
 }
+
+interface InstanceEraser {
+	readonly eraseInstance: (context: ResolverContext, password: string) => Promise<Response>
+	readonly settleErase: () => Promise<void>
+}
+
+export function createInstanceEraser(): InstanceEraser {
+	const state: EraseState = { stopping: false }
+
+	async function eraseInstance(context: ResolverContext, password: string) {
+		const auth = await instanceAuth()
+		const confirmation = await auth.confirmPassword(context.cookies, password)
+
+		if (confirmation.status === 'wrong_password') {
+			return jsonError(403, { code: 'wrong_password', message: 'The password is wrong.' })
+		}
+
+		if (confirmation.status === 'throttled') {
+			const response = jsonError(429, { code: 'throttled', message: 'Try again later.' })
+
+			response.headers.set('retry-after', String(confirmation.retryAfter))
+
+			return response
+		}
+
+		if (state.stopping) {
+			return jsonError(503, stoppingError)
+		}
+
+		if (state.active !== undefined) {
+			return eraseBusy()
+		}
+
+		state.active = eraseConfirmed(context, auth, state)
+
+		try {
+			return await state.active
+		} finally {
+			delete state.active
+		}
+	}
+
+	/** Refuses new erases and lets one that already deleted the rows finish before the process exits. */
+	async function settleErase() {
+		state.stopping = true
+		await state.active?.catch(() => null)
+	}
+
+	return { eraseInstance, settleErase }
+}
+
+export const { eraseInstance, settleErase } = createInstanceEraser()

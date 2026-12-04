@@ -17,6 +17,12 @@ instance as it was. The copy is removed either way.
    folder here.
 3. Commit the folder as drizzle-kit wrote it; Prettier leaves these folders alone.
 
+A migration never inserts rows into content tables: the owner, the categories and the other tables a
+data export holds. A database whose erase was interrupted holds none of them, and the next start
+finishes that erase only while that stays true (`finishInterruptedErase` in
+[`../../data/erase.ts`](../../data/erase.ts)), so such a row would leave the erase unfinished. The
+built-in categories came from an early migration; setup adds them again when an erase left none.
+
 A migration that has reached `main` is never edited, renamed or deleted, because running instances
 have already applied it: add a new one instead. `bun run check:migrations` fails CI when a migration
 on `origin/main` changed, or when a new one sorts before the last migration there. In that case,

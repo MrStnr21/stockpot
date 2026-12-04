@@ -6,9 +6,25 @@ import { join } from 'node:path'
 import { sql } from 'drizzle-orm'
 
 import type { Db } from '#/server/db/client'
+import { owner } from '#/server/db/schema/auth'
 import { log } from '#/server/log'
 
-import { dataFiles, eraseTables, searchTable } from './inventory'
+import { dataFiles, eraseTables, exportedTables, searchTable } from './inventory'
+
+/* "ERAS" in the database header's user_version, which nothing else uses. The delete transaction sets
+ * it, so it is on disk exactly when the rows are gone, and it is cleared once the copies and freed
+ * pages are gone too. A process killed in between leaves it for the next start to finish. */
+export const erasePending = 0x45_52_41_53
+
+export function clearErasePending(db: Db): void {
+	db.run(sql`PRAGMA user_version = 0`)
+}
+
+const contentTables = [owner, ...Object.values(exportedTables).map(({ table }) => table)]
+
+function hasContent(db: Db) {
+	return contentTables.some((table) => db.all(sql`SELECT 1 FROM ${table} LIMIT 1`).length > 0)
+}
 
 export function eraseDatabase(db: Db, path: string): void {
 	const previous = db.get<{ secure_delete: number }>(sql`PRAGMA secure_delete`)
@@ -26,6 +42,7 @@ export function eraseDatabase(db: Db, path: string): void {
 			tx.run(
 				sql`INSERT INTO ${sql.identifier(searchTable)} (${sql.identifier(searchTable)}) VALUES ('rebuild')`,
 			)
+			tx.run(sql`PRAGMA user_version = ${sql.raw(String(erasePending))}`)
 		})
 	} finally {
 		try {
@@ -117,4 +134,72 @@ export function compactDatabase(db: Db, path: string, walPath: string): EraseRes
 	residue.push('wal')
 
 	return residue
+}
+
+export interface EraseRecovery {
+	readonly status: 'none' | 'stale' | 'finished'
+	readonly residue: EraseResidue[]
+}
+
+function clearMarker(db: Db, path: string) {
+	try {
+		clearErasePending(db)
+		log.info('Cleared the erase marker', { path })
+	} catch {
+		// The next start sees the marker again and repeats the same steps.
+		log.error('Could not clear the erase marker', { path })
+	}
+}
+
+/**
+ * Finishes an erase whose delete committed in a process that then stopped: removes the copies,
+ * compacts the database and clears the marker. Runs at startup before anything writes, and never
+ * throws, so the server still starts; each step logs its own failure.
+ */
+export async function finishInterruptedErase(db: Db, dataDir: string): Promise<EraseRecovery> {
+	const path = join(dataDir, 'stockpot.db')
+	let content: boolean
+
+	try {
+		const marker = db.get<{ user_version: number }>(sql`PRAGMA user_version`)?.user_version
+
+		if (marker !== erasePending) {
+			return { status: 'none', residue: [] }
+		}
+
+		content = hasContent(db)
+	} catch {
+		log.error('Could not check for an interrupted erase. Nothing was deleted.', { path })
+
+		return { status: 'none', residue: [] }
+	}
+
+	if (content) {
+		// Only the erase transaction sets the marker, so rows mean someone restored or set up since.
+		log.warn('Found an erase marker in a database with content. Nothing was deleted.', { path })
+		clearMarker(db, path)
+
+		return { status: 'stale', residue: [] }
+	}
+
+	log.info('Finishing an interrupted erase', { path })
+	const residue: EraseResidue[] = []
+
+	try {
+		await eraseFiles(dataDir)
+		log.info('Removed the data copies of the interrupted erase', { path: dataDir })
+	} catch {
+		residue.push('files')
+	}
+
+	const compacted = compactDatabase(db, path, join(dataDir, dataFiles.wal))
+
+	if (compacted.length === 0) {
+		log.info('Compacted the database after the interrupted erase', { path })
+	}
+
+	residue.push(...compacted)
+	clearMarker(db, path)
+
+	return { status: 'finished', residue }
 }

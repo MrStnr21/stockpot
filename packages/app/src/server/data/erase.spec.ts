@@ -5,6 +5,7 @@ import { $, file, write } from 'bun'
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { join } from 'node:path'
 import { faker } from '@faker-js/faker'
+import { categoryRowFactory } from '#tests/factories/categories'
 import { digestItemRowFactory, digestRowFactory } from '#tests/factories/digests'
 import { explanationRowFactory } from '#tests/factories/explanations'
 import { engineRunRowFactory, jobRowFactory } from '#tests/factories/jobs'
@@ -20,7 +21,14 @@ import { pushKeys, pushSubscriptions } from '#/server/db/schema/push'
 import { settings } from '#/server/db/schema/settings'
 import { log } from '#/server/log'
 
-import { compactDatabase, eraseDatabase, eraseFiles } from './erase'
+import {
+	clearErasePending,
+	compactDatabase,
+	eraseDatabase,
+	eraseFiles,
+	erasePending,
+	finishInterruptedErase,
+} from './erase'
 import { dataFiles, eraseTables, migrationTable, searchTable } from './inventory'
 
 describe('erase data', () => {
@@ -44,6 +52,10 @@ describe('erase data', () => {
 
 	function rows(table: string) {
 		return store.sqlite.query(`SELECT * FROM "${table}"`).all()
+	}
+
+	function eraseMarker() {
+		return store.sqlite.query('PRAGMA user_version').get()
 	}
 
 	it('empties every inventory table and search, preserves migrations and releases free pages', async () => {
@@ -78,6 +90,21 @@ describe('erase data', () => {
 		expect(rows(migrationTable)).toEqual(migrations)
 		expect(compactDatabase(db, path, wal)).toEqual([])
 		expect(sqlite.query('PRAGMA freelist_count').get()).toEqual({ freelist_count: 0 })
+		expect(eraseMarker()).toEqual({ user_version: erasePending })
+		clearErasePending(db)
+		expect(eraseMarker()).toEqual({ user_version: 0 })
+	})
+
+	it('leaves the rows and no erase marker when a delete aborts the transaction', async () => {
+		const { db, sqlite } = store
+		await noteRowFactory.transient({ db }).create()
+		sqlite.run(`CREATE TEMP TRIGGER refuse_erase BEFORE DELETE ON notes
+			BEGIN SELECT RAISE(ABORT, 'database write refused'); END`)
+
+		expect(() => {
+			eraseDatabase(db, path)
+		}).toThrow('delete from "notes"')
+		expect([rows('notes').length, eraseMarker()]).toEqual([1, { user_version: 0 }])
 	})
 
 	it.each([true, false])(
@@ -150,5 +177,97 @@ describe('erase data', () => {
 		expect(await Promise.all(removed.map(async (name) => exists(name)))).toEqual(
 			removed.map(() => false),
 		)
+	})
+
+	describe('finishInterruptedErase', () => {
+		const backup = 'backups/stockpot-2026-01-01.db'
+
+		beforeEach(async () => {
+			spyOn(log, 'info').mockImplementation(() => {
+				// Recovery reports each step; the specs check the outcome.
+			})
+			spyOn(log, 'warn').mockImplementation(() => {
+				// A stale marker is reported on purpose.
+			})
+			await write(join(dataDir, backup), faker.lorem.sentence())
+		})
+
+		afterEach(() => {
+			spyOn(log, 'info').mockRestore()
+			spyOn(log, 'warn').mockRestore()
+		})
+
+		async function hasBackup() {
+			return file(join(dataDir, backup)).exists()
+		}
+
+		it('finishes a committed erase: copies gone, free pages released, marker cleared', async () => {
+			const { db, sqlite } = store
+			await noteRowFactory.transient({ db }).createList(20)
+			eraseDatabase(db, path)
+			expect(sqlite.query('PRAGMA freelist_count').get()).not.toEqual({ freelist_count: 0 })
+
+			const recovery = await finishInterruptedErase(db, dataDir)
+
+			expect(recovery).toEqual({ status: 'finished', residue: [] })
+			expect([await hasBackup(), eraseMarker()]).toEqual([false, { user_version: 0 }])
+			expect(sqlite.query('PRAGMA freelist_count').get()).toEqual({ freelist_count: 0 })
+		})
+
+		it('clears a stale marker without deleting anything when content exists', async () => {
+			const { db } = store
+			eraseDatabase(db, path)
+			await categoryRowFactory.transient({ db }).create()
+
+			const recovery = await finishInterruptedErase(db, dataDir)
+
+			expect(recovery).toEqual({ status: 'stale', residue: [] })
+			expect([await hasBackup(), rows('categories').length, eraseMarker()]).toEqual([
+				true,
+				1,
+				{ user_version: 0 },
+			])
+		})
+
+		it('does nothing without a marker, even with notes and no owner', async () => {
+			const { db } = store
+			await noteRowFactory.transient({ db }).create()
+
+			const recovery = await finishInterruptedErase(db, dataDir)
+
+			expect(recovery).toEqual({ status: 'none', residue: [] })
+			expect([await hasBackup(), rows('notes').length]).toEqual([true, 1])
+		})
+
+		it('does nothing on a fresh database', async () => {
+			const recovery = await finishInterruptedErase(store.db, dataDir)
+
+			expect(recovery).toEqual({ status: 'none', residue: [] })
+			expect(await hasBackup()).toBe(true)
+		})
+
+		it('reports files when the backup directory is a link, without throwing', async () => {
+			const { db } = store
+			const elsewhere = join(dataDir, 'elsewhere')
+			await $`mv ${join(dataDir, 'backups')} ${elsewhere}`.quiet()
+			await $`ln -s ${elsewhere} ${join(dataDir, 'backups')}`.quiet()
+			eraseDatabase(db, path)
+
+			const logged = spyOn(log, 'error').mockImplementation(() => {
+				// The link is refused on purpose.
+			})
+
+			try {
+				const recovery = await finishInterruptedErase(db, dataDir)
+
+				expect(recovery).toEqual({ status: 'finished', residue: ['files'] })
+				expect([
+					await file(join(elsewhere, 'stockpot-2026-01-01.db')).exists(),
+					eraseMarker(),
+				]).toEqual([true, { user_version: 0 }])
+			} finally {
+				logged.mockRestore()
+			}
+		})
 	})
 })
