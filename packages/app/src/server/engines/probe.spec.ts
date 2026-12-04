@@ -96,7 +96,7 @@ describe('createEngineTester', () => {
 		const { engines: configured } = configuredSettingsFactory.build()
 
 		tester = createEngineTester({
-			engines,
+			engines: () => engines,
 			settings: () => ({ engines: configured, routing: defaultRouting() }),
 			agentCommand: null,
 			now: () => clock,
@@ -247,7 +247,11 @@ describe('createEngineTester', () => {
 		'answers not_set_up for %s when it is not configured, without a call',
 		async (id) => {
 			const unconfigured = createEngineTester({
-				engines: { 'agent-command': null, gemini: gemini.engine, 'openai-compatible': null },
+				engines: () => ({
+					'agent-command': null,
+					gemini: gemini.engine,
+					'openai-compatible': null,
+				}),
 				settings: () => ({ engines: defaultEngines(), routing: defaultRouting() }),
 				agentCommand: null,
 			})
@@ -261,7 +265,7 @@ describe('createEngineTester', () => {
 
 	it('answers not_set_up for Gemini without a key', async () => {
 		const unconfigured = createEngineTester({
-			engines: { 'agent-command': null, gemini: gemini.engine, 'openai-compatible': null },
+			engines: () => ({ 'agent-command': null, gemini: gemini.engine, 'openai-compatible': null }),
 			settings: () => ({ engines: defaultEngines(), routing: defaultRouting() }),
 			agentCommand: agentCommand(),
 		})

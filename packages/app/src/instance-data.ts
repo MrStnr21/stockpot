@@ -4,8 +4,15 @@
 import { join } from 'node:path'
 import * as v from 'valibot'
 
+import { clearReportedCards } from '#/features/research/server/card-view'
 import { settingsPatchSchema } from '#/features/settings/server'
-import { abortInstanceSuggestions, forgetInstanceSuggester } from '#/instance'
+import {
+	abortInstanceSuggestions,
+	forgetInstanceSuggester,
+	instanceProgressBoard,
+} from '#/instance'
+import { forgetInstanceEngines } from '#/instance-engines'
+import { forgetInstancePushSender } from '#/instance-push'
 import { startInstanceRunner } from '#/instance-runner'
 import { instanceAuth, type Auth } from '#/server/auth'
 import { config } from '#/server/config'
@@ -164,12 +171,25 @@ async function eraseWhileClosed(auth: Auth) {
 		log.error('Could not complete the data erase', { path })
 	}
 
-	await finishStep('forget suggestions', path, forgetInstanceSuggester)
+	if (erased) {
+		await Promise.all([
+			finishStep('forget suggestions', path, forgetInstanceSuggester),
+			finishStep('forget push sender', path, forgetInstancePushSender),
+			finishStep('forget engines', path, forgetInstanceEngines),
+			finishStep('clear research progress', path, instanceProgressBoard.clearAll),
+			finishStep('clear reported cards', path, clearReportedCards),
+		])
+	}
+
 	await finishStep('restart runner', path, async () => {
 		await startInstanceRunner({ retryStart: true })
 	})
 	await finishStep('prepare setup', path, () => {
-		auth.needsSetup()
+		if (erased) {
+			auth.prepareSetupAfterErase()
+		} else {
+			auth.needsSetup()
+		}
 	})
 
 	return erased ? { erased, residue } : eraseFailed()

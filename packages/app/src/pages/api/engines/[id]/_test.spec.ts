@@ -69,7 +69,7 @@ describe('POST /api/engines/:id/test', () => {
 		}
 
 		const tester = createEngineTester({
-			engines: { 'agent-command': null, gemini, 'openai-compatible': scripted },
+			engines: () => ({ 'agent-command': null, gemini, 'openai-compatible': scripted }),
 			settings: () => ({
 				engines: configuredSettingsFactory.build().engines,
 				routing: defaultRouting(),

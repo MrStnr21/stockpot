@@ -49,7 +49,7 @@ describe('OpenAI-compatible redirect warnings', () => {
 		const startedAt = new Date()
 
 		const probe = createEngineTester({
-			engines: { 'openai-compatible': engine, gemini: null, 'agent-command': null },
+			engines: () => ({ 'openai-compatible': engine, gemini: null, 'agent-command': null }),
 			settings: () => settings,
 			agentCommand: null,
 			now: () => startedAt,

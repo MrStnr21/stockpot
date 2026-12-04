@@ -37,6 +37,10 @@ export async function instancePushSender(): Promise<PushSender> {
 	return thisProcess.sender
 }
 
+export function forgetInstancePushSender(): void {
+	thisProcess = undefined
+}
+
 /* Nothing reads the progress board here: the job passes the pages it read, and the board is
  * cleared once the job ends. */
 const noProgress = { get: () => null }

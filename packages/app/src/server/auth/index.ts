@@ -91,6 +91,8 @@ export interface Auth {
 	 * printed to the log.
 	 */
 	readonly needsSetup: () => boolean
+	/** Drops the erased browsers and prepares a new setup code after the erase commits. */
+	readonly prepareSetupAfterErase: () => void
 	/** Creates the owner when the setup code is right, and signs them in. */
 	readonly setUp: (cookies: CookieJar, form: SetupForm) => Promise<SetupResult>
 	/** Signs the owner in, after the backoff that repeated wrong passwords earn. */
@@ -158,8 +160,7 @@ export function createAuth({ db, publicOrigin, announce = printToLog }: AuthOpti
 			return anonymousBackoff
 		}
 
-		const existing = browserBackoffs.get(known.tokenHash)
-		const backoff = existing ?? createBackoff()
+		const backoff = browserBackoffs.get(known.tokenHash) ?? createBackoff()
 
 		browserBackoffs.set(known.tokenHash, backoff)
 
@@ -193,6 +194,11 @@ export function createAuth({ db, publicOrigin, announce = printToLog }: AuthOpti
 	return {
 		needsSetup,
 		confirmPassword,
+		prepareSetupAfterErase() {
+			browserBackoffs.clear()
+			delete setup.code
+			needsSetup()
+		},
 
 		async setUp(cookies, { code, password }) {
 			if (!needsSetup() || setup.code === undefined) {
@@ -281,18 +287,11 @@ export function createAuth({ db, publicOrigin, announce = printToLog }: AuthOpti
 	}
 }
 
-/** The auth this process created, if it has. */
-interface ProcessAuth {
-	auth?: Promise<Auth>
-}
-
-const thisProcess: ProcessAuth = {}
+let processAuth: Promise<Auth> | undefined
 
 /** The auth of this instance, on its database; the middleware, the pages and boot share it. */
 export async function instanceAuth(): Promise<Auth> {
-	thisProcess.auth ??= instanceDb().then((db) =>
-		createAuth({ db, publicOrigin: config.publicOrigin }),
-	)
+	processAuth ??= instanceDb().then((db) => createAuth({ db, publicOrigin: config.publicOrigin }))
 
-	return thisProcess.auth
+	return processAuth
 }
