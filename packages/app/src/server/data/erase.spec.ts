@@ -76,7 +76,7 @@ describe('erase data', () => {
 
 		expect(tables.filter((name) => rows(name).length > 0)).toEqual([])
 		expect(rows(migrationTable)).toEqual(migrations)
-		expect(compactDatabase(db, path, wal)).toBe(true)
+		expect(compactDatabase(db, path, wal)).toEqual([])
 		expect(sqlite.query('PRAGMA freelist_count').get()).toEqual({ freelist_count: 0 })
 	})
 
@@ -107,7 +107,7 @@ describe('erase data', () => {
 			}
 
 			try {
-				expect(compactDatabase(db, path, wal)).toBe(true)
+				expect(compactDatabase(db, path, wal)).toEqual(vacuumSucceeds ? [] : ['database'])
 				expect(run).toHaveBeenCalledTimes(1)
 				expect(logged).toHaveBeenCalledTimes(vacuumSucceeds ? 0 : 1)
 				expect(sqlite.query('PRAGMA secure_delete').get()).toEqual({ secure_delete: 0 })

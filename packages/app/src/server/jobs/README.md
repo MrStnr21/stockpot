@@ -56,10 +56,10 @@ stops. **Every handler passes this signal to whatever it awaits:** `fetch`, `spa
 and anything else that can take long. The worker stops waiting for a handler when its time is up,
 and a stop waits for it at most 10 seconds, but JavaScript cannot end a promise from outside.
 
-A handler that ignores the signal keeps running after its timeout or after a stop that stopped
-waiting for it. Its row is retried, or requeued on the next start, so **a new runner may run the same
-row again while the old handler is still at work**, and both may write their results. The runner
-does not guard against this; passing the signal on is what prevents it.
+A handler that ignores the signal can keep running after its timeout. A retry can start while the
+timed-out handler is still at work, so both may write their results. When stopping the runner in the
+same process, wait for `runner.idle()` if the stop reports a handler is still running before
+continuing with work that requires all handlers to have settled.
 
 ## Daily schedules
 
@@ -111,11 +111,14 @@ the health check (SRV-7). A handler's own errors stay on its job and do not coun
 
 `startRunner()` starts the one runner of the process, after any stop still in progress, and
 `stopRunner()` stops it. The stop takes no new job, aborts the handler's signal and waits at most 10
-seconds for it; a job still in hand stays `running` and is requeued on the next start, as after a
-crash. The runner counts as started until its stop has finished.
+seconds for active handlers. The stop resolves to `true` if all handlers settled and to `false`
+otherwise. After a `false` result, the process runner is removed and `startRunner()` waits for
+the old runner to become idle before starting again. If the job in hand completes successfully
+after the stop, it is marked `done`. If it rejects while stopping, its row stays `running` and
+is requeued on the next start.
 
 [`src/boot.ts`](../../boot.ts), which the `boot` integration in `astro.config.ts` runs when the
-built server starts, calls `startRunner()` after it opens the database, and calls `stopRunner()` on
+built server starts, calls `startInstanceRunner()` after it opens the database, and calls `stopRunner()` on
 `SIGTERM` and `SIGINT` before the process exits; the Node adapter installs no signal handlers of its
 own. The dev server does not run `boot.ts`, so no runner works there and `/healthz` reports it as
 failing.

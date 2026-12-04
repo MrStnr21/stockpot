@@ -11,6 +11,8 @@ import { sendThroughMiddleware, setUpInstance } from '#tests/setup/auth'
 import { nextRequestCookies, type TestCookieJar } from '#tests/setup/cookies'
 import { migrationsFolder } from '#tests/setup/db'
 import { jobRows } from '#tests/setup/jobs'
+import { is, SQL } from 'drizzle-orm'
+import { SQLiteDialect } from 'drizzle-orm/sqlite-core'
 
 import { abortActiveExport } from '#/instance-data'
 import * as instanceRunner from '#/instance-runner'
@@ -35,6 +37,8 @@ import { GET as download } from './export'
 const publicOrigin = 'http://127.0.0.1:4321'
 
 const sessionCheck = route.session<RouteContext>(() => new Response(null, { status: 204 }))
+
+type EraseHeaders = Record<string, string>
 
 async function expectError(response: Response, status: number, code: string) {
 	expect(response.status).toBe(status)
@@ -62,12 +66,8 @@ describe('POST /api/erase', () => {
 		spyOn(instanceRunner, 'startInstanceRunner').mockImplementation(async (options) =>
 			startRunner({ db: store.db, jobs: handlers, retryStart: options?.retryStart ?? false }),
 		)
-		spyOn(log, 'error').mockImplementation(() => {
-			// Some specs force a failed erase step.
-		})
-		spyOn(log, 'warn').mockImplementation(() => {
-			// Some specs keep a worker or checkpoint busy.
-		})
+		spyOn(log, 'error').mockImplementation(mock<() => void>())
+		spyOn(log, 'warn').mockImplementation(mock<() => void>())
 
 		;({ auth, password, session: cookies } = await setUpInstance(store.db, publicOrigin))
 		spyOn(authModule, 'instanceAuth').mockResolvedValue(auth)
@@ -98,17 +98,10 @@ describe('POST /api/erase', () => {
 		)
 	}
 
-	async function erase(body?: { password?: string }, headers?: HeadersInit, jar?: TestCookieJar) {
-		const requestHeaders = new Headers(headers)
-		requestHeaders.set('content-type', 'application/json')
-
-		if (!requestHeaders.has('origin')) {
-			requestHeaders.set('origin', publicOrigin)
-		}
-
+	async function erase(body?: { password?: string }, headers?: EraseHeaders, jar?: TestCookieJar) {
 		const request = new Request(`${publicOrigin}/api/erase`, {
 			method: 'POST',
-			headers: requestHeaders,
+			headers: { 'content-type': 'application/json', origin: publicOrigin, ...headers },
 			body: JSON.stringify(body ?? { password }),
 		})
 
@@ -204,18 +197,13 @@ describe('POST /api/erase', () => {
 
 	it('fails closed for a handler that ignores abort and restarts after that job finishes once', async () => {
 		jest.useFakeTimers()
-		const { promise: aborted, resolve: onAbort } = Promise.withResolvers<null>()
+		const { promise: aborted, resolve: onAbort } = Promise.withResolvers<Event>()
 		const { promise: released, resolve: release } = Promise.withResolvers<null>()
 		const { promise: restarted, resolve: onRestart } = Promise.withResolvers<Runner>()
 
 		const run = mock(async (_payload: { noteId: number }, { signal }: JobContext) => {
-			signal.addEventListener(
-				'abort',
-				() => {
-					onAbort(null)
-				},
-				{ once: true },
-			)
+			signal.addEventListener('abort', onAbort, { once: true })
+
 			await released
 		})
 
@@ -277,20 +265,36 @@ describe('POST /api/erase', () => {
 		await $`mkdir ${copy}`.quiet()
 		await instanceRunner.startInstanceRunner()
 		store.sqlite.run('PRAGMA busy_timeout = 0')
-		const reader = new Database(dbPath, { readonly: true })
+		using reader = new Database(dbPath, { readonly: true })
+		reader.run('BEGIN')
+		expect(reader.query('SELECT * FROM notes').all()).toHaveLength(1)
+		const response = await erase()
+		const session = await checkSession()
 
-		try {
-			reader.run('BEGIN')
-			expect(reader.query('SELECT * FROM notes').all()).toHaveLength(1)
-			const response = await erase()
-			const session = await checkSession()
+		expect([response.status, await response.json()]).toEqual([
+			200,
+			{ erased: true, residue: ['files', 'wal'] },
+		])
+		expect([savedData(), session.status]).toEqual([[0, 0], 401])
+		expect(currentRunner()?.health()).toEqual({ status: 'healthy' })
+	})
 
-			expect(response.status).toBe(200)
-			expect(await response.json()).toEqual({ erased: true, residue: ['files', 'wal'] })
-			expect([savedData(), session.status]).toEqual([[0, 0], 401])
-			expect(currentRunner()?.health()).toEqual({ status: 'healthy' })
-		} finally {
-			reader.close()
-		}
+	it('reports database residue when VACUUM fails after commit', async () => {
+		const { db } = store
+		const run = db.run.bind(db)
+		const dialect = new SQLiteDialect()
+
+		spyOn(db, 'run').mockImplementation((query) => {
+			if (is(query, SQL) && dialect.sqlToQuery(query).sql === 'VACUUM') {
+				throw new Error('VACUUM failed')
+			}
+
+			return run(query)
+		})
+
+		const response = await erase()
+
+		expect(response.status).toBe(200)
+		expect(await response.json()).toEqual({ erased: true, residue: ['database'] })
 	})
 })

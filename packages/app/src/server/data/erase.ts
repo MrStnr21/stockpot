@@ -92,24 +92,29 @@ export async function eraseFiles(dataDir: string): Promise<void> {
 	])
 }
 
-export function compactDatabase(db: Db, path: string, walPath: string): boolean {
+export type EraseResidue = 'files' | 'database' | 'wal'
+
+export function compactDatabase(db: Db, path: string, walPath: string): EraseResidue[] {
+	const residue: EraseResidue[] = []
+
 	try {
 		db.run(sql`VACUUM`)
 	} catch {
+		residue.push('database')
 		log.error('VACUUM failed after erase', { path })
 	}
 
 	try {
 		if (db.get<{ busy: number }>(sql`PRAGMA wal_checkpoint(TRUNCATE)`)?.busy === 0) {
-			return true
+			return residue
 		}
+
+		log.warn('WAL checkpoint stayed busy after erase', { path: walPath })
 	} catch {
 		log.error('WAL checkpoint failed after erase', { path: walPath })
-
-		return false
 	}
 
-	log.warn('WAL checkpoint stayed busy after erase', { path: walPath })
+	residue.push('wal')
 
-	return false
+	return residue
 }

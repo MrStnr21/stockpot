@@ -9,7 +9,7 @@ import { abortInstanceSuggestions, forgetInstanceSuggester } from '#/instance'
 import { startInstanceRunner } from '#/instance-runner'
 import { instanceAuth, type Auth } from '#/server/auth'
 import { config } from '#/server/config'
-import { compactDatabase, eraseDatabase, eraseFiles } from '#/server/data/erase'
+import { compactDatabase, eraseDatabase, eraseFiles, type EraseResidue } from '#/server/data/erase'
 import { markErased } from '#/server/data/erasure'
 import { createDataExport, type DataExport } from '#/server/data/export'
 import { requestGate } from '#/server/data/gate'
@@ -139,7 +139,7 @@ async function eraseWhileClosed(auth: Auth) {
 	}
 
 	let erased = false
-	const residue: ('files' | 'wal')[] = []
+	const residue: EraseResidue[] = []
 
 	try {
 		await abortActiveExport()
@@ -159,9 +159,7 @@ async function eraseWhileClosed(auth: Auth) {
 			residue.push('files')
 		}
 
-		if (!compactDatabase(db, path, join(dataDir, dataFiles.wal))) {
-			residue.push('wal')
-		}
+		residue.push(...compactDatabase(db, path, join(dataDir, dataFiles.wal)))
 	} catch {
 		log.error('Could not complete the data erase', { path })
 	}
