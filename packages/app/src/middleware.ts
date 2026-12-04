@@ -3,10 +3,10 @@
 
 import { instanceAuth } from '#/server/auth'
 import { config } from '#/server/config'
-import { requestGate, type RequestGate } from '#/server/data/gate'
 import { withSecurityHeaders } from '#/server/headers'
 import { jsonError, type RouteContext } from '#/server/http'
 import { log } from '#/server/log'
+import { requestGate, type RequestGate } from '#/server/owner-data/gate'
 import {
 	isCrossSite,
 	type CookieJar,

@@ -14,9 +14,9 @@ import {
 } from 'bun:test'
 import { createTestDb } from '#tests/setup/db'
 
-import { markErased } from '#/server/data/erasure'
 import { engineRuns } from '#/server/db/schema/jobs'
 import { log, type Logger } from '#/server/log'
+import { markErased } from '#/server/owner-data/erasure'
 
 import type { EngineResult } from './contract'
 import { oneAtATime, recordRun, type Line } from './runs'

@@ -10,9 +10,9 @@
 import { argv, sleepSync, stdout, write } from 'bun'
 import { join } from 'node:path'
 
-import { compactDatabase, eraseDatabase, eraseFiles } from '#/server/data/erase'
-import { dataFiles } from '#/server/data/inventory'
 import { openDatabase } from '#/server/db/client'
+import { compactDatabase, eraseDatabase, eraseFiles } from '#/server/owner-data/erase'
+import { dataFiles } from '#/server/owner-data/inventory'
 
 import { migrationsFolder } from './db'
 

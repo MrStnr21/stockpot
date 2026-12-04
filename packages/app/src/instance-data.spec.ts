@@ -16,11 +16,11 @@ import { createTestDb, type TestDb } from '#tests/setup/db'
 import * as v from 'valibot'
 
 import { updateSettings } from '#/features/settings/server'
-import { createDataExport } from '#/server/data/export'
-import type { ImportError } from '#/server/data/import'
 import * as instance from '#/server/db/instance'
 import { owner } from '#/server/db/schema/auth'
 import { engineRuns, jobs } from '#/server/db/schema/jobs'
+import { createDataExport } from '#/server/owner-data/export'
+import type { ImportError } from '#/server/owner-data/import'
 
 import { importInstanceData } from './instance-data'
 

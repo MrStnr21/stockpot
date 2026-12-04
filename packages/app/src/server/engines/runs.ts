@@ -5,10 +5,10 @@
  * What every concrete engine does around a call: one call at a time, and one `engine_runs` row per
  * call with its outcome, duration and whatever usage the provider reported.
  */
-import { lastErasedAt } from '#/server/data/erasure'
 import type { Db } from '#/server/db/client'
 import { engineRuns, type engineOutcomes } from '#/server/db/schema/jobs'
 import { log } from '#/server/log'
+import { lastErasedAt } from '#/server/owner-data/erasure'
 
 import { EngineError, type EngineResult, type Task } from './contract'
 

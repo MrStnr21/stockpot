@@ -11,11 +11,11 @@ import { settleErase } from '#/instance-data'
 import { startInstanceRunner } from '#/instance-runner'
 import { instanceAuth } from '#/server/auth'
 import { config } from '#/server/config'
-import { finishInterruptedErase } from '#/server/data/erase'
-import { clearExportSnapshots } from '#/server/data/export'
 import { instanceDb } from '#/server/db/instance'
 import { stopRunner } from '#/server/jobs/runner'
 import { log } from '#/server/log'
+import { finishInterruptedErase } from '#/server/owner-data/erase'
+import { clearExportSnapshots } from '#/server/owner-data/export'
 
 /* Validates the environment (importing the config stops the process when it is invalid) and opens
  * the database, so a failed migration stops the server too. An erase that a killed process left

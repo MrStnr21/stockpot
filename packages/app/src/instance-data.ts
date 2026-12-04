@@ -16,24 +16,24 @@ import { forgetInstancePushSender } from '#/instance-push'
 import { startInstanceRunner } from '#/instance-runner'
 import { instanceAuth, type Auth } from '#/server/auth'
 import { config } from '#/server/config'
-import {
-	clearErasePending,
-	compactDatabase,
-	eraseDatabase,
-	eraseFiles,
-	type EraseResidue,
-} from '#/server/data/erase'
-import { markErased } from '#/server/data/erasure'
-import { createDataExport, type DataExport } from '#/server/data/export'
-import { requestGate } from '#/server/data/gate'
-import { importData } from '#/server/data/import'
-import { dataFiles, redactedEngines } from '#/server/data/inventory'
 import { instanceDb } from '#/server/db/instance'
 import type { JsonValue } from '#/server/engines/contract'
 import { jsonError } from '#/server/http'
 import { currentRunner, stopRunner } from '#/server/jobs/runner'
 import type { Runner } from '#/server/jobs/types'
 import { log } from '#/server/log'
+import {
+	clearErasePending,
+	compactDatabase,
+	eraseDatabase,
+	eraseFiles,
+	type EraseResidue,
+} from '#/server/owner-data/erase'
+import { markErased } from '#/server/owner-data/erasure'
+import { createDataExport, type DataExport } from '#/server/owner-data/export'
+import { requestGate } from '#/server/owner-data/gate'
+import { importData } from '#/server/owner-data/import'
+import { dataFiles, redactedEngines } from '#/server/owner-data/inventory'
 import type { ResolverContext } from '#/server/policy'
 
 type ExportResult =

@@ -7,11 +7,11 @@ import { readBatchTime, readDigestTime, readTimeZone } from '#/features/settings
 import { instanceBatchJob, instanceDeeperJob, instanceResearchJob } from '#/instance'
 import { instanceMorningDigestJob } from '#/instance-morning'
 import { config } from '#/server/config'
-import { dataFiles } from '#/server/data/inventory'
 import { instanceDb } from '#/server/db/instance'
 import { createBackupJob } from '#/server/jobs/backup'
 import { startRunner } from '#/server/jobs/runner'
 import type { Runner } from '#/server/jobs/types'
+import { dataFiles } from '#/server/owner-data/inventory'
 
 /** An entry module can hand the runner the features' jobs. */
 export async function startInstanceRunner({ retryStart = false } = {}): Promise<Runner> {

@@ -31,12 +31,12 @@ import { instancePushSender } from '#/instance-push'
 import * as instanceRunner from '#/instance-runner'
 import * as authModule from '#/server/auth'
 import { config } from '#/server/config'
-import { requestGate } from '#/server/data/gate'
 import { openDatabase } from '#/server/db/client'
 import * as instance from '#/server/db/instance'
 import * as gemini from '#/server/engines/gemini'
 import { startRunner, stopRunner } from '#/server/jobs/runner'
 import { log } from '#/server/log'
+import { requestGate } from '#/server/owner-data/gate'
 
 import { POST } from './erase'
 
