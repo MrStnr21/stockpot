@@ -14,6 +14,7 @@ import { instanceBatchJob, instanceDeeperJob, instanceResearchJob } from '#/inst
 import { instanceMorningDigestJob } from '#/instance-morning'
 import { instanceAuth } from '#/server/auth'
 import { config } from '#/server/config'
+import { clearExportSnapshots } from '#/server/data/export'
 import { instanceDb } from '#/server/db/instance'
 import { createBackupJob } from '#/server/jobs/backup'
 import { startRunner, stopRunner } from '#/server/jobs/runner'
@@ -27,6 +28,8 @@ const auth = await instanceAuth()
 auth.needsSetup()
 
 const db = await instanceDb()
+
+await clearExportSnapshots(config.dataDir)
 
 // Made at startup rather than by the first request that needs them, so a failure stops the server here.
 await vapidKeys(db)
