@@ -2,25 +2,90 @@
 
 ## On your server
 
-- stockpot stores its data in a SQLite database, `stockpot.db`, in the
-  [data directory](configure.md#environment-variables). It copies the database nightly into
-  `backups/` and keeps the [newest 14 copies](install/restore.md#the-daily-backup).
-- stockpot stores engine keys in plain text in the database and keeps them out of browser
-  responses. See [Keys and secrets](security.md#keys-and-secrets) and the guidance on
-  [protecting the data directory and backups](configure.md#environment-variables).
-- The server [redacts fields whose names look like secrets](configure.md#health-logs-and-metrics)
-  in its [structured logs](security.md#keys-and-secrets).
+- `stockpot.db` in the [data directory](configure.md#environment-variables) holds categories, terms
+  and aliases, notes (including private notes and notes marked deleted), cards and their sources,
+  digests and actions, settings, engine usage and outcomes, the job queue, and a full-text search
+  index. SQLite also writes changes to its write-ahead log (`stockpot.db-wal`).
+- The database stores the owner’s password hash, hashed session and device tokens, browser records,
+  and Web Push subscription endpoints and encryption keys. Engine API keys and the VAPID private key
+  are stored in plaintext. Settings responses show only whether engine keys are set. See
+  [Keys and secrets](security.md#keys-and-secrets) and
+  [how to protect the data directory](configure.md#environment-variables).
+- The server keeps the [latest 14 nightly database backups](install/restore.md#the-daily-backup) in
+  `backups/`. A backup in progress uses a `.partial` file. A pre-migration copy
+  (`stockpot.db.pre-migration`) or an export snapshot in `exports/` can contain the same secrets
+  as the live database.
+- [Structured logs](configure.md#health-logs-and-metrics) redact fields whose names suggest secrets.
+  The setup code is printed as part of the log message so the operator can claim the instance.
+- The server keeps recent category suggestions and their inputs in memory so repeated requests
+  can share a result.
+
+## In your browser
+
+Your browser holds the session cookie and, if you enable notifications, a push subscription. The
+service worker caches app assets in `assets-*` and the last successful copies of Today and Notes in
+`pages` for offline reading. Capturing a note requires the server to be reachable.
 
 ## What leaves your instance
 
-- For engine tasks, stockpot sends note data only to engines you configure, following your
-  [routing and fallback settings](engines.md#routing). For a private note, the engine receives
-  only the term as [note data](engines.md#privacy).
-- The Gemini engine can ground answers in Google Search under
-  [Google's search grounding terms](engines.md#search-grounding-terms).
-- Outside engine calls, the server makes outbound requests to check a card's source links and
-  deliver Web Push to your browser's push service. It also runs the configured agent command,
-  whose network access depends on your environment. See
-  [Outbound requests](security.md#outbound-requests).
+- When you pause typing in the capture sheet for 500 ms, stockpot can ask for category suggestions
+  before you save. The suggestion prompt includes the note as typed, any supplied context and
+  link, and category names and format hints. It uses the `fast` tier according to
+  [the routing rules](engines.md#routing).
+- Card and report prompts include the term, note as typed, saved context and link when present,
+  category name and extra instructions, and earlier cards when available. For a private note, only
+  its term is sent as note data, for suggestions as well as cards. Category information and other
+  task settings still accompany the term. See [engine privacy](engines.md#privacy).
+- Gemini receives prompts through Google's Gemini SDK. For cards and research, Gemini uses Google
+  Search and URL context, so Google can fetch the saved link in the prompt. See
+  [Google's search grounding terms](engines.md#search-grounding-terms). An OpenAI-compatible engine
+  receives prompts at the endpoint you configure, which may be local or remote. If you configure a
+  local command as an engine, stockpot hands the prompt to that subprocess. The command's network
+  access depends on your environment. See [outbound requests](security.md#outbound-requests).
+- The server contacts source sites to check card links. It leaves Gemini's grounding redirect links
+  unchecked. The app's content security policy blocks remote images.
+- Web Push goes to your browser's push service with an end-to-end encrypted payload. A private note
+  appears as “a private note” in notifications. The VAPID subject is stockpot's source code URL by
+  default, or the source URL set by your operator.
+
+## Export your data
+
+Choose **Export data** in **Settings → Account** to download
+`stockpot-export-YYYY-MM-DD.json`. Only a signed-in web session can export, with one download at a
+time. SQLite prepares a consistent snapshot with `VACUUM INTO`, which briefly makes the server
+unresponsive. In a measurement it took about 0.85 seconds per 190 MB of database. The server
+streams the JSON from the snapshot, attempts to remove the snapshot when the download finishes,
+fails, is cancelled or expires after 15 minutes, and clears leftover snapshots at startup.
+
+The JSON has `format: "stockpot-export"`, `version: 1`, a UTC `exportedAt` timestamp, and a
+`tables` object. Rows use ISO 8601 UTC timestamps, JSON booleans and nested JSON values. It
+includes categories, terms, aliases, notes (including private and soft-deleted notes), cards,
+digests and their items, settings with both engine API keys removed, and engine run history
+without job IDs. The export excludes the account, sessions, browsers, devices, push subscriptions
+and keys, queued jobs, the search index and migration history. Keep the download private.
+For restoring an instance, use the [database backup and restore guide](install/restore.md).
+
+## Delete everything
+
+Choose **Delete everything** in **Settings → Account** and confirm with your current password.
+This clears the database, including the account, notes, cards, settings, engine keys, jobs and push
+keys, and ends every session and device token. It removes the instance's daily backups and partial
+backups, the pre-migration copy, and export snapshots. The database schema stays in place. The
+server clears the in-memory suggestion cache, restarts its schedules and prints a new setup code
+to the log. Setup creates a new owner and restores the built-in categories.
+
+The erasing tab asks the browser to drop its offline pages. On another device, the worker drops
+them when opening Today or Notes redirects it to setup or sign-in. A device that stays offline can
+still have old copies, and an open tab can still show what it already loaded. Subscriptions at push
+services are orphaned when the instance drops their records and VAPID key. Data already sent to
+engine providers cannot be recalled. Downloaded exports, copies kept elsewhere, environment files,
+logs and `damaged-*` restore folders stay where they are.
+
+If cleanup is incomplete, the confirmation names the affected files by type. For **files**, check
+the logged paths and remove the leftover copies. For the **database**, older deleted content may
+remain in free pages. Free disk space and run **Delete everything** again after setup, or delete
+the database file while the service is stopped and before storing anything new. For the **database
+journal**, the log names the WAL file. SQLite normally removes it when the last connection closes
+on restart.
 
 Each stockpot instance is [self-hosted by its owner](principles.md#out-of-scope-for-v01).
