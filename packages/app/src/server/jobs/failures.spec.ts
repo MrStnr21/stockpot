@@ -172,15 +172,15 @@ describe('logging a failed job', () => {
 				'a redirect error whose message can be read only once',
 				() => {
 					const thrown = new EngineRedirectError(301)
-					let reads = 0
+					let read = false
 
 					Object.defineProperty(thrown, 'message', {
 						get() {
-							reads += 1
-
-							if (reads > 1) {
+							if (read) {
 								throw new Error('secret note text')
 							}
+
+							read = true
 
 							return 'The request failed'
 						},
@@ -189,14 +189,25 @@ describe('logging a failed job', () => {
 					return thrown
 				},
 			],
+			[
+				'an error that revokes itself once it is read',
+				() => {
+					const { proxy, revoke } = Proxy.revocable(new Error('The request failed'), {
+						// The worker reads only the message; checking the type goes through the prototype.
+						get(target, property) {
+							revoke()
+
+							return property === 'message' ? target.message : undefined
+						},
+					})
+
+					return proxy
+				},
+			],
 		])('fails a job that threw %s and logs it once', async (_case, makeThrown) => {
 			const id = await runThrowing(makeThrown())
 
-			expect(jobRows(db)[0]).toMatchObject({
-				id,
-				status: 'failed',
-				lastError: 'The request failed',
-			})
+			expect(jobRows(db)).toMatchObject([{ id, status: 'failed', lastError: 'The request failed' }])
 			expect(warned).toHaveBeenCalledTimes(1)
 			expect(warned).toHaveBeenCalledWith('Job failed', {
 				kind: 'research',

@@ -113,9 +113,12 @@ async function execute(worker: Worker, job: JobRow) {
 			return
 		}
 
+		// Checked once, before the message is read: a thrown object can change once it is read.
+		const thrown = error instanceof Error ? error : undefined
+
 		recordFailedAttempt(worker.db, job, {
-			message: error instanceof Error ? error.message : String(error),
-			thrown: error instanceof Error ? error : undefined,
+			message: thrown === undefined ? String(error) : thrown.message,
+			thrown,
 			timedOutError,
 			maxAttempts,
 		})
