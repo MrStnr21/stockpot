@@ -153,6 +153,59 @@ describe('logging a failed job', () => {
 			})
 		})
 
+		it.each([
+			[
+				'an engine error whose kind cannot be read',
+				() => {
+					const thrown = new EngineError({ kind: 'auth' }, 'The request failed')
+
+					Object.defineProperty(thrown, 'kind', {
+						get() {
+							throw new Error('secret note text')
+						},
+					})
+
+					return thrown
+				},
+			],
+			[
+				'a redirect error whose message can be read only once',
+				() => {
+					const thrown = new EngineRedirectError(301)
+					let reads = 0
+
+					Object.defineProperty(thrown, 'message', {
+						get() {
+							reads += 1
+
+							if (reads > 1) {
+								throw new Error('secret note text')
+							}
+
+							return 'The request failed'
+						},
+					})
+
+					return thrown
+				},
+			],
+		])('fails a job that threw %s and logs it once', async (_case, makeThrown) => {
+			const id = await runThrowing(makeThrown())
+
+			expect(jobRows(db)[0]).toMatchObject({
+				id,
+				status: 'failed',
+				lastError: 'The request failed',
+			})
+			expect(warned).toHaveBeenCalledTimes(1)
+			expect(warned).toHaveBeenCalledWith('Job failed', {
+				kind: 'research',
+				id,
+				attempt: 1,
+				reason: 'Unexpected error',
+			})
+		})
+
 		it('logs each retried attempt with its delay', async () => {
 			const id = await runThrowing(new Error('The engine timed out'), 2)
 			const fields = { kind: 'research', id, reason: 'Unexpected error' }

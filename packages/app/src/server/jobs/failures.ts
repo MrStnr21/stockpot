@@ -27,16 +27,21 @@ function attemptFields(job: JobRow) {
 	return { kind: job.kind, id: job.id, attempt: job.attempts }
 }
 
+// A thrown object can throw again when it is read, and that must not stop the job being recorded.
 function safeReason(error: Error | undefined, timedOutError: Error): string {
-	if (error instanceof EngineRedirectError) {
-		return error.message
-	}
+	try {
+		if (error instanceof EngineRedirectError) {
+			return error.message
+		}
 
-	if (error instanceof EngineError) {
-		return `The engine failed: ${error.kind}`
-	}
+		if (error instanceof EngineError) {
+			return `The engine failed: ${error.kind}`
+		}
 
-	return error === timedOutError ? timedOutError.message : 'Unexpected error'
+		return error === timedOutError ? timedOutError.message : 'Unexpected error'
+	} catch {
+		return 'Unexpected error'
+	}
 }
 
 /** Fails a job without a run: `error` is stored on the job and `reason` is logged. */
