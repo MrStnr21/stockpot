@@ -4,13 +4,12 @@
 import type { Db } from '#/server/db/client'
 import { log } from '#/server/log'
 
+import { failWithoutRunning, recordFailedAttempt } from './failures'
 import {
 	claimNextJob,
-	failJob,
 	finishJob,
 	nextRunAt,
 	requeueInterrupted,
-	retryJob,
 	type JobRow,
 	type Queryable,
 } from './queue'
@@ -46,10 +45,6 @@ export interface Worker {
 
 const defaultMaxAttempts = 5
 
-const firstRetryDelay = 30_000
-
-const longestRetryDelay = 3_600_000
-
 const defaultTimeout = 30 * 60_000
 
 const firstFailureDelay = 30_000
@@ -59,20 +54,14 @@ const longestFailureDelay = 300_000
 // A timer fires at once when its delay does not fit a signed 32-bit integer (about 24.8 days).
 const longestTimer = 2 ** 31 - 1
 
-/** How long to wait before running a job again after its nth failed attempt: 30 s, doubling, at most an hour. */
-export function retryDelay(attempt: number): number {
-	return Math.min(firstRetryDelay * 2 ** (attempt - 1), longestRetryDelay)
-}
-
-function failWithoutRunning(worker: Worker, job: JobRow, error: string) {
-	failJob(worker.db, { id: job.id, error, now: new Date() })
-}
-
 async function execute(worker: Worker, job: JobRow) {
 	const handler = worker.handlers.get(job.kind)
 
 	if (handler === undefined) {
-		failWithoutRunning(worker, job, `No handler is registered for the job kind "${job.kind}"`)
+		failWithoutRunning(worker.db, job, {
+			error: `No handler is registered for the job kind "${job.kind}"`,
+			reason: 'No handler is registered for this kind',
+		})
 
 		return
 	}
@@ -81,7 +70,10 @@ async function execute(worker: Worker, job: JobRow) {
 
 	// Only a run that restarts interrupted gets here: it ran out of attempts without failing.
 	if (job.attempts > maxAttempts) {
-		failWithoutRunning(worker, job, job.lastError ?? 'Out of attempts')
+		failWithoutRunning(worker.db, job, {
+			error: job.lastError ?? 'Out of attempts',
+			reason: 'Out of attempts after an interrupted run',
+		})
 
 		return
 	}
@@ -91,11 +83,12 @@ async function execute(worker: Worker, job: JobRow) {
 	const timedOut = new AbortController()
 	const { promise: expired, reject: expire } = Promise.withResolvers<never>()
 	const signal = AbortSignal.any([stopping.signal, timedOut.signal])
+	const timedOutError = new Error(`Timed out after ${timeout / 1000} s`)
 
 	// A handler that never settles is left behind when its time is up, so it cannot stall the queue.
 	const timer = setTimeout(() => {
 		timedOut.abort()
-		expire(new Error(`Timed out after ${timeout / 1000} s`))
+		expire(timedOutError)
 	}, timeout)
 
 	try {
@@ -120,15 +113,15 @@ async function execute(worker: Worker, job: JobRow) {
 			return
 		}
 
-		const message = error instanceof Error ? error.message : String(error)
+		// Checked once, before the message is read: a thrown object can change once it is read.
+		const thrown = error instanceof Error ? error : undefined
 
-		if (job.attempts >= maxAttempts) {
-			failJob(worker.db, { id: job.id, error: message, now: new Date() })
-		} else {
-			const runAt = new Date(Date.now() + retryDelay(job.attempts))
-
-			retryJob(worker.db, { id: job.id, error: message, runAt })
-		}
+		recordFailedAttempt(worker.db, job, {
+			message: thrown === undefined ? String(error) : thrown.message,
+			thrown,
+			timedOutError,
+			maxAttempts,
+		})
 
 		return
 	} finally {

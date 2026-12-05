@@ -37,3 +37,9 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   ([#62](https://github.com/MrStnr21/stockpot/issues/62)).
 - JSON data export, password-confirmed deletion from Settings, and a privacy guide
   ([#63](https://github.com/MrStnr21/stockpot/issues/63)).
+
+### Fixed
+
+- A failed background job, such as a research card, now writes a log line with its kind, id and a
+  reason that is safe to print, including the redirect reason of an OpenAI-compatible engine
+  ([#145](https://github.com/MrStnr21/stockpot/issues/145)).
