@@ -9,9 +9,16 @@ import { advanceBy, advanceTo, jobRows, succeedingHandler, type Handler } from '
 
 import { log, type Logger } from '#/server/log'
 
+import { retryDelay } from './failures'
 import { createRunner } from './runner'
 import type { JobDefinition, Runner } from './types'
-import { retryDelay } from './worker'
+
+/** Spies on the warning log and keeps the expected lines out of the spec output. */
+function spyOnWarnings(): Mock<Logger['warn']> {
+	return spyOn(log, 'warn').mockImplementation(() => {
+		// The specs read the calls instead.
+	})
+}
 
 describe('worker', () => {
 	afterEach(() => {
@@ -36,9 +43,11 @@ describe('worker', () => {
 		let db: TestDb
 		let runner: Runner
 		let run: Handler<object>
+		let warned: Mock<Logger['warn']>
 
 		beforeEach(async () => {
 			jest.useFakeTimers({ now: new Date('2026-11-18T12:00:00Z') })
+			warned = spyOnWarnings()
 			;({ sqlite, db } = await createTestDb())
 			run = mock(async () => {
 				throw new Error('The engine timed out')
@@ -53,6 +62,7 @@ describe('worker', () => {
 		})
 
 		afterEach(async () => {
+			warned.mockRestore()
 			await runner.stop()
 			sqlite.close()
 		})
@@ -157,6 +167,7 @@ describe('worker', () => {
 		let db: TestDb
 		let runner: Runner
 		let signals: AbortSignal[]
+		let warned: Mock<Logger['warn']>
 
 		async function stopWithinTenSeconds() {
 			const stopped = runner.stop()
@@ -168,6 +179,7 @@ describe('worker', () => {
 
 		beforeEach(async () => {
 			jest.useFakeTimers({ now: new Date('2026-11-18T12:00:00Z') })
+			warned = spyOnWarnings()
 			;({ sqlite, db } = await createTestDb())
 			signals = []
 
@@ -188,6 +200,7 @@ describe('worker', () => {
 
 		afterEach(async () => {
 			await stopWithinTenSeconds()
+			warned.mockRestore()
 			sqlite.close()
 		})
 
@@ -201,11 +214,29 @@ describe('worker', () => {
 			expect(await stopWithinTenSeconds()).toBe(false)
 		})
 
+		it('logs the timeout as the reason', async () => {
+			await advanceBy(runner, 60_000)
+
+			expect(warned).toHaveBeenCalledTimes(1)
+			expect(warned).toHaveBeenCalledWith('Job attempt failed', {
+				kind: 'research',
+				id: jobRows(db)[0]?.id,
+				attempt: 1,
+				error: 'Error',
+				reason: 'Timed out after 60 s',
+				retryInSeconds: 30,
+			})
+		})
+
 		it('stops within 10 seconds and leaves the job running for the next start', async () => {
 			expect(await stopWithinTenSeconds()).toBe(false)
 
 			expect(signals[0]?.aborted).toBe(true)
 			expect(jobRows(db)).toMatchObject([{ status: 'running', attempts: 1 }])
+			// The runner's own warning only: a stop is not a failed attempt.
+			expect(warned.mock.calls.map(([message]) => message)).toEqual([
+				'Job handlers are still running after the runner stopped',
+			])
 		})
 	})
 
@@ -214,9 +245,11 @@ describe('worker', () => {
 		let db: TestDb
 		let runner: Runner
 		let run: Handler<object>
+		let warned: Mock<Logger['warn']>
 
 		beforeEach(async () => {
 			jest.useFakeTimers({ now: new Date('2026-11-18T12:00:00Z') })
+			warned = spyOnWarnings()
 			;({ sqlite, db } = await createTestDb())
 			run = succeedingHandler()
 
@@ -235,6 +268,7 @@ describe('worker', () => {
 		})
 
 		afterEach(async () => {
+			warned.mockRestore()
 			await runner.stop()
 			sqlite.close()
 		})

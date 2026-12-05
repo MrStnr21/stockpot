@@ -10,6 +10,7 @@ where the runner sits.
 | [`types.ts`](types.ts)         | the public types: job definitions, schedules, the runner, health  |
 | [`runner.ts`](runner.ts)       | `createRunner`, and `startRunner`/`stopRunner` for the process    |
 | [`worker.ts`](worker.ts)       | the worker: claims, retries, timeouts, backoff on database errors |
+| [`failures.ts`](failures.ts)   | recording a failed attempt: retry or fail, and a safe warning     |
 | [`queue.ts`](queue.ts)         | the queries on the `jobs` table                                   |
 | [`schedules.ts`](schedules.ts) | planning each schedule's run                                      |
 | [`daily.ts`](daily.ts)         | the time zone math for daily runs                                 |
@@ -42,7 +43,8 @@ runner.enqueue(researchJob, { noteId }, { priority: 'now' })
   wakes it.
 - **Retries.** A handler that throws runs again after 30 seconds, then after a delay that doubles up
   to an hour. After its last attempt (5 unless the definition says otherwise) the job is `failed`,
-  with the error in `last_error`.
+  with the error in `last_error`. Each failed attempt logs a warning with the job's kind, its id,
+  the attempt and a reason that is safe to print, never the stored error.
 - **Timeouts.** A run that takes longer than its `timeout` (30 minutes unless the definition says
   otherwise; research runs up to 15) counts as a failed attempt and is retried the same way.
 - **Restarts.** Jobs that were `running` when the process stopped go back to the queue on the next
