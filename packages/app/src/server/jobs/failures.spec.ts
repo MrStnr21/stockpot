@@ -72,7 +72,6 @@ describe('logging a failed job', () => {
 				kind: 'research',
 				id,
 				attempt: 1,
-				error: 'EngineRedirectError',
 				reason: redirect.message,
 			})
 		})
@@ -89,7 +88,6 @@ describe('logging a failed job', () => {
 				kind: 'research',
 				id,
 				attempt: 1,
-				error: 'Error',
 				reason: 'Unexpected error',
 			})
 
@@ -112,31 +110,52 @@ describe('logging a failed job', () => {
 				kind: 'research',
 				id,
 				attempt: 1,
-				error: 'EngineError',
 				reason: 'The engine failed: invalid',
 			})
 			expect(JSON.stringify(warned.mock.calls)).not.toContain('secret note text')
 		})
 
-		it('logs an error name that is not a plain word as unknown', async () => {
+		it('does not log the name of the thrown error', async () => {
 			const thrown = new Error('The request failed')
 
-			thrown.name = 'secret note text'
+			thrown.name = 'sktest123secretkey'
 
 			const id = await runThrowing(thrown)
 
+			expect(warned).toHaveBeenCalledTimes(1)
 			expect(warned).toHaveBeenCalledWith('Job failed', {
 				kind: 'research',
 				id,
 				attempt: 1,
-				error: 'unknown',
+				reason: 'Unexpected error',
+			})
+			expect(JSON.stringify(warned.mock.calls)).not.toContain('sktest123secretkey')
+		})
+
+		it('fails a job whose error has a symbol for a name', async () => {
+			const thrown = new Error('The request failed')
+
+			Object.defineProperty(thrown, 'name', { value: Symbol('secret') })
+
+			const id = await runThrowing(thrown)
+
+			expect(jobRows(db)[0]).toMatchObject({
+				id,
+				status: 'failed',
+				lastError: 'The request failed',
+			})
+			expect(warned).toHaveBeenCalledTimes(1)
+			expect(warned).toHaveBeenCalledWith('Job failed', {
+				kind: 'research',
+				id,
+				attempt: 1,
 				reason: 'Unexpected error',
 			})
 		})
 
 		it('logs each retried attempt with its delay', async () => {
 			const id = await runThrowing(new Error('The engine timed out'), 2)
-			const fields = { kind: 'research', id, error: 'Error', reason: 'Unexpected error' }
+			const fields = { kind: 'research', id, reason: 'Unexpected error' }
 
 			expect(warned).toHaveBeenCalledTimes(1)
 			expect(warned).toHaveBeenLastCalledWith('Job attempt failed', {

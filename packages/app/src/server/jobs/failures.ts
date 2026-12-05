@@ -4,8 +4,8 @@
 /*
  * How the worker records an attempt that ends with an error: on the job's row and as one warning in
  * the log. The row keeps the error's message, which can hold a provider's response, a URL with a key
- * or note text. The warning carries neither an error nor a stored message: only the error's name when
- * it is a plain word, and a reason built from fixed parts.
+ * or note text. The warning carries neither the error nor its message or name: only the job's kind, id
+ * and attempt, and a reason built from fixed parts.
  */
 import type { Db } from '#/server/db/client'
 import { EngineError, EngineRedirectError } from '#/server/engines/contract'
@@ -37,11 +37,6 @@ function safeReason(error: Error | undefined, timedOutError: Error): string {
 	}
 
 	return error === timedOutError ? timedOutError.message : 'Unexpected error'
-}
-
-// A thrown object can carry any name, so only a plain word is logged.
-function safeName(error: Error | undefined): string {
-	return error !== undefined && /^\w{1,64}$/u.test(error.name) ? error.name : 'unknown'
 }
 
 /** Fails a job without a run: `error` is stored on the job and `reason` is logged. */
@@ -77,11 +72,7 @@ export function recordFailedAttempt(
 	job: JobRow,
 	{ message, thrown, timedOutError, maxAttempts }: FailedAttempt,
 ): void {
-	const fields = {
-		...attemptFields(job),
-		error: safeName(thrown),
-		reason: safeReason(thrown, timedOutError),
-	}
+	const fields = { ...attemptFields(job), reason: safeReason(thrown, timedOutError) }
 
 	if (job.attempts >= maxAttempts) {
 		failJob(db, { id: job.id, error: message, now: new Date() })

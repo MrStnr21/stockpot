@@ -222,7 +222,6 @@ describe('worker', () => {
 				kind: 'research',
 				id: jobRows(db)[0]?.id,
 				attempt: 1,
-				error: 'Error',
 				reason: 'Timed out after 60 s',
 				retryInSeconds: 30,
 			})
