@@ -48,6 +48,12 @@ const sources: PageSource[] = [
 		description: 'Pair an iPhone and capture from the share sheet, Siri, or the Action button.',
 	},
 	{
+		path: 'docs/install/mcp.md',
+		group: 'Install',
+		label: 'MCP agents',
+		description: 'Connect an MCP client to read notes, write cards, and queue research.',
+	},
+	{
 		path: 'docs/install/restore.md',
 		group: 'Install',
 		label: 'Back up and restore',
