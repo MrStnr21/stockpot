@@ -1,58 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { file } from 'bun'
 import { describe, expect, it } from 'bun:test'
-import { parse, string } from 'valibot'
+import { postShortcutWithoutCredentials } from '#tests/setup/shortcut'
+import { literal, object, parse, string } from 'valibot'
 
 import { definition } from './definition'
-import { array, dict, readPlist } from './read-plist'
-import { render, type PlistDictionary, type PlistValue } from './render'
-
-const xml = await file(new URL('add-to-stockpot.shortcut.plist', import.meta.url)).text()
-
-const workflow = readPlist(xml)
-
-const actions = array(workflow.WFWorkflowActions).map((value) => {
-	const entry = dict(value)
-
-	return {
-		id: parse(string(), entry.WFWorkflowActionIdentifier).replace(/^is\.workflow\.actions\./u, ''),
-		parameters: dict(entry.WFWorkflowActionParameters),
-	}
-})
-
-const ids = actions.map(({ id }) => id)
-
-function named(name: string): PlistDictionary {
-	const entry = actions.find(({ parameters }) => parameters.CustomOutputName === name)
-
-	if (entry === undefined) {
-		throw new Error(`Missing Shortcut action output ${name}`)
-	}
-
-	return entry.parameters
-}
-
-function actionOutput(name: string): PlistDictionary {
-	return { Type: 'ActionOutput', OutputName: name, OutputUUID: parse(string(), named(name).UUID) }
-}
-
-function fieldValues(value: PlistValue | undefined) {
-	const fields = dict(dict(value).Value)
-
-	const entries = array(fields.WFDictionaryFieldValueItems).map((item) => {
-		const field = dict(item)
-		const key = dict(dict(field.WFKey).Value)
-
-		return [
-			parse(string(), key.string),
-			{ type: field.WFItemType, value: dict(dict(field.WFValue).Value) },
-		] as const
-	})
-
-	return Object.fromEntries(entries)
-}
+import { render } from './render'
+import { actionOutput, actions, ids, named, workflow, xml } from './shortcut-fixture'
 
 describe('Add to stockpot Shortcut', () => {
 	it('matches the generated source and asks for an empty setup code on import', () => {
@@ -121,79 +76,6 @@ describe('Add to stockpot Shortcut', () => {
 			},
 			WFLocalOnly: true,
 		})
-	})
-
-	it('posts the four protocol fields and sends the token only in the Bearer header', () => {
-		const request = named('Server response')
-
-		expect(request).toMatchObject({
-			WFHTTPMethod: 'POST',
-			WFHTTPBodyType: 'File',
-			WFRequestVariable: {
-				Value: actionOutput('Capture file'),
-				WFSerializationType: 'WFTextTokenAttachment',
-			},
-			WFURL: {
-				Value: {
-					string: '\uFFFC/api/shortcut',
-					attachmentsByRange: { '{0, 1}': actionOutput('Server origin') },
-				},
-				WFSerializationType: 'WFTextTokenString',
-			},
-		})
-		expect(fieldValues(request.WFHTTPHeaders)).toEqual({
-			Authorization: {
-				type: 0,
-				value: {
-					string: 'Bearer \uFFFC',
-					attachmentsByRange: { '{7, 1}': actionOutput('Device token') },
-				},
-			},
-			'Content-Type': { type: 0, value: { string: 'application/json', attachmentsByRange: {} } },
-		})
-		expect(fieldValues(named('Capture dictionary').WFItems)).toEqual({
-			v: { type: 3, value: { string: '1', attachmentsByRange: {} } },
-			input: {
-				type: 0,
-				value: {
-					string: '\uFFFC',
-					attachmentsByRange: { '{0, 1}': actionOutput('Captured text') },
-				},
-			},
-			url: {
-				type: 0,
-				value: { string: '\uFFFC', attachmentsByRange: { '{0, 1}': actionOutput('URL or null') } },
-			},
-			step: {
-				type: 0,
-				value: {
-					string: '\uFFFC',
-					attachmentsByRange: { '{0, 1}': { Type: 'Variable', VariableName: 'Step' } },
-				},
-			},
-		})
-
-		const tokenId = parse(string(), named('Device token').UUID)
-
-		expect(xml.split(tokenId)).toHaveLength(3)
-	})
-
-	it('makes absent protocol values JSON null without changing captured text', () => {
-		const normalize = named('Capture JSON')
-
-		const raw = {
-			v: 1,
-			input: '"step":"null"\n"Please keep my punctuation"',
-			url: 'null',
-			step: 'null',
-		}
-
-		const pattern = parse(string(), normalize.WFReplaceTextFind)
-		const replacement = parse(string(), normalize.WFReplaceTextReplace)
-		const json = JSON.stringify(raw).replaceAll(new RegExp(pattern, 'gu'), replacement)
-
-		expect(JSON.parse(json)).toEqual({ ...raw, url: null, step: null })
-		expect(named('First step').WFTextActionText).toBe('null')
 	})
 
 	it('uses the ordered menu, opaque steps, a cancellation stop and a five-request cap', () => {
@@ -278,6 +160,86 @@ describe('Add to stockpot Shortcut', () => {
 		expect(named('Card URL').WFDictionaryKey).toBe('open')
 		expect(actions.find(({ id }) => id === 'openurl')?.parameters).toMatchObject({
 			WFInput: { Value: { attachmentsByRange: { '{0, 1}': actionOutput('Card URL') } } },
+		})
+	})
+
+	it('recognizes the route’s nested sign-out error and falls back for other replies', async () => {
+		const response = await postShortcutWithoutCredentials()
+
+		const unauthorizedError = object({ code: literal('unauthorized') })
+		const body: unknown = await response.json()
+
+		const { error } = parse(object({ error: unauthorizedError }), body)
+
+		const index = actions.findIndex(
+			({ parameters }) => parameters.CustomOutputName === 'Error details',
+		)
+
+		const branch = actions.slice(index - 1, index + 9)
+
+		expect(response.status).toBe(401)
+		expect(branch.map(({ id }) => id)).toEqual([
+			'conditional',
+			'getvalueforkey',
+			'getvalueforkey',
+			'conditional',
+			'notification',
+			'exit',
+			'conditional',
+			'conditional',
+			'notification',
+			'exit',
+		])
+
+		const [
+			hasError,
+			details,
+			code,
+			unauthorized,
+			signedOut,
+			,
+			endUnauthorized,
+			endError,
+			unreachable,
+		] = branch.map(({ parameters }) => parameters)
+
+		expect(hasError).toMatchObject({
+			WFControlFlowMode: 0,
+			WFCondition: 99,
+			WFConditionalActionString: 'error',
+			WFInput: { Variable: { Value: actionOutput('Response keys') } },
+		})
+		expect(details).toMatchObject({
+			WFDictionaryKey: 'error',
+			WFGetDictionaryValueType: 'Value',
+			WFInput: { Value: actionOutput('Response') },
+		})
+		expect(code).toMatchObject({
+			WFDictionaryKey: 'code',
+			WFGetDictionaryValueType: 'Value',
+			WFInput: { Value: actionOutput('Error details') },
+		})
+		expect(unauthorized).toMatchObject({
+			WFControlFlowMode: 0,
+			WFCondition: 4,
+			WFConditionalActionString: error.code,
+			WFInput: { Variable: { Value: actionOutput('Error code') } },
+		})
+		expect(endUnauthorized).toEqual({
+			GroupingIdentifier: unauthorized.GroupingIdentifier,
+			WFControlFlowMode: 2,
+		})
+		expect(endError).toEqual({
+			GroupingIdentifier: hasError.GroupingIdentifier,
+			WFControlFlowMode: 2,
+		})
+		expect(signedOut).toEqual({
+			WFNotificationActionTitle: 'This device is signed out',
+			WFNotificationActionBody: 'Install the Shortcut again from Settings › Devices',
+		})
+		expect(unreachable).toEqual({
+			WFNotificationActionTitle: 'Can’t reach your server',
+			WFNotificationActionBody: 'The text is on your clipboard, so nothing is lost',
 		})
 	})
 

@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { POST } from '#/pages/api/shortcut'
+import { POST as shortcutPost } from '#/pages/api/shortcut'
 
 import { sendThroughMiddleware, type SignedInInstance } from './auth'
 
 export const shortcutTestOrigin = 'https://stockpot.test'
+
+export async function postShortcutWithoutCredentials(): Promise<Response> {
+	return shortcutPost({
+		request: new Request(`${shortcutTestOrigin}/api/shortcut`, { method: 'POST' }),
+		locals: {},
+	})
+}
 
 export interface ShortcutRequestOptions {
 	readonly bearer?: string
@@ -41,6 +48,6 @@ export async function postShortcut(
 	return sendThroughMiddleware(
 		{ auth: signedIn.auth, publicOrigin: shortcutTestOrigin },
 		{ request, cookies: session ? signedIn.session : undefined },
-		POST,
+		shortcutPost,
 	)
 }
