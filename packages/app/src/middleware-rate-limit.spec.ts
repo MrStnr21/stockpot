@@ -138,6 +138,24 @@ describe('middleware rate limits', () => {
 		expect(signedIn.auth.devices.list()).toEqual([])
 	})
 
+	it('answers 429 on the 121st device MCP request and leaves Shortcut open', async () => {
+		await fillQuota(120, '/api/mcp', 'device')
+
+		const refused = await middleware(makeContext('POST', '/api/mcp', { via: 'device' }), next)
+
+		expect([
+			refused.status,
+			refused.headers.get('retry-after'),
+			refused.headers.get('cache-control'),
+		]).toEqual([429, '60', 'no-store'])
+		expect(next).toHaveBeenCalledTimes(120)
+
+		const shortcut = await middleware(makeContext('POST', '/api/shortcut', { via: 'device' }), next)
+		const session = await middleware(makeContext('POST', '/api/mcp', { via: 'session' }), next)
+
+		expect([shortcut.status, session.status]).toEqual([200, 200])
+	})
+
 	it('exempts read methods, pages and anonymous requests from an exhausted write quota', async () => {
 		await fillQuota(240, '/api/notes', 'session')
 

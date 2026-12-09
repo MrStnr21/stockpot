@@ -104,6 +104,26 @@ describe('createRateLimiter', () => {
 		expect(retryAfter('POST', '/api/shortcut', 'device')).toBeNull()
 	})
 
+	it('limits MCP POSTs to 120 per minute without spending the other quotas', () => {
+		for (let request = 0; request < 120; request += 1) {
+			expect(retryAfter('POST', '/api/mcp', 'device')).toBeNull()
+		}
+
+		expect(retryAfter('POST', '/api/mcp', 'device')).toBe(60)
+		expect(retryAfter('POST', '/api/mcp', 'session')).toBeNull()
+		expect(retryAfter('GET', '/api/mcp', 'device')).toBeNull()
+		expect(retryAfter('POST', '/api/shortcut', 'device')).toBeNull()
+		expect(warn.mock.calls).toEqual([['Rate limit reached', { rule: 'mcp', via: 'device' }]])
+
+		for (let request = 0; request < 240; request += 1) {
+			expect(retryAfter('POST', '/api/notes', 'device')).toBeNull()
+		}
+
+		expect(retryAfter('POST', '/api/notes', 'device')).toBe(60)
+		setSystemTime(new Date(start + 60_000))
+		expect(retryAfter('POST', '/api/mcp', 'device')).toBeNull()
+	})
+
 	it('counts research and suggestions under their first match only', () => {
 		fillSuggestions()
 

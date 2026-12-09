@@ -48,6 +48,12 @@ passwords. The service worker caches app assets in `assets-*` and the last succe
   access depends on your environment. See [outbound requests](security.md#outbound-requests).
 - The server contacts source sites to check card links. It leaves Gemini's grounding redirect links
   unchecked. The app's content security policy blocks remote images.
+- An MCP client receives the note data you ask it to read using a device token. For private notes,
+  it receives only the term as note content, along with metadata such as the date, category and
+  available card depths. Private note text, context, URLs and existing cards stay on the server.
+  Your client may pass received data to a model. When saving a card over MCP, stockpot contacts
+  source sites to check links and drops grounding redirects before the check.
+  See [connect an agent over MCP](install/mcp.md).
 - Web Push goes to your browser's push service with an end-to-end encrypted payload. A private note
   appears as “a private note” in notifications. The VAPID subject is stockpot's source code URL by
   default, or the source URL set by your operator.
@@ -68,6 +74,7 @@ digests and their items, settings with both engine API keys removed, and engine 
 without job IDs. The export excludes the account, sessions, browsers, devices, push subscriptions
 and keys, queued jobs, the search index and migration history. Keep the download private.
 For restoring an instance, use the [database backup and restore guide](install/restore.md).
+Cards written over MCP carry `engine: "mcp"` in the export.
 
 ## Delete everything
 
