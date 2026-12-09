@@ -8,6 +8,7 @@ import {
 	control,
 	dictionaryField,
 	fields,
+	notify,
 	output,
 	text,
 	type PlistDictionary,
@@ -35,13 +36,6 @@ function dictionaryValue(dictionary: string, key: string | PlistDictionary, name
 		},
 		name,
 	)
-}
-
-function notify(title: string | PlistDictionary, body: string | PlistDictionary) {
-	return action('notification', {
-		WFNotificationActionTitle: title,
-		WFNotificationActionBody: body,
-	})
 }
 
 const signedOut = notify(
@@ -226,7 +220,7 @@ const responseActions = [
 		{
 			WFInput: text`${output('Chosen item')}`,
 			WFReplaceTextFind: '.',
-			WFReplaceTextReplace: String.raw`\.`,
+			WFReplaceTextReplace: '·',
 			WFReplaceTextRegularExpression: false,
 		},
 		'Menu key',
@@ -255,6 +249,13 @@ const responseActions = [
 	signedOut,
 	stop,
 	control('conditional', 'Unauthorized response', 2),
+	condition('Body too large', output('Error code'), { code: 4, operand: 'body_too_large' }),
+	notify(
+		'Not saved',
+		'Too long for one note (over 12,000 characters). The text is on your clipboard.',
+	),
+	stop,
+	control('conditional', 'Body too large', 2),
 	control('conditional', 'Has error', 2),
 	unreachable,
 	stop,

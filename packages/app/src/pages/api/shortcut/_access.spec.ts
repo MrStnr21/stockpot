@@ -58,6 +58,27 @@ describe('Shortcut route access', () => {
 		expect(revoked.status).toBe(401)
 	})
 
+	it('returns a clipboard banner for a valid capture over 12,000 characters', async () => {
+		const input = ` ${'x'.repeat(12_001)} `
+		const body = JSON.stringify({ ...capture, input })
+
+		const response = await postShortcut(signedIn, body)
+
+		expect([response.status, response.headers.get('cache-control'), await response.json()]).toEqual(
+			[
+				200,
+				'no-store',
+				{
+					v: 1,
+					kind: 'done',
+					title: 'Not saved',
+					body: 'Too long for one note (over 12,000 characters). The text is on your clipboard.',
+				},
+			],
+		)
+		expect(instance.instanceDb).not.toHaveBeenCalled()
+	})
+
 	it('cannot use the Shortcut token on the session-only devices route', async () => {
 		const { token } = signedIn.auth.devices.create('Shortcut')
 

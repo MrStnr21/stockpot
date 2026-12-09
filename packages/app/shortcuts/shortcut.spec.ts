@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import { describe, expect, it } from 'bun:test'
-import { postShortcutWithoutCredentials } from '#tests/setup/shortcut'
-import { literal, object, parse, string } from 'valibot'
+import { postOversizedShortcut, postShortcutWithoutCredentials } from '#tests/setup/shortcut'
+import { object, parse, string } from 'valibot'
 
 import { definition } from './definition'
 import { render } from './render'
@@ -102,6 +102,11 @@ describe('Add to stockpot Shortcut', () => {
 		expect(named('Menu items').WFDictionaryKey).toBe('items')
 		expect(named('Menu prompt').WFDictionaryKey).toBe('prompt')
 		expect(named('Menu steps').WFDictionaryKey).toBe('steps')
+		expect(named('Menu key')).toMatchObject({
+			WFReplaceTextFind: '.',
+			WFReplaceTextReplace: '·',
+			WFReplaceTextRegularExpression: false,
+		})
 		expect(named('Chosen item')).toMatchObject({
 			WFInput: { Value: actionOutput('Menu items') },
 			WFChooseFromListActionPrompt: {
@@ -151,6 +156,11 @@ describe('Add to stockpot Shortcut', () => {
 			},
 			unreachable,
 			signedOut,
+			{
+				WFNotificationActionTitle: 'Not saved',
+				WFNotificationActionBody:
+					'Too long for one note (over 12,000 characters). The text is on your clipboard.',
+			},
 			unreachable,
 			unreachable,
 		])
@@ -163,25 +173,31 @@ describe('Add to stockpot Shortcut', () => {
 		})
 	})
 
-	it('recognizes the route’s nested sign-out error and falls back for other replies', async () => {
-		const response = await postShortcutWithoutCredentials()
+	it('recognizes the route’s sign-out and size errors and falls back for other replies', async () => {
+		const responses = await Promise.all([postShortcutWithoutCredentials(), postOversizedShortcut()])
 
-		const unauthorizedError = object({ code: literal('unauthorized') })
-		const body: unknown = await response.json()
+		const errorEnvelope = object({ error: object({ code: string() }) })
 
-		const { error } = parse(object({ error: unauthorizedError }), body)
+		const errors = await Promise.all(
+			responses.map(async (response) => parse(errorEnvelope, await response.json()).error.code),
+		)
 
 		const index = actions.findIndex(
 			({ parameters }) => parameters.CustomOutputName === 'Error details',
 		)
 
-		const branch = actions.slice(index - 1, index + 9)
+		const branch = actions.slice(index - 1, index + 13)
 
-		expect(response.status).toBe(401)
+		expect(responses.map(({ status }) => status)).toEqual([401, 413])
+		expect(errors).toEqual(['unauthorized', 'body_too_large'])
 		expect(branch.map(({ id }) => id)).toEqual([
 			'conditional',
 			'getvalueforkey',
 			'getvalueforkey',
+			'conditional',
+			'notification',
+			'exit',
+			'conditional',
 			'conditional',
 			'notification',
 			'exit',
@@ -199,6 +215,10 @@ describe('Add to stockpot Shortcut', () => {
 			signedOut,
 			,
 			endUnauthorized,
+			tooLarge,
+			tooLong,
+			,
+			endTooLarge,
 			endError,
 			unreachable,
 		] = branch.map(({ parameters }) => parameters)
@@ -219,12 +239,14 @@ describe('Add to stockpot Shortcut', () => {
 			WFGetDictionaryValueType: 'Value',
 			WFInput: { Value: actionOutput('Error details') },
 		})
-		expect(unauthorized).toMatchObject({
-			WFControlFlowMode: 0,
-			WFCondition: 4,
-			WFConditionalActionString: error.code,
-			WFInput: { Variable: { Value: actionOutput('Error code') } },
-		})
+		expect([unauthorized, tooLarge]).toMatchObject(
+			errors.map((error) => ({
+				WFControlFlowMode: 0,
+				WFCondition: 4,
+				WFConditionalActionString: error,
+				WFInput: { Variable: { Value: actionOutput('Error code') } },
+			})),
+		)
 		expect(endUnauthorized).toEqual({
 			GroupingIdentifier: unauthorized.GroupingIdentifier,
 			WFControlFlowMode: 2,
@@ -233,9 +255,18 @@ describe('Add to stockpot Shortcut', () => {
 			GroupingIdentifier: hasError.GroupingIdentifier,
 			WFControlFlowMode: 2,
 		})
+		expect(endTooLarge).toEqual({
+			GroupingIdentifier: tooLarge.GroupingIdentifier,
+			WFControlFlowMode: 2,
+		})
 		expect(signedOut).toEqual({
 			WFNotificationActionTitle: 'This device is signed out',
 			WFNotificationActionBody: 'Install the Shortcut again from Settings › Devices',
+		})
+		expect(tooLong).toEqual({
+			WFNotificationActionTitle: 'Not saved',
+			WFNotificationActionBody:
+				'Too long for one note (over 12,000 characters). The text is on your clipboard.',
 		})
 		expect(unreachable).toEqual({
 			WFNotificationActionTitle: 'Can’t reach your server',

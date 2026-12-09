@@ -33,8 +33,12 @@ describe('Shortcut input and steps', () => {
 			kind: 'done',
 			title: `Saved: ${'x'.repeat(40)}…`,
 			body: 'Technology · in tomorrow’s digest\nKept the first 5,000 characters',
-			open: null,
 		})
+	})
+
+	it('accepts the first step sent as text and keeps literal null capture text', () => {
+		expect(parseShortcutStep('null')).toBeNull()
+		expect(captured('null', 'null')).toMatchObject({ text: 'null', url: null })
 	})
 
 	it('moves a full surrogate pair to context when the split would cut it in half', () => {

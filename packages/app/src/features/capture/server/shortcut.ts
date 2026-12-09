@@ -4,7 +4,13 @@
 import type { Db } from '#/server/db/client'
 
 import type { SuggestHistoryMatch } from '../shared/types'
-import { cutText, type MenuStep, type Mode, type ShortcutCapture } from './shortcut-protocol'
+import {
+	cutText,
+	stepKey,
+	type MenuStep,
+	type Mode,
+	type ShortcutCapture,
+} from './shortcut-protocol'
 import type { CategorySuggestion, Suggester, SuggestRequest } from './suggest'
 
 interface Category {
@@ -31,7 +37,7 @@ interface DoneAnswer {
 	readonly kind: 'done'
 	readonly title: string
 	readonly body: string
-	readonly open: string | null
+	readonly open?: string
 }
 
 /** The first suggestion uses the existing private path, even if the owner ends up saving publicly. */
@@ -73,27 +79,30 @@ function menuAnswer(
 	choices: readonly MenuItem[],
 	actions: readonly MenuItem[] = [],
 ): MenuAnswer {
-	const steps = new Map(actions)
+	const steps = new Map<string, string>()
 
-	const items = choices.map(([choice, step]) => {
+	function addItem([choice, step]: MenuItem) {
 		let label = choice
 		let suffix = 2
 
-		while (steps.has(label)) {
+		while (steps.has(stepKey(label))) {
 			label = `${choice} (${suffix})`
 			suffix += 1
 		}
 
-		steps.set(label, step)
+		steps.set(stepKey(label), step)
 
 		return label
-	})
+	}
+
+	const actionLabels = actions.map((item) => addItem(item))
+	const items = choices.map((item) => addItem(item))
 
 	return {
 		v: 1,
 		kind: 'menu',
 		prompt,
-		items: [...items, ...actions.map(([label]) => label)],
+		items: [...items, ...actionLabels],
 		steps: Object.fromEntries(steps),
 	}
 }
@@ -132,13 +141,18 @@ function categoryMenu(
 	return menuAnswer(categoryPrompt[mode](termLabel(capture)), choices, actions)
 }
 
-function done(title: string, body: string, open: string | null = null): DoneAnswer {
-	return { v: 1, kind: 'done', title, body, open }
+function done(title: string, body: string): DoneAnswer {
+	return { v: 1, kind: 'done', title, body }
 }
 
 const onClipboard = 'The text is on your clipboard.'
 
 const noCategories = done('Not saved', `Add a category in Settings. ${onClipboard}`)
+
+export const shortcutTooLong = done(
+	'Not saved',
+	`Too long for one note (over 12,000 characters). ${onClipboard}`,
+)
 
 export const staleShortcutStep = done(
 	'Not saved',
@@ -282,5 +296,5 @@ export function shortcutSaved(
 }
 
 export function shortcutOpened(capture: ShortcutCapture, url: string): DoneAnswer {
-	return done(`Opening card: ${termLabel(capture)}`, '', url)
+	return { ...done(`Opening card: ${termLabel(capture)}`, ''), open: url }
 }

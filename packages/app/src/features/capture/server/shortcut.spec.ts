@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import { firstShortcutMenu, shortcutCategories, staleShortcutStep } from './shortcut'
-import { shortcutCapture } from './shortcut-protocol'
+import { shortcutCapture, stepKey } from './shortcut-protocol'
 import type { CategorySuggestion } from './suggest'
 
 const categories = [
@@ -208,13 +208,33 @@ describe('Shortcut capture', () => {
 			})
 		})
 
+		it('pairs displayed labels with unique keys even when dots map to existing characters', () => {
+			const answer = first({
+				categories: [
+					{ id: 1, name: 'Node.js' },
+					{ id: 2, name: 'Node·js' },
+				],
+				suggestion: null,
+			})
+
+			if (answer.kind !== 'menu') {
+				throw new Error('Expected a category menu')
+			}
+
+			const keys = Object.keys(answer.steps)
+
+			expect(answer.items.slice(0, 2)).toEqual(['Node.js', 'Node·js (2)'])
+			expect(answer.steps).toMatchObject({ 'Node·js': 'save:save:1', 'Node·js (2)': 'save:save:2' })
+			expect(keys.join(' ')).not.toContain('.')
+			expect(answer.items.map(stepKey).toSorted()).toEqual(keys.toSorted())
+		})
+
 		it('returns the clipboard fallback for an empty or stale menu', () => {
 			expect(first({ categories: [] })).toEqual({
 				v: 1,
 				kind: 'done',
 				title: 'Not saved',
 				body: 'Add a category in Settings. The text is on your clipboard.',
-				open: null,
 			})
 			expect(
 				shortcutCategories(captured(), categories, {

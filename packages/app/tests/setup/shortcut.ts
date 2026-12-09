@@ -14,6 +14,19 @@ export async function postShortcutWithoutCredentials(): Promise<Response> {
 	})
 }
 
+export async function postOversizedShortcut(): Promise<Response> {
+	const body = JSON.stringify({ v: 1, input: '界'.repeat(11_000), url: null, step: null })
+
+	return shortcutPost({
+		request: new Request(`${shortcutTestOrigin}/api/shortcut`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body,
+		}),
+		locals: { owner: { id: 1, via: 'device' } },
+	})
+}
+
 export interface ShortcutRequestOptions {
 	readonly bearer?: string
 	readonly session?: boolean

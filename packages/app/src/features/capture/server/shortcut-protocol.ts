@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-const maxInputLength = 12_000
+export const maxShortcutInputLength = 12_000
 
 const maxTextLength = 1000
 
@@ -38,6 +38,11 @@ export function cutText(text: string, max: number): string {
 	return text.slice(0, max).replace(/[\uD800-\uDBFF]$/u, '')
 }
 
+/** Shortcuts interprets dots in dictionary lookups as key paths. */
+export function stepKey(label: string): string {
+	return label.replaceAll('.', '·')
+}
+
 function webUrl(value: string | null): string | null {
 	const url = value?.trim() ?? ''
 	const parsed = URL.parse(url)
@@ -49,7 +54,7 @@ export function shortcutCapture(input: string, url: string | null): ShortcutCapt
 	const link = webUrl(url)
 	const content = input.trim().toWellFormed() || link
 
-	if (content === null || content.length > maxInputLength) {
+	if (content === null || content.length > maxShortcutInputLength) {
 		return null
 	}
 
@@ -72,7 +77,7 @@ function isMode(mode: string | undefined): mode is Mode {
 
 /** Null opens the first menu. Undefined is malformed and rejected before any database work. */
 export function parseShortcutStep(value: string | null): ShortcutStep | null | undefined {
-	if (value === null) {
+	if (value === null || value === 'null') {
 		return null
 	}
 

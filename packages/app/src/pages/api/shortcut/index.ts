@@ -9,10 +9,12 @@ import {
 	shortcutCategories,
 	shortcutOpened,
 	shortcutSaved,
+	shortcutTooLong,
 	staleShortcutStep,
 	suggestShortcut,
 } from '#/features/capture/server/shortcut'
 import {
+	maxShortcutInputLength,
 	parseShortcutStep,
 	shortcutCapture,
 	type ShortcutCapture,
@@ -31,6 +33,8 @@ import { categories, notes } from '#/server/db/schema/notes'
 import { HttpError, readJson, route, type RouteContext } from '#/server/http'
 
 const maxBodyBytes = 32 * 1024
+
+const headers = { 'cache-control': 'no-store' }
 
 const urlSchema = v.pipe(
 	v.string('Send a URL or null.'),
@@ -192,6 +196,10 @@ export const POST = route.authorized<RouteContext>(async ({ request }) => {
 	const capture = shortcutCapture(input, url)
 
 	if (capture === null) {
+		if (input.trim().length > maxShortcutInputLength) {
+			return Response.json(shortcutTooLong, { headers })
+		}
+
 		throw new HttpError(400, {
 			code: 'invalid_body',
 			message: 'Send 1 to 12000 characters of text, or a web URL by itself.',
@@ -201,7 +209,7 @@ export const POST = route.authorized<RouteContext>(async ({ request }) => {
 	try {
 		const answer = await shortcutAnswer(await instanceDb(), capture, step)
 
-		return Response.json(answer, { headers: { 'cache-control': 'no-store' } })
+		return Response.json(answer, { headers })
 	} catch {
 		// Middleware logs the error object. Server and driver errors can include request values.
 		throw new Error('Shortcut capture failed.')

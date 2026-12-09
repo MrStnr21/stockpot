@@ -45,7 +45,7 @@ const doneAnswer = v.object({
 	kind: v.literal('done'),
 	title: v.string(),
 	body: v.string(),
-	open: v.nullable(v.string()),
+	open: v.optional(v.string()),
 })
 
 async function doneFrom(response: Response) {
@@ -117,7 +117,6 @@ describe('POST /api/shortcut', () => {
 				kind: 'done',
 				title: 'Saved: Kafka',
 				body: 'Test category · in tomorrow’s digest',
-				open: null,
 			},
 		])
 		expect(db.select().from(notes).all()).toMatchObject([
@@ -158,7 +157,6 @@ describe('POST /api/shortcut', () => {
 		{ v: 2 },
 		{ input: [] },
 		{ input: '  ', url: 'mailto:team@example.test' },
-		{ input: 'x'.repeat(12_001) },
 		{ url: 'x'.repeat(2049) },
 		{ step: 'save:save:1.2' },
 	])('returns 400 for invalid protocol fields', async (fields) => {
@@ -267,7 +265,7 @@ describe('POST /api/shortcut', () => {
 
 		const repeat = await post({ ...capture, step: `repeat:${categoryId}` })
 
-		expect(await repeat.json()).toMatchObject({ title: 'Saved as a repeat: Kafka', open: null })
+		expect(await repeat.json()).toMatchObject({ title: 'Saved as a repeat: Kafka' })
 		expect(db.select().from(notes).all()).toHaveLength(2)
 	})
 
@@ -288,7 +286,6 @@ describe('POST /api/shortcut', () => {
 			kind: 'done',
 			title: 'Not saved',
 			body: 'Your categories changed. The text is on your clipboard; run the Shortcut again.',
-			open: null,
 		} as const
 
 		expect(await Promise.all(replies.map(async (reply) => doneFrom(reply)))).toEqual([

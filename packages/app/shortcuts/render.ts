@@ -120,6 +120,16 @@ export function action(
 	}
 }
 
+export function notify(
+	title: string | PlistDictionary,
+	body: string | PlistDictionary,
+): PlistDictionary {
+	return action('notification', {
+		WFNotificationActionTitle: title,
+		WFNotificationActionBody: body,
+	})
+}
+
 interface ControlParameters {
 	readonly mode: 0 | 1 | 2
 	readonly parameters?: PlistDictionary
