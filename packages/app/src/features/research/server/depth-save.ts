@@ -3,20 +3,24 @@
 
 import { and, eq, isNull } from 'drizzle-orm'
 
-import type { Card } from '#/features/research/shared/formats'
-import type { FormatId } from '#/lib/format-ids'
 import type { Db } from '#/server/db/client'
 import { explanations } from '#/server/db/schema/explanations'
 import { notes } from '#/server/db/schema/notes'
 import type { CardInput } from '#/server/engines/contract'
-import { promptVersion } from '#/server/engines/prompt'
-import type { CardResult } from '#/server/engines/router'
+import { promptVersion as enginePromptVersion } from '#/server/engines/prompt'
+
+import type { Transaction } from './assemble'
+import type { CardToSave } from './save'
 
 /** What saving a level needs of the task that asked for it (`DeeperTask` in depth.ts). */
 interface LevelTask {
 	readonly noteId: number
 	readonly depth: 2 | 3
-	readonly input: Pick<CardInput, 'output' | 'language'>
+	readonly promptVersion?: string
+	readonly input: {
+		readonly output: Pick<CardInput['output'], 'id'>
+		readonly language: string
+	}
 }
 
 /**
@@ -25,9 +29,9 @@ interface LevelTask {
  * wins). `firstWrite` is false when a draft stood there, which the new card replaces.
  */
 export function saveLevel(
-	db: Db,
-	{ noteId, depth, input }: LevelTask,
-	result: CardResult<Card<FormatId, 2 | 3>>,
+	db: Db | Transaction,
+	{ noteId, depth, input, promptVersion = enginePromptVersion }: LevelTask,
+	result: CardToSave,
 ): { firstWrite: boolean } | null {
 	return db.transaction(
 		(tx) => {
