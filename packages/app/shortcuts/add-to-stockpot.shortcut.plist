@@ -2227,7 +2227,7 @@
 				<key>WFWorkflowActionParameters</key>
 				<dict>
 					<key>WFNotificationActionBody</key>
-					<string>Too long for one note (over 12,000 characters). The text is on your clipboard.</string>
+					<string>Too long for one note. The text is on your clipboard; paste a shorter selection.</string>
 					<key>WFNotificationActionTitle</key>
 					<string>Not saved</string>
 				</dict>

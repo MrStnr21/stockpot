@@ -58,7 +58,7 @@ describe('Shortcut route access', () => {
 		expect(revoked.status).toBe(401)
 	})
 
-	it('returns a clipboard banner for a valid capture over 12,000 characters', async () => {
+	it('returns a clipboard banner for a valid capture beyond the input limit', async () => {
 		const input = ` ${'x'.repeat(12_001)} `
 		const body = JSON.stringify({ ...capture, input })
 
@@ -72,7 +72,7 @@ describe('Shortcut route access', () => {
 					v: 1,
 					kind: 'done',
 					title: 'Not saved',
-					body: 'Too long for one note (over 12,000 characters). The text is on your clipboard.',
+					body: 'Too long for one note. The text is on your clipboard; paste a shorter selection.',
 				},
 			],
 		)

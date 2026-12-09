@@ -159,7 +159,7 @@ describe('Add to stockpot Shortcut', () => {
 			{
 				WFNotificationActionTitle: 'Not saved',
 				WFNotificationActionBody:
-					'Too long for one note (over 12,000 characters). The text is on your clipboard.',
+					'Too long for one note. The text is on your clipboard; paste a shorter selection.',
 			},
 			unreachable,
 			unreachable,
@@ -266,7 +266,7 @@ describe('Add to stockpot Shortcut', () => {
 		expect(tooLong).toEqual({
 			WFNotificationActionTitle: 'Not saved',
 			WFNotificationActionBody:
-				'Too long for one note (over 12,000 characters). The text is on your clipboard.',
+				'Too long for one note. The text is on your clipboard; paste a shorter selection.',
 		})
 		expect(unreachable).toEqual({
 			WFNotificationActionTitle: 'Can’t reach your server',

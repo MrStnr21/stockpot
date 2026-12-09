@@ -151,7 +151,7 @@ const noCategories = done('Not saved', `Add a category in Settings. ${onClipboar
 
 export const shortcutTooLong = done(
 	'Not saved',
-	`Too long for one note (over 12,000 characters). ${onClipboard}`,
+	'Too long for one note. The text is on your clipboard; paste a shorter selection.',
 )
 
 export const staleShortcutStep = done(

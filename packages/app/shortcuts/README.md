@@ -37,7 +37,8 @@ instance over HTTPS. With the Shortcut in Favourites, check that a Safari select
 its page URL in at most three taps. Try Siri, the Action button on a supported model, cancellation
 and an offline run. Revoke the test device, then pair again and repeat the check after resetting
 the test instance’s owner password. CI checks that the built plist reads the route’s nested
-errors and uses **This device is signed out** for `unauthorized` and **Not saved** for
-`body_too_large`. On the iPhone, confirm whether Shortcuts displays the corresponding banner
-or iOS stops first with its own alert for a 401 or 413 response.
+errors and uses **This device is signed out** for `unauthorized`. For `body_too_large`, the
+**Not saved** banner asks you to paste a shorter selection from the clipboard. On the iPhone,
+confirm whether Shortcuts displays the corresponding banner or iOS stops first with its own
+alert for a 401 or 413 response.
 The pairing steps are in the [iPhone guide](../../../docs/install/shortcut.md).

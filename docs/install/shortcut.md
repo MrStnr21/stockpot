@@ -48,9 +48,9 @@ HTTPS. Set `STOCKPOT_PUBLIC_ORIGIN` to that HTTPS address. If you use
 
 **Saved** can report a category and digest, a merge into an earlier note, or a save that succeeded
 without starting research. If a save kept only the first 5,000 characters, the banner says so.
-Captures over 12,000 characters get a **Not saved** banner and stay on the clipboard. A capture
-can also exceed the request size limit with fewer characters. Shortcuts shows the same banner
-if iOS passes the server’s size error through. Paste a shorter selection and try again.
+If a capture is too long for one note or exceeds the request size limit, the **Not saved** banner
+asks you to paste a shorter selection from the clipboard. For a request size error, Shortcuts
+shows the banner if iOS passes the server’s reply through.
 If a **Not saved** banner mentions categories, follow its instructions to add a category in
 Settings or run the Shortcut again after a category change.
 

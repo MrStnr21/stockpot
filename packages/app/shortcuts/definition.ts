@@ -252,7 +252,7 @@ const responseActions = [
 	condition('Body too large', output('Error code'), { code: 4, operand: 'body_too_large' }),
 	notify(
 		'Not saved',
-		'Too long for one note (over 12,000 characters). The text is on your clipboard.',
+		'Too long for one note. The text is on your clipboard; paste a shorter selection.',
 	),
 	stop,
 	control('conditional', 'Body too large', 2),
