@@ -91,6 +91,19 @@ describe('createRateLimiter', () => {
 		expect(retryAfter('POST', '/api/suggest', 'session')).toBeNull()
 	})
 
+	it('counts Shortcut posts under a 30-per-minute rule for each credential type', () => {
+		for (let request = 0; request < 30; request += 1) {
+			expect(retryAfter('POST', '/api/shortcut', 'device')).toBeNull()
+		}
+
+		expect(retryAfter('POST', '/api/shortcut', 'device')).toBe(60)
+		expect(retryAfter('POST', '/api/shortcut', 'session')).toBeNull()
+		expect(retryAfter('GET', '/api/shortcut', 'device')).toBeNull()
+		expect(warn.mock.calls).toEqual([['Rate limit reached', { rule: 'shortcut', via: 'device' }]])
+		setSystemTime(new Date(start + 60_000))
+		expect(retryAfter('POST', '/api/shortcut', 'device')).toBeNull()
+	})
+
 	it('counts research and suggestions under their first match only', () => {
 		fillSuggestions()
 

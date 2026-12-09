@@ -8,7 +8,8 @@
   index. SQLite also writes changes to its write-ahead log (`stockpot.db-wal`).
 - The database stores the owner’s password hash, hashed session and device tokens, browser records,
   and Web Push subscription endpoints and encryption keys. Engine API keys and the VAPID private key
-  are stored in plaintext. Settings responses show only whether engine keys are set. See
+  are stored in plaintext. Settings responses show only whether engine keys are set. For iPhone
+  device pairing and revocation, see [Capture from your iPhone](install/shortcut.md). See
   [Keys and secrets](security.md#keys-and-secrets) and
   [how to protect the data directory](configure.md#environment-variables).
 - The server keeps the [latest 14 nightly database backups](install/restore.md#the-daily-backup) in
@@ -16,7 +17,7 @@
   (`stockpot.db.pre-migration`) or an export snapshot in `exports/` can contain the same secrets
   as the live database.
 - [Structured logs](configure.md#health-logs-and-metrics) redact fields whose names suggest secrets.
-  The setup code is printed as part of the log message so the operator can claim the instance.
+  The initial account setup code is printed in the log so the operator can claim the instance.
 - The server keeps recent category suggestions and their inputs in memory so repeated requests
   can share a result.
 

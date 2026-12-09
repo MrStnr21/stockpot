@@ -16,6 +16,7 @@ import { advanceOnboarding, readOnboarding } from '#/features/settings/server/on
 import { readSettingsOverview } from '#/features/settings/server/overview'
 import { shortcutInstallUrl } from '#/features/settings/shared/links'
 import { onboardingFormSchema, type OnboardingState } from '#/features/settings/shared/onboarding'
+import { shortcutPairing } from '#/features/settings/shared/shortcut-pairing'
 import Layout from '#/layouts/layout.astro'
 import { pickLocale, t } from '#/lib/i18n'
 import { config } from '#/server/config'
@@ -115,52 +116,63 @@ const sample = {
 ---
 
 <Layout title={strings.title} lang={locale}>
-	<form method="post" action="/onboarding">
-		<input type="hidden" name="step" value={state.step} />
-		{state.step === 'engine' && (
-			<OnboardingFrame step={2} title={strings.engine.title} text={strings.engine.text}>
-				<OnboardingEngine
-					client:load
-					{...engineInputs()}
-					{locale}
-					strings={{
-						engine: strings.engine,
-						settings: {
-							testOutcome: messages.settings.testOutcome,
-							engineState: messages.settings.engineState,
-							errors: messages.settings.errors,
-						},
-					}}
-				/>
-			</OnboardingFrame>
-		)}
-		{state.step === 'home' && <OnboardingHome {strings} origin={config.publicOrigin} />}
-		{state.step === 'notifications' && (
-			<OnboardingFrame
-				step={4}
-				title={strings.notifications.title}
-				text={strings.notifications.text.replaceAll('{time}', digestTime())}
-			>
-				<!-- DES-5 `.onb-notif`: what the morning notification looks like. -->
-				<div class="flex gap-3 rounded-lg border border-line bg-surface px-3.5 py-3 shadow-card">
-					<span class="grid size-9 shrink-0 place-items-center rounded-sm bg-accent-soft text-accent-ink">
-						<Icon name="pot" class="size-5" />
-					</span>
-					<span class="flex min-w-0 flex-col gap-0.5 font-ui">
-						<span class="text-label text-ink">{sample.title}</span>
-						<span class="text-body-s text-ink-2">{sample.more}</span>
-					</span>
-				</div>
-				<PushStep
-					slot="foot"
-					client:load
-					{publicKey}
-					strings={messages.push}
-					labels={{ allow, notNow, continue: next, tryAgain, openFromHomeScreen }}
-				/>
-			</OnboardingFrame>
-		)}
-		{state.step === 'shortcut' && <OnboardingShortcut {strings} installUrl={shortcutInstallUrl} />}
-		{state.step === 'done' && <OnboardingDone {strings} {state} {...doneInputs()} />}
-	</form>
+	{state.step === 'shortcut' ? (
+		<OnboardingShortcut
+			{strings}
+			settings={{
+				devices: messages.settings.devices,
+				errors: messages.settings.errors,
+				shortcut: messages.settings.shortcut,
+			}}
+			pairing={shortcutPairing(config.publicOrigin, shortcutInstallUrl)}
+		/>
+	) : (
+		<form method="post" action="/onboarding">
+			<input type="hidden" name="step" value={state.step} />
+			{state.step === 'engine' && (
+				<OnboardingFrame step={2} title={strings.engine.title} text={strings.engine.text}>
+					<OnboardingEngine
+						client:load
+						{...engineInputs()}
+						{locale}
+						strings={{
+							engine: strings.engine,
+							settings: {
+								testOutcome: messages.settings.testOutcome,
+								engineState: messages.settings.engineState,
+								errors: messages.settings.errors,
+							},
+						}}
+					/>
+				</OnboardingFrame>
+			)}
+			{state.step === 'home' && <OnboardingHome {strings} origin={config.publicOrigin} />}
+			{state.step === 'notifications' && (
+				<OnboardingFrame
+					step={4}
+					title={strings.notifications.title}
+					text={strings.notifications.text.replaceAll('{time}', digestTime())}
+				>
+					<!-- DES-5 `.onb-notif`: what the morning notification looks like. -->
+					<div class="flex gap-3 rounded-lg border border-line bg-surface px-3.5 py-3 shadow-card">
+						<span class="grid size-9 shrink-0 place-items-center rounded-sm bg-accent-soft text-accent-ink">
+							<Icon name="pot" class="size-5" />
+						</span>
+						<span class="flex min-w-0 flex-col gap-0.5 font-ui">
+							<span class="text-label text-ink">{sample.title}</span>
+							<span class="text-body-s text-ink-2">{sample.more}</span>
+						</span>
+					</div>
+					<PushStep
+						slot="foot"
+						client:load
+						{publicKey}
+						strings={messages.push}
+						labels={{ allow, notNow, continue: next, tryAgain, openFromHomeScreen }}
+					/>
+				</OnboardingFrame>
+			)}
+			{state.step === 'done' && <OnboardingDone {strings} {state} {...doneInputs()} />}
+		</form>
+	)}
 </Layout>

@@ -6,7 +6,7 @@ import { faker } from '@faker-js/faker'
 import { expect, test } from '@playwright/test'
 
 import { ownerServer } from './owner-server'
-import { attach, hydrated, settingsPages } from './settings-pages'
+import { attach, hydrated, settingsPages, shortcutBlockMessage } from './settings-pages'
 
 const { origin, startServer, createOwner, signIn } = ownerServer(10)
 
@@ -190,6 +190,17 @@ test.describe('settings', () => {
 		const left = await categoryIds(page)
 
 		expect(left.has('Technology')).toBe(false)
+	})
+
+	test('keeps Shortcut pairing unavailable on this instance', async ({ page }) => {
+		await open(page, '/settings/devices')
+		const shortcut = page.getByRole('article', { name: 'Add to stockpot' })
+		await expect(shortcut.getByText(shortcutBlockMessage)).toBeVisible()
+		await expect(shortcut.getByRole('link', { name: 'Install the Shortcut' })).toHaveCount(0)
+
+		await open(page, '/settings/devices/new?for=shortcut')
+		await expect(page.getByText(shortcutBlockMessage)).toBeVisible()
+		await expect(page.getByRole('button', { name: 'Create', exact: true })).toHaveCount(0)
 	})
 
 	test('adds a device whose token shows once, then revokes it', async ({ page }) => {

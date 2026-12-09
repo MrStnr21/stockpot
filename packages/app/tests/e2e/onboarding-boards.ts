@@ -5,6 +5,7 @@ import { faker } from '@faker-js/faker'
 import { expect, type Page } from '@playwright/test'
 
 import {
+	expectShortcutUnavailable,
 	expectStep,
 	pasteRejectedKey,
 	rejectKeys,
@@ -53,7 +54,7 @@ export function boardWalks(flow: Flow) {
 		await shoot(page, '05')
 
 		await page.getByRole('button', { name: 'Continue' }).click()
-		await expect(page.getByText('Not available yet')).toBeVisible()
+		await expectShortcutUnavailable(page)
 		await shoot(page, '06')
 
 		await page.getByRole('button', { name: 'Continue' }).click()

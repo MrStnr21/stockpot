@@ -96,13 +96,12 @@ export const onboardingRu: OnboardingMessages = {
 	},
 	shortcut: {
 		title: 'Записывайте откуда угодно',
-		text: 'Быстрая команда добавляет stockpot в меню «Поделиться», Siri и кнопку действия. Токен устройства уже внутри.',
+		text: 'Быстрая команда добавляет stockpot в меню «Поделиться», Siri и кнопку действия. При установке вставьте её код настройки один раз.',
 		textLater: 'Быстрая команда добавляет stockpot в меню «Поделиться», Siri и кнопку действия.',
 		sharePre: 'Поделитесь любым текстом через ',
 		shareTarget: 'Add to stockpot',
 		siriPre: 'Или скажите Siri ',
 		siriPhrase: '«Add to stockpot»',
-		install: 'Установить Быструю команду',
 		skip: 'Пропустить',
 		notAvailable: 'Пока недоступно',
 		later:

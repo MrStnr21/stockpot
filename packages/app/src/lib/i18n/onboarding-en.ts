@@ -100,13 +100,12 @@ export const onboardingEn = {
 	},
 	shortcut: {
 		title: 'Capture from anywhere',
-		text: 'The Shortcut adds stockpot to the share sheet, Siri and the Action button. Its device token is already inside.',
+		text: 'The Shortcut adds stockpot to the share sheet, Siri and the Action button. You paste its setup code once while installing.',
 		textLater: 'The Shortcut adds stockpot to the share sheet, Siri and the Action button.',
 		sharePre: 'Share any text to ',
 		shareTarget: 'Add to stockpot',
 		siriPre: 'Or tell Siri ',
 		siriPhrase: '“Add to stockpot”',
-		install: 'Install the Shortcut',
 		skip: 'Skip',
 		notAvailable: 'Not available yet',
 		later:
