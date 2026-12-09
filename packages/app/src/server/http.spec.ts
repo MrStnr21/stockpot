@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, mock, type Mock } from 'bun:test'
 import * as v from 'valibot'
 
-import { HttpError, readJson, route, undeclaredHandlers, type RouteContext } from './http'
+import { HttpError, readJson, readText, route, undeclaredHandlers, type RouteContext } from './http'
 import type { Owner } from './policy'
 
 const url = 'http://localhost:4321/api/notes'
@@ -135,6 +135,51 @@ describe('http', () => {
 			const failure = await failing(contextFor(new Request(url), null)).then(() => '', String)
 
 			expect(failure).toBe('Error: disk full')
+		})
+	})
+
+	describe('readText', () => {
+		it('returns unparsed text and decodes UTF-8 split across chunks at the byte limit', async () => {
+			const bytes = new TextEncoder().encode('é')
+
+			const body = new ReadableStream<Uint8Array>({
+				start(controller) {
+					controller.enqueue(bytes.slice(0, 1))
+					controller.enqueue(bytes.slice(1))
+					controller.close()
+				},
+			})
+
+			const request = new Request(url, {
+				method: 'POST',
+				body,
+				headers: { 'content-type': 'Application/JSON; charset=utf-8' },
+			})
+
+			expect(await readText(request, 2)).toBe('é')
+		})
+
+		it('counts bytes, even if Content-Length understates the stream size', async () => {
+			const request = new Request(url, {
+				method: 'POST',
+				body: streamOf('é'),
+				headers: { 'content-type': 'application/json', 'content-length': '1' },
+			})
+
+			let failure: HttpError | undefined
+
+			try {
+				await readText(request, 1)
+			} catch (error) {
+				if (error instanceof HttpError) {
+					failure = error
+				}
+			}
+
+			expect(failure).toMatchObject({
+				status: 413,
+				details: { code: 'body_too_large' },
+			})
 		})
 	})
 
