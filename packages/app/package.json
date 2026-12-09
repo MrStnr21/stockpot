@@ -31,7 +31,7 @@
 		"@block65/webcrypto-web-push": "2.0.0",
 		"@google/genai": "^3.6.1",
 		"@stockpot/ui": "workspace:*",
-		"@valibot/to-json-schema": "^1.8.0",
+		"@valibot/to-json-schema": "^1.8.1",
 		"astro": "^7.4.13",
 		"drizzle-orm": "1.0.0-rc.6",
 		"svelte": "^5.59.2",
