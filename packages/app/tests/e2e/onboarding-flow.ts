@@ -6,7 +6,7 @@ import { faker } from '@faker-js/faker'
 import { expect, type Page } from '@playwright/test'
 import * as v from 'valibot'
 
-import { attach, hydrated } from './settings-pages'
+import { attach, hydrated, shortcutBlockMessage } from './settings-pages'
 
 const storedOnboarding = v.object({ step: v.string() })
 
@@ -66,6 +66,13 @@ export async function pasteRejectedKey(page: Page): Promise<string> {
 /** The step's title, as its heading. */
 export async function expectStep(page: Page, title: string): Promise<void> {
 	await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+}
+
+export async function expectShortcutUnavailable(page: Page): Promise<void> {
+	await expect(page.getByText(shortcutBlockMessage)).toBeVisible()
+	await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveCount(0)
+	await expect(page.getByRole('button', { name: 'Copy and install' })).toHaveCount(0)
+	await expect(page.getByRole('button', { name: 'Done', exact: true })).toHaveCount(0)
 }
 
 /** The done step's checklist when only the Home Screen was marked done. */

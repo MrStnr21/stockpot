@@ -239,9 +239,15 @@ export const settingsEn = {
 	shortcut: {
 		head: 'Shortcut',
 		name: 'Add to stockpot',
-		text: 'Puts stockpot in the share sheet, Siri and the Action button. Installing makes a new device token and puts it inside.',
+		text: 'Puts stockpot in the share sheet, Siri and the Action button. Installing makes a device token; you paste its setup code into the Shortcut once.',
 		install: 'Install the Shortcut',
 		notAvailable: 'Not available yet',
+		requiresHttps: 'The Shortcut needs an HTTPS address.',
+		httpsGuide: 'Set up HTTPS with Tailscale',
+		setupCode: 'Setup code',
+		setupCodeHint: 'Shown once. Paste it when the Shortcut asks for the setup code.',
+		copyAndInstall: 'Copy and install',
+		copyFailed: 'Could not copy. Select the setup code and copy it',
 	},
 	integrations: {
 		title: 'Integrations',
