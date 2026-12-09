@@ -57,8 +57,8 @@ const writes = { readOnlyHint: false, destructiveHint: false, idempotentHint: tr
 const definitions = [
 	{ name: 'notes_list', annotations: readOnly },
 	{ name: 'note_get', annotations: readOnly },
-	{ name: 'card_save', annotations: { ...writes, openWorldHint: true } },
-	{ name: 'note_mark', annotations: { ...writes, openWorldHint: false } },
+	{ name: 'card_save', annotations: { ...writes, destructiveHint: true, openWorldHint: true } },
+	{ name: 'note_mark', annotations: { ...writes, destructiveHint: true, openWorldHint: false } },
 	{ name: 'research_queue', annotations: { ...writes, openWorldHint: true } },
 ]
 

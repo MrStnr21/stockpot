@@ -30,6 +30,7 @@ export interface NextAgentCard {
 
 type SaveError =
 	| { readonly error: 'not_found' | 'archived' | 'private_no_term' | 'no_category' }
+	| { readonly error: 'link_check_timeout' }
 	| { readonly error: 'wrong_depth'; readonly expected: Depth | null }
 	| { readonly error: 'invalid_card'; readonly issues: string[] }
 
@@ -232,13 +233,19 @@ export async function saveAgentCard(
 
 	// The network wait is bounded and runs between transactions.
 	const linkSignal = AbortSignal.any([signal, AbortSignal.timeout(15_000)])
+	const linkCheck = { open: openLink, signal: linkSignal }
+	let output
 
-	const output = await checkSources(
-		{ ...parsed.output, sources },
-		{ open: openLink, signal: linkSignal },
-	)
+	try {
+		output = await checkSources({ ...parsed.output, sources }, linkCheck)
+		linkSignal.throwIfAborted()
+	} catch (error) {
+		if (linkSignal.aborted) {
+			return { error: 'link_check_timeout' }
+		}
 
-	linkSignal.throwIfAborted()
+		throw error
+	}
 
 	return db.transaction(
 		(tx): SaveOutcome | SaveError => {

@@ -287,9 +287,7 @@ describe('cards for MCP', () => {
 			{ noteId: note.id, depth: 1, card: briefCardFactory.build() },
 		)
 
-		expect(await Promise.allSettled([saveAborted])).toMatchObject([
-			{ status: 'rejected', reason: { name: 'AbortError' } },
-		])
+		expect(await saveAborted).toEqual({ error: 'link_check_timeout' })
 		expect(savedRows(note.id)).toEqual([])
 	})
 })

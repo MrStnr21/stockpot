@@ -68,7 +68,10 @@ type SaveCardResult =
 			readonly uncertain: boolean
 			readonly replacedDraft: boolean
 	  }
-	| { readonly error: 'not_found' | 'archived' | 'private_no_term' | 'no_category' }
+	| {
+			readonly error:
+				'not_found' | 'archived' | 'private_no_term' | 'no_category' | 'link_check_timeout'
+	  }
 	| { readonly error: 'wrong_depth'; readonly expected: Depth | null }
 	| { readonly error: 'invalid_card'; readonly issues: readonly string[] }
 
@@ -100,6 +103,7 @@ interface JobsUnavailable {
 
 export interface McpPorts {
 	readonly listNotes: (query: NoteQuery) => NotesPage
+	readonly noteCursor: (note: Pick<ListedNote, 'createdAt' | 'id'>) => string
 	readonly getNote: (id: number) => (ListedNote & { readonly context: string | null }) | undefined
 	readonly readCards: (id: number) => readonly AgentCard[]
 	readonly nextCard: (id: number) => NextCard | null

@@ -17,6 +17,7 @@ export const absentNote: ReturnType<McpPorts['getNote']> = undefined
 
 export const unusedPorts: McpPorts = {
 	listNotes: unexpectedPort,
+	noteCursor: unexpectedPort,
 	getNote: unexpectedPort,
 	readCards: unexpectedPort,
 	nextCard: unexpectedPort,

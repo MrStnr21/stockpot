@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { Buffer } from 'node:buffer'
 import * as v from 'valibot'
 
 import { noteStatuses } from '#/server/db/schema/notes'
@@ -88,6 +89,31 @@ function visibleNote(note: ListedNote): ListedNote {
 	}
 }
 
+const notesBudgetBytes = 192 * 1024
+
+function fitNotes(page: readonly ListedNote[]): ListedNote[] {
+	const notes: ListedNote[] = []
+	// The array brackets appear in both copies.
+	let bytes = 4
+
+	for (const row of page) {
+		const note = visibleNote(row)
+		const json = JSON.stringify(note)
+		// Count both structured JSON and its escaped text copy, excluding the outer string quotes.
+		bytes += Buffer.byteLength(json) + Buffer.byteLength(JSON.stringify(json)) - 2
+
+		if (notes.length > 0 && bytes > notesBudgetBytes) {
+			break
+		}
+
+		notes.push(note)
+		// A comma in each copy if another note follows.
+		bytes += 2
+	}
+
+	return notes
+}
+
 function listNotes(input: ListInput, ports: McpPorts): ToolOutput {
 	const timeZone = ports.timeZone()
 	const range = noteRange(input, ports.now, timeZone)
@@ -103,15 +129,21 @@ function listNotes(input: ListInput, ports: McpPorts): ToolOutput {
 		return toolError(page)
 	}
 
+	const notes = fitNotes(page.notes)
+	const last = notes.at(-1)
+
+	const nextCursor =
+		last && notes.length < page.notes.length ? ports.noteCursor(last) : page.nextCursor
+
 	return {
-		count: page.notes.length,
+		count: notes.length,
 		isError: false,
 		data: {
 			timeZone,
 			range:
 				range === null ? null : { from: range.from.toISOString(), to: range.before.toISOString() },
-			notes: page.notes.map(visibleNote),
-			nextCursor: page.nextCursor,
+			notes,
+			nextCursor,
 		},
 	}
 }
@@ -219,7 +251,7 @@ const tools = {
 		{
 			title: 'Save a research card',
 			description: 'Save the next research card using the depth and schema returned by note_get.',
-			annotations: { ...write, openWorldHint: true },
+			annotations: { ...write, destructiveHint: true, openWorldHint: true },
 		},
 		saveInput,
 		saveCard,
@@ -228,7 +260,7 @@ const tools = {
 		{
 			title: 'Mark a note',
 			description: 'Mark a note read, unread, archived, kept, or unkept.',
-			annotations: { ...write, openWorldHint: false },
+			annotations: { ...write, destructiveHint: true, openWorldHint: false },
 		},
 		markInput,
 		markNote,

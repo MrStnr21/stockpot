@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import type { McpPorts } from '#/features/integrations/mcp/server'
-import { changeNote, getAgentNote, listAgentNotes } from '#/features/notes/server'
+import { changeNote, encodeCursor, getAgentNote, listAgentNotes } from '#/features/notes/server'
 import {
 	nextAgentCard,
 	readAgentCards,
@@ -74,6 +74,7 @@ export async function instanceMcpPorts(signal: AbortSignal): Promise<McpPorts> {
 
 	return {
 		listNotes: (query) => listAgentNotes(db, query),
+		noteCursor: ({ createdAt, id }) => encodeCursor({ createdAt: new Date(createdAt), id }),
 		getNote: (id) => getAgentNote(db, id),
 		readCards: (id) => readAgentCards(db, id),
 		nextCard: (id) => nextAgentCard(db, id),

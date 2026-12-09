@@ -21,6 +21,7 @@ import { toPublicNote, type NoteRow, type PublicNote, type Queries } from './ser
 
 export {
 	bulkChangeSchema,
+	encodeCursor,
 	newNoteSchema,
 	noteChangeSchema,
 	noteIdSchema,

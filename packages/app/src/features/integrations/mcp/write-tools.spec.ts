@@ -42,6 +42,7 @@ describe('MCP write tools', () => {
 			{ error: 'archived' },
 			{ error: 'private_no_term' },
 			{ error: 'no_category' },
+			{ error: 'link_check_timeout' },
 			{ error: 'wrong_depth', expected: 2 },
 			{ error: 'wrong_depth', expected: null },
 			{ error: 'invalid_card', issues: ['card.sources: Value does not match the card schema.'] },

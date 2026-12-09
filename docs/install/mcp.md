@@ -126,7 +126,8 @@ tools in order:
 ## Tool access and limits
 
 - `notes_list` lists up to 50 notes per page, 20 by default. It accepts a single day or an
-  inclusive date range of up to 31 days, plus optional category and status filters.
+  inclusive date range of up to 31 days, plus optional category and status filters. Large notes
+  can shorten a page. Follow `nextCursor` even when a page has fewer notes than requested.
 - `note_get` reads one note and up to one card per depth. For a private note, the client receives
   the term and metadata such as status and card depths. Its text, context, URL and existing cards
   stay on the server. A private note needs a term to accept a card.

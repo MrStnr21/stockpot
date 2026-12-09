@@ -226,4 +226,45 @@ describe('MCP note-to-card flow', () => {
 			structuredContent: { error: 'not_found' },
 		})
 	})
+
+	it('continues after the last note when the serialized page reaches its byte budget', async () => {
+		const created = await noteRowFactory.transient({ db }).createList(50, {
+			createdAt: new Date('2026-11-27T10:00:00Z'),
+			text: 'я'.repeat(1000),
+			url: `https://example.test/${'a'.repeat(600)}`,
+		})
+
+		const listedNote = v.object({ id: v.number() })
+
+		const pageSchema = v.object({
+			notes: v.array(listedNote),
+			nextCursor: v.nullable(v.string()),
+		})
+
+		const first = await call(modernVersion, 'notes_list', { limit: 50 })
+		const firstPage = v.parse(pageSchema, first.structuredContent)
+		const cursor = v.parse(v.string(), firstPage.nextCursor)
+		const second = await call(modernVersion, 'notes_list', { limit: 50, cursor })
+		const secondPage = v.parse(pageSchema, second.structuredContent)
+
+		expect(first.isError).toBe(false)
+		expect(firstPage.notes.length).toBeGreaterThan(0)
+		expect(firstPage.notes.length).toBeLessThan(50)
+		expect(second.isError).toBe(false)
+		expect(secondPage.nextCursor).toBeNull()
+		expect([...firstPage.notes, ...secondPage.notes].map(({ id }) => id)).toEqual(
+			created.map(({ id }) => id).toReversed(),
+		)
+	})
+
+	it('includes a single note even when it exceeds the notes budget', async () => {
+		const text = 'я'.repeat(50 * 1024)
+		const { id } = await noteRowFactory.transient({ db }).create({ text })
+		const listed = await call(modernVersion, 'notes_list', { limit: 50 })
+
+		expect(listed).toMatchObject({
+			isError: false,
+			structuredContent: { notes: [{ id, text }], nextCursor: null },
+		})
+	})
 })
