@@ -38,6 +38,13 @@ describe('card panel levels', () => {
 	describe('a deeper level', () => {
 		const first = { card: levelCard('technology', 1) }
 
+		const failure = {
+			kind: 'error',
+			cause: null,
+			attempts: 1,
+			at: '2026-11-19T06:41:00Z',
+		} as const
+
 		it('shows a written level 2 with its own flag', () => {
 			const second = levelCard('technology', 2, { isUncertain: true })
 			const view = withLevels(first, { card: second })
@@ -85,10 +92,36 @@ describe('card panel levels', () => {
 		it('offers the next level with Research now, and the one after it with nothing', () => {
 			const view = withLevels(first)
 
+			expect(view.levels[1]).not.toHaveProperty('failure')
 			expect([summary(cardLayout(view, 2)), summary(cardLayout(view, 3))]).toMatchObject([
 				{ panel: 'levelNotWritten', buttons: ['researchLevel'] },
 				{ panel: 'levelAfter', buttons: [] },
 			])
+		})
+
+		it.each([
+			{ cause: null, buttons: ['retryLevel'] },
+			{ cause: 'no_engine', buttons: ['retryLevel', 'engineSettings'] },
+		] as const)('shows a failure on the next level with cause $cause', ({ cause, buttons }) => {
+			const layout = cardLayout(withLevels(first, { failure: { ...failure, cause } }), 2)
+
+			expect(layout.panel).toMatchObject({ reason: 'levelFailed', tone: 'danger', buttons })
+			expect(layout.levels?.[1].state).toBe('none')
+		})
+
+		it.each([
+			{ job: jobView(), reason: 'levelTonight' },
+			{ job: writing, reason: 'levelResearching' },
+		])('shows $reason while an active job is present', ({ job, reason }) => {
+			const layout = cardLayout(withLevels(first, { job, failure }), 2)
+
+			expect(layout.panel).toMatchObject({ reason })
+		})
+
+		it('keeps level 3 waiting for level 2 while it is unwritten', () => {
+			const view = withLevels(first, {}, { failure })
+
+			expect(cardLayout(view, 3).panel).toMatchObject({ reason: 'levelAfter', buttons: [] })
 		})
 	})
 

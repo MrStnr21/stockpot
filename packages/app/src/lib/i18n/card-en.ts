@@ -124,6 +124,10 @@ export const cardEn = {
 	failedOther: 'The engine couldn’t write it. Check the engine in Settings if this repeats.',
 	failedAdvice: 'Try again, or change the category first.',
 	failedNoEngine: 'No engine is set up to write it. Add one in Engine settings, then try again.',
+	levelFailedTitle: 'Couldn’t write this level',
+	levelFailedOther: 'The engine couldn’t write it. Check the engine in Settings if this repeats.',
+	levelFailedNoEngine:
+		'No engine is set up to write it. Add one in Engine settings, then try again.',
 	kindTimeout: 'Timeout',
 	kindInvalid: 'Answer didn’t fit',
 	kindAuth: 'Key rejected',

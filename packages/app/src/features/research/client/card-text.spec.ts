@@ -9,12 +9,12 @@ import { cardRu } from '#/lib/i18n/card-ru'
 
 import type { CardView } from '../shared/card-view'
 import { cardLayout, type BlocksPanel, type Depth, type WaitPanel } from './card-panel'
+import { stepText } from './card-steps'
 import {
 	bannerTexts,
 	engineName,
 	levelName,
 	metaLine,
-	stepText,
 	waitTexts,
 	type TextContext,
 } from './card-text'

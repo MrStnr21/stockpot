@@ -126,9 +126,9 @@ describe('readCardView', () => {
 			facts: null,
 			readingMinutes: null,
 			levels: [
-				{ depth: 1, job: null, card: null },
-				{ depth: 2, job: null, card: null },
-				{ depth: 3, job: null, card: null },
+				{ depth: 1, job: null, card: null, failure: null },
+				{ depth: 2, job: null, card: null, failure: null },
+				{ depth: 3, job: null, card: null, failure: null },
 			],
 			research: { job: null, progress: null, failure: null },
 		})

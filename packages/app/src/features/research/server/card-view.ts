@@ -4,7 +4,8 @@
 /*
  * One note's opened card, as `GET /api/notes/:id/card` and the card pages read it: the note and its
  * category, the newest card of each depth level, the jobs that write them, and an idea's progress.
- * Four reads on one handle, each through an index (a spec checks the plans).
+ * Four reads on one handle: the note and cards by index, plus active jobs and failed deeper jobs
+ * through the queue index. Up to three more find the last job by id for a failed note or level.
  */
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import * as v from 'valibot'
@@ -226,7 +227,7 @@ export function readCardView(
 		const job = jobs.levels[depth - 1]
 		const card = row === undefined ? null : levelCard(row, readBlocks(noteId, row, depth), job)
 
-		return { depth, job, card }
+		return { depth, job, card, failure: row === undefined ? jobs.levelFailures[depth - 1] : null }
 	})
 
 	const [one, two, three] = levels

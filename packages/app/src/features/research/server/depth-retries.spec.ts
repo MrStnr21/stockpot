@@ -12,6 +12,8 @@ import { EngineError } from '#/server/engines/contract'
 import { defaultEngines } from '#/server/engines/settings'
 import { log } from '#/server/log'
 
+import { readCardView } from './card-view'
+
 const start = new Date('2026-11-20T10:00:00Z')
 
 const inAnHour = new Date('2026-11-20T11:00:00Z')
@@ -54,6 +56,10 @@ describe('deeper job retries', () => {
 		])
 		expect(harness.cardsOf(note.id)).toMatchObject([{ depth: 1 }])
 		expect(harness.statusOf(note.id)).toBe('read')
+		expect(
+			readCardView(harness.db, { get: () => null }, { noteId: note.id, now: new Date() })?.levels[1]
+				.failure,
+		).toMatchObject({ kind: 'error', cause: 'no_engine', attempts: 1 })
 	})
 
 	it('requeues a now job at the reset with its priority and writes the level then', async () => {
@@ -105,6 +111,10 @@ describe('deeper job retries', () => {
 			expect(harness.cardsOf(note.id)).toMatchObject([{ depth: 1 }])
 			expect(harness.statusOf(note.id)).toBe('read')
 			expect(jobRows(harness.db)).toMatchObject([{ status: 'done', attempts: 1 }])
+			expect(
+				readCardView(harness.db, { get: () => null }, { noteId: note.id, now: new Date() })
+					?.levels[1].failure,
+			).toBeNull()
 			expect(warn).toHaveBeenCalledTimes(1)
 			expect(warn).toHaveBeenCalledWith(expect.any(String), {
 				noteId: note.id,
@@ -128,5 +138,9 @@ describe('deeper job retries', () => {
 		expect(jobRows(harness.db)).toMatchObject([
 			{ status: 'failed', attempts: 3, lastError: 'The engine failed: invalid' },
 		])
+		expect(
+			readCardView(harness.db, { get: () => null }, { noteId: note.id, now: new Date() })?.levels[1]
+				.failure,
+		).toMatchObject({ kind: 'invalid', cause: null, attempts: 3 })
 	})
 })

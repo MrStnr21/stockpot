@@ -51,6 +51,7 @@ describe('card jobs', () => {
 		it('finds no job and no failure for a note without any', () => {
 			expect(noteJobs(db, { id: 1, failed: false }, now)).toEqual({
 				levels: [null, null, null],
+				levelFailures: [null, null, null],
 				failure: null,
 			})
 		})

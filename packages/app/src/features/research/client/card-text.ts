@@ -6,9 +6,8 @@
  * Times are shown in the instance's time zone. `{count}`, `{time}`, `{level}`, `{engine}` and
  * `{language}` are filled in.
  */
-import type { CardView, LevelCard, LevelSet } from '../shared/card-view'
+import type { CardView, FailureView, LevelCard, LevelSet } from '../shared/card-view'
 import type { BlocksPanel, Depth, WaitPanel } from './card-panel'
-import type { ResearchStep } from './card-steps'
 import type { CardStrings } from './card-strings'
 
 export type { CardStrings } from './card-strings'
@@ -122,19 +121,20 @@ const failureKindKeys = {
 	error: 'kindError',
 } as const satisfies Record<string, keyof CardStrings>
 
-function failedTexts(view: CardView, context: TextContext): WaitTexts {
+function failedTexts(failure: FailureView | null, depth: Depth, context: TextContext): WaitTexts {
 	const { strings } = context
-	const { failure } = view.research
+	const first = depth === 1
+	const title = first ? strings.failedTitle : strings.levelFailedTitle
 
 	if (failure?.cause === 'no_engine') {
 		return {
-			title: strings.failedTitle,
-			text: strings.failedNoEngine,
+			title,
+			text: first ? strings.failedNoEngine : strings.levelFailedNoEngine,
 			meta: `${strings.kindNoEngine} · ${clockTime(failure.at, context)}`,
 		}
 	}
 
-	let reason = strings.failedOther
+	let reason = first ? strings.failedOther : strings.levelFailedOther
 
 	if (failure?.kind === 'timeout') {
 		reason = strings.failedTimeout
@@ -151,7 +151,7 @@ function failedTexts(view: CardView, context: TextContext): WaitTexts {
 					clockTime(failure.at, context),
 				].join(' · ')
 
-	return { title: strings.failedTitle, text: `${reason} ${strings.failedAdvice}`, meta }
+	return { title, text: first ? `${reason} ${strings.failedAdvice}` : reason, meta }
 }
 
 /** The title, text and meta of a wait panel. */
@@ -182,7 +182,11 @@ export function waitTexts(view: CardView, panel: WaitPanel, context: TextContext
 		}
 
 		case 'failed': {
-			return failedTexts(view, context)
+			return failedTexts(view.research.failure, 1, context)
+		}
+
+		case 'levelFailed': {
+			return failedTexts(view.levels[panel.depth - 1].failure ?? null, panel.depth, context)
 		}
 
 		case 'levelTonight': {
@@ -207,23 +211,6 @@ export function waitTexts(view: CardView, panel: WaitPanel, context: TextContext
 			return { title: level, text: null, meta: null }
 		}
 	}
-}
-
-/** The words of an idea's research step. */
-export function stepText(strings: CardStrings, step: ResearchStep): string {
-	const count = step.count ?? 0
-
-	const texts: Record<ResearchStep['key'], string> = {
-		planning: strings.stepPlanning,
-		search: strings.stepSearch,
-		write: strings.stepWrite,
-		split: counted(strings.stepSplitOne, strings.stepSplitOther, count),
-		searching: counted(strings.stepSearchingOne, strings.stepSearchingOther, count),
-		searched: counted(strings.stepSearchedOne, strings.stepSearchedOther, count),
-		writing: strings.stepWriting,
-	}
-
-	return texts[step.key]
 }
 
 export interface BannerTexts {

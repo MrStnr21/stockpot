@@ -62,8 +62,9 @@ Anything else an engine throws is an ordinary error, which the job runner retrie
 
 When no configured engine is on the call's path, either because none is set up or because the saved
 fallback order leaves them all out, the router throws `NoEngineError`. The job fails at once with a
-warning that says no engine is configured. A failed note's card explains the problem and links to
-Engine settings. Once an engine is set up, **Try again** or the next nightly run queues the note again.
+warning that says no engine is configured. A failed note's card, or a failed deeper level, explains
+the problem and links to Engine settings. Once an engine is set up, **Try again** queues the job again.
+The next nightly run can also queue a failed note again.
 
 ## Formats
 
@@ -179,6 +180,10 @@ research; Research now, or "Deeper now" in capture, runs it at once. A repeat af
 queues it the same way (DIG-5). Each level is a separate card, in the format of the first card; the
 engine gets the lower levels with the call and must not repeat them. A new level makes a read note
 `ready` again, as it is unread (RES-4).
+
+When a level's last job failed, its tab explains why, offers **Try again**, and links to Engine
+settings if no engine is configured. If the engines reject their keys, the job ends without writing
+the level and the tab offers **Research now** again.
 
 | Level | Purpose                             | Fields                                                                                                                        |
 | ----- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |

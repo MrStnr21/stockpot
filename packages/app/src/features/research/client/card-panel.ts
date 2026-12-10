@@ -29,13 +29,15 @@ export type WaitReason =
 	/** Research now asked for this level and it waits in the queue. */
 	| 'levelQueued'
 	| 'levelResearching'
+	/** A deeper level's last job failed. */
+	| 'levelFailed'
 	/** The next level, which nobody asked for yet. */
 	| 'levelNotWritten'
 	/** A level after one that is not written: it can only come after it. */
 	| 'levelAfter'
 
 export type WaitButton =
-	'researchNow' | 'researchLevel' | 'tryAgain' | 'changeCategory' | 'engineSettings'
+	'researchNow' | 'researchLevel' | 'tryAgain' | 'retryLevel' | 'changeCategory' | 'engineSettings'
 
 export interface WaitPanel {
 	readonly kind: 'wait'
@@ -198,6 +200,17 @@ function deeperLevelWait(view: CardView, depth: 2 | 3): WaitPanel {
 	}
 
 	if (depth === deepestWritten(view) + 1) {
+		const failure = levelOf(view, depth).failure ?? null
+
+		if (failure !== null) {
+			return wait(depth, job, {
+				reason: 'levelFailed',
+				tone: 'danger',
+				icon: 'alert',
+				buttons: failure.cause === 'no_engine' ? ['retryLevel', 'engineSettings'] : ['retryLevel'],
+			})
+		}
+
 		return wait(depth, job, {
 			reason: 'levelNotWritten',
 			icon: 'clock',

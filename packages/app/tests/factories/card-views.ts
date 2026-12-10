@@ -92,10 +92,10 @@ export function cardView(format: FormatId | null, changes: CardViewChanges = {})
 	}
 }
 
-/** A level's card and job, as `levels` takes them. */
-export type LevelParts = Partial<Pick<LevelView, 'card' | 'job'>>
+/** A level's card, job and failure, as `levels` takes them. */
+export type LevelParts = Partial<Pick<LevelView, 'card' | 'job' | 'failure'>>
 
-/** The three levels, each with the card and job given for it. */
+/** The three levels, each with the card, job and failure given for it. */
 export function levels(...given: LevelParts[]): CardView['levels'] {
 	const [one = {}, two = {}, three = {}] = given
 

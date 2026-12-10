@@ -12,6 +12,7 @@ import {
 	failureKinds,
 	type FailureCause,
 	type FailureKind,
+	type FailureView,
 	type JobView,
 } from '#/features/research/shared/card-view'
 import { isNoEngineMessage } from '#/server/engines/no-engine'
@@ -104,6 +105,17 @@ export function failureKind(lastError: string | null): FailureKind {
 	return failureKinds.find((known) => known === kind) ?? 'error'
 }
 
+function failureOf(job: JobSummary): CardFailure {
+	const failure: CardFailure = {
+		kind: failureKind(job.lastError),
+		cause: isNoEngineMessage(job.lastError) ? 'no_engine' : null,
+		attempts: job.attempts,
+		at: (job.finishedAt ?? job.createdAt).toISOString(),
+	}
+
+	return failure satisfies FailureView
+}
+
 /**
  * The failure of the note's newest research job, or `null` when that job did not fail or there is
  * none. A rejected key ends its job as done (pipeline.ts), so an older failed job is never shown for
@@ -112,31 +124,57 @@ export function failureKind(lastError: string | null): FailureKind {
 function lastFailure(db: Queryable, id: number): CardFailure | null {
 	const newest = newestJobForNote(db, 'research', id)
 
-	if (newest?.status !== 'failed') {
-		return null
+	return newest?.status === 'failed' ? failureOf(newest) : null
+}
+
+/**
+ * The failure of a deeper level's last job: the newest failed `deeper` job for the note and depth,
+ * unless a newer job for that level exists in any status (a run that skipped the level ends done).
+ */
+// oxlint-disable-next-line eslint/max-params -- The same failed rows are reused for both depths.
+function levelFailure(
+	db: Queryable,
+	failed: readonly LevelJob[],
+	id: number,
+	depth: 2 | 3,
+): CardFailure | null {
+	let newest: JobSummary | null = null
+
+	for (const candidate of failed) {
+		if (
+			candidate.noteId === id &&
+			candidate.depth === depth &&
+			(newest === null || candidate.job.id > newest.id)
+		) {
+			newest = candidate.job
+		}
 	}
 
-	return {
-		kind: failureKind(newest.lastError),
-		cause: isNoEngineMessage(newest.lastError) ? 'no_engine' : null,
-		attempts: newest.attempts,
-		at: (newest.finishedAt ?? newest.createdAt).toISOString(),
-	}
+	return newest !== null && newestJobForNote(db, 'deeper', id, depth)?.id === newest.id
+		? failureOf(newest)
+		: null
 }
 
 export interface NoteJobs {
 	/** The job each level waits on, level 1 first: the one the worker takes first. */
 	readonly levels: readonly [JobView | null, JobView | null, JobView | null]
+	/** Per level, the failure of its last job while it has no active one; level 1's is `failure`. */
+	readonly levelFailures: readonly [null, CardFailure | null, CardFailure | null]
 	readonly failure: CardFailure | null
 }
 
-/** The note's active jobs per level and, for a failed note, its last failure. */
+/** The note's active jobs and failures per level. */
 export function noteJobs(
 	db: Queryable,
 	{ id, failed }: { id: number; failed: boolean },
 	now: Date,
 ): NoteJobs {
 	const active = jobsOfKinds(db, ['research', 'deeper'], ['queued', 'running'])
+
+	const failedLevels = jobsOfKinds(db, ['deeper'], ['failed'])
+		.map((job) => levelJob(job))
+		.filter((job) => job !== null)
+
 	const first: [JobSummary | null, JobSummary | null, JobSummary | null] = [null, null, null]
 
 	for (const job of active) {
@@ -154,6 +192,11 @@ export function noteJobs(
 
 	return {
 		levels: [view(first[0]), view(first[1]), view(first[2])],
+		levelFailures: [
+			null,
+			first[1] === null ? levelFailure(db, failedLevels, id, 2) : null,
+			first[2] === null ? levelFailure(db, failedLevels, id, 3) : null,
+		],
 		failure: failed ? lastFailure(db, id) : null,
 	}
 }
