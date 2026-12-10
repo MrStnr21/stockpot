@@ -265,11 +265,24 @@ describe('engine view', () => {
 
 		it('skips a set-up engine the stored order leaves out, as the router does', () => {
 			const roles = fallbackRoles(['gemini', 'openai-compatible', 'agent-command'], {
-				configured: new Set<EngineId>(['agent-command']),
+				configured: new Set<EngineId>(['gemini', 'agent-command']),
 				listed: new Set<EngineId>(['gemini', 'openai-compatible']),
 			})
 
 			expect(roles.get('agent-command')).toEqual({ role: 'unlisted' })
+		})
+
+		it('shows the sole configured engine as main even if the stored order leaves it out', () => {
+			const roles = fallbackRoles(['gemini', 'openai-compatible', 'agent-command'], {
+				configured: new Set<EngineId>(['agent-command']),
+				listed: new Set<EngineId>(['gemini', 'openai-compatible']),
+			})
+
+			expect(Object.fromEntries(roles)).toEqual({
+				gemini: { role: 'skipped' },
+				'openai-compatible': { role: 'skipped' },
+				'agent-command': { role: 'main' },
+			})
 		})
 	})
 

@@ -43,3 +43,6 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - A failed background job, such as a research card, now writes a log line with its kind, id and a
   reason that is safe to print, including the redirect reason of an OpenAI-compatible engine
   ([#145](https://github.com/MrStnr21/stockpot/issues/145)).
+- An engine that is the only one configured now takes every call. Before, an instance with only the
+  agent command set wrote no cards, because the starting fallback order does not list it
+  ([#162](https://github.com/MrStnr21/stockpot/issues/162)).

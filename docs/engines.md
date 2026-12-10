@@ -282,10 +282,14 @@ single category, and set the fallback order.
 | `explain`  | `technology`, `comparison`, `concept`, `brief` | Gemini         | `standard` | OpenAI-compatible |
 | `research` | `report`                                       | Gemini         | `deep`     | none              |
 
+- **By default.** An engine that is the only one configured takes every call, `research` included,
+  whatever the routes and the fallback order say. With more than one configured, a call goes to
+  Gemini first and then follows the fallback order, which starts as Gemini, OpenAI-compatible.
 - **No vendor defaults for the agent command.** The agent command engine ships unconfigured
-  ([D3](principles.md#decisions)): an owner who configures one usually routes `explain` and
-  `research` to it (with the same tiers) and keeps Gemini for `suggest`, the fastest engine without
-  search. The fallback order then becomes agent command, Gemini, OpenAI-compatible.
+  ([D3](principles.md#decisions)) and is not in the starting fallback order. Next to another engine,
+  it gets calls once the owner routes a category to it or saves an order that includes it. An owner
+  usually routes `explain` and `research` to it (with the same tiers) and keeps Gemini for
+  `suggest`, the fastest engine without search.
 - **Tiers, not model IDs.** A row names a tier; settings map each engine's tiers to model IDs, and
   the agent command's template receives the tier. Model IDs change often and live in settings; the
   only ones in code are Gemini's starting models for a new instance (see [The Gemini engine](#the-gemini-engine)).
@@ -293,7 +297,6 @@ single category, and set the fallback order.
   order. An engine that is not configured is skipped, the routed one included: the first configured
   engine on the path is then the primary. `research` has no fallback beyond that engine, because
   the OpenAI-compatible engine writes from text only and cannot search; the job waits for the reset.
-  It still runs on a text-only engine when that is the only one configured.
 - **Which engines run the idea loop.** Only Gemini runs the research loop of
   [The Gemini engine](#the-gemini-engine). The agent command and the OpenAI-compatible engines run
   a report as one call within the call's time limit, take effort from the `deep` tier alone (their

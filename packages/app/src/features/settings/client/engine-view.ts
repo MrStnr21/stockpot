@@ -239,16 +239,15 @@ export interface FallbackState {
 }
 
 /**
- * Each engine's role in the order: the router always starts with Gemini (unless a category routes
- * elsewhere) and then follows the stored order, skipping engines that are not set up. So the main
- * engine is the first set-up one of Gemini and then the order, which is not always the first row.
+ * The sole configured engine is main. With multiple engines configured, the main engine for the
+ * default route is the first configured one in Gemini followed by the stored order.
  */
 export function fallbackRoles(
 	order: readonly EngineId[],
 	{ configured, listed }: FallbackState,
 ): Map<EngineId, FallbackRole> {
 	function used(id: EngineId) {
-		return configured.has(id) && (id === 'gemini' || listed.has(id))
+		return configured.has(id) && (configured.size === 1 || id === 'gemini' || listed.has(id))
 	}
 
 	const main = ['gemini' as const, ...order].find((id) => used(id))
