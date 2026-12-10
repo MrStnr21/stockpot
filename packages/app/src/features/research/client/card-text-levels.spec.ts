@@ -71,6 +71,44 @@ describe('waitTexts', () => {
 		})
 	})
 
+	it.each([
+		{
+			locale: 'en',
+			strings: cardEn,
+			expected: {
+				title: 'Couldn’t write this level',
+				text: 'The engine rejected its key. Check it in Engine settings, then try again.',
+				meta: 'Key rejected · 06:41',
+			},
+		},
+		{
+			locale: 'ru',
+			strings: cardRu,
+			expected: {
+				title: 'Не удалось написать этот уровень',
+				text: 'Движок отклонил ключ. Проверьте его в настройках движков и попробуйте снова.',
+				meta: 'Ключ отклонён · 06:41',
+			},
+		},
+	])('explains a rejected key for a level in $locale', ({ strings, locale, expected }) => {
+		const view = withLevel({ failure: { ...error, kind: 'auth' } })
+
+		expect(texts(view, 2, { strings, locale })).toEqual(expected)
+	})
+
+	it('keeps the generic reason and retries for a first card with a rejected key', () => {
+		const view = cardView('concept', {
+			note: { status: 'failed' },
+			research: { failure: { ...error, kind: 'auth' } },
+		})
+
+		expect(texts(view, 1)).toEqual({
+			title: 'Couldn’t write this card',
+			text: 'The engine couldn’t write it. Check the engine in Settings if this repeats. Try again, or change the category first.',
+			meta: 'Key rejected · 0 retries · 06:41',
+		})
+	})
+
 	it('gives a generic reason for a level and keeps the advice for a failed first card', () => {
 		const level = withLevel({ failure: error })
 		const first = cardView('concept', { note: { status: 'failed' }, research: { failure: error } })

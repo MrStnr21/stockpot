@@ -43,7 +43,8 @@ function safeFailure(error: Error | undefined, timedOutError: Error) {
 		}
 
 		if (error instanceof EngineError) {
-			return { reason: `The engine failed: ${error.kind}`, retry }
+			// A rejected key needs the owner: a retry would be rejected again.
+			return { reason: `The engine failed: ${error.kind}`, retry: error.kind !== 'auth' }
 		}
 
 		return { reason: error === timedOutError ? timedOutError.message : 'Unexpected error', retry }
@@ -79,7 +80,10 @@ export interface FailedAttempt {
 	maxAttempts: number
 }
 
-/** Queues the job again after a delay, or fails it when no engine can take the call or attempts run out. */
+/**
+ * Queues the job again after a delay, or fails it when no engine can take the call, an engine
+ * rejected its key, or attempts run out.
+ */
 export function recordFailedAttempt(
 	db: Db,
 	job: JobRow,

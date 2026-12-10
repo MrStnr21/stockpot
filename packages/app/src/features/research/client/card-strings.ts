@@ -44,6 +44,7 @@ export interface CardStrings {
 	readonly levelFailedTitle: string
 	readonly levelFailedOther: string
 	readonly levelFailedNoEngine: string
+	readonly levelFailedAuth: string
 	readonly kindTimeout: string
 	readonly kindInvalid: string
 	readonly kindAuth: string

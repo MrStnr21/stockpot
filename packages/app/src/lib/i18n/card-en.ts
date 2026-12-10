@@ -128,6 +128,7 @@ export const cardEn = {
 	levelFailedOther: 'The engine couldn’t write it. Check the engine in Settings if this repeats.',
 	levelFailedNoEngine:
 		'No engine is set up to write it. Add one in Engine settings, then try again.',
+	levelFailedAuth: 'The engine rejected its key. Check it in Engine settings, then try again.',
 	kindTimeout: 'Timeout',
 	kindInvalid: 'Answer didn’t fit',
 	kindAuth: 'Key rejected',

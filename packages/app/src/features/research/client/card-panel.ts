@@ -204,7 +204,10 @@ function deeperLevelWait(view: CardView, depth: 2 | 3): WaitPanel {
 			reason: 'levelFailed',
 			tone: 'danger',
 			icon: 'alert',
-			buttons: failure.cause === 'no_engine' ? ['retryLevel', 'engineSettings'] : ['retryLevel'],
+			buttons:
+				failure.cause === 'no_engine' || failure.kind === 'auth'
+					? ['retryLevel', 'engineSettings']
+					: ['retryLevel'],
 		})
 	}
 

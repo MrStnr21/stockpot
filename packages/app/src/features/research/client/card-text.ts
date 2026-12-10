@@ -134,6 +134,14 @@ function failedTexts(failure: FailureView | null, depth: Depth, context: TextCon
 		}
 	}
 
+	if (!first && failure?.kind === 'auth') {
+		return {
+			title,
+			text: strings.levelFailedAuth,
+			meta: `${strings.kindAuth} · ${clockTime(failure.at, context)}`,
+		}
+	}
+
 	let reason = first ? strings.failedOther : strings.levelFailedOther
 
 	if (failure?.kind === 'timeout') {

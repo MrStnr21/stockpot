@@ -2,12 +2,14 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from 'bun:test'
+import { storedBody } from '#tests/factories/card-bodies'
+import { explanationRowFactory } from '#tests/factories/explanations'
 import { noteRowFactory } from '#tests/factories/notes'
 import { configuredSettingsFactory } from '#tests/factories/settings'
-import { storeCard } from '#tests/setup/deeper'
 import { advanceBy, advanceTo, jobRows } from '#tests/setup/jobs'
 import { limitedUntil, startResearch, type ResearchHarness } from '#tests/setup/research'
 
+import { explanations } from '#/server/db/schema/explanations'
 import { EngineError } from '#/server/engines/contract'
 import { defaultEngines } from '#/server/engines/settings'
 import { log } from '#/server/log'
@@ -35,9 +37,17 @@ describe('deeper job retries', () => {
 
 	async function noteWithCard() {
 		const note = await noteRowFactory.transient({ db: harness.db }).create({ status: 'read' })
-		await storeCard(harness.db, { noteId: note.id, depth: 1 })
+		const row = explanationRowFactory.build({ noteId: note.id, depth: 1, format: 'brief' })
+
+		row.body = storedBody('brief', 1)
+		harness.db.insert(explanations).values(row).run()
 
 		return note
+	}
+
+	function secondLevelFailure(noteId: number) {
+		return readCardView(harness.db, { get: () => null }, { noteId, now: new Date() })?.levels[1]
+			.failure
 	}
 
 	it('fails once without an engine and leaves the first card and note status', async () => {
@@ -56,10 +66,11 @@ describe('deeper job retries', () => {
 		])
 		expect(harness.cardsOf(note.id)).toMatchObject([{ depth: 1 }])
 		expect(harness.statusOf(note.id)).toBe('read')
-		expect(
-			readCardView(harness.db, { get: () => null }, { noteId: note.id, now: new Date() })?.levels[1]
-				.failure,
-		).toMatchObject({ kind: 'error', cause: 'no_engine', attempts: 1 })
+		expect(secondLevelFailure(note.id)).toMatchObject({
+			kind: 'error',
+			cause: 'no_engine',
+			attempts: 1,
+		})
 	})
 
 	it('requeues a now job at the reset with its priority and writes the level then', async () => {
@@ -103,25 +114,78 @@ describe('deeper job retries', () => {
 			warn.mockRestore()
 		})
 
-		it('writes no level, names the note and depth in the log, and ends the job without a retry', async () => {
+		it('fails once without writing the level or changing the note status', async () => {
 			const note = await noteWithCard()
 
 			await harness.deepen(note.id, 2)
+			const jobs = jobRows(harness.db)
 
 			expect(harness.cardsOf(note.id)).toMatchObject([{ depth: 1 }])
 			expect(harness.statusOf(note.id)).toBe('read')
-			expect(jobRows(harness.db)).toMatchObject([{ status: 'done', attempts: 1 }])
-			expect(
-				readCardView(harness.db, { get: () => null }, { noteId: note.id, now: new Date() })
-					?.levels[1].failure,
-			).toBeNull()
-			expect(warn).toHaveBeenCalledTimes(1)
-			expect(warn).toHaveBeenCalledWith(expect.any(String), {
-				noteId: note.id,
-				depth: 2,
-				kind: 'auth',
-			})
+			expect(jobs).toMatchObject([
+				{ status: 'failed', attempts: 1, lastError: 'The engine failed: auth' },
+			])
+			expect(secondLevelFailure(note.id)).toMatchObject({ kind: 'auth', cause: null, attempts: 1 })
+			expect(harness.gemini.calls).toHaveLength(1)
+			expect(harness.openAi.calls).toHaveLength(1)
+
+			await advanceBy(harness.runner, 3_600_000)
+
+			expect(harness.gemini.calls).toHaveLength(1)
+			expect(harness.openAi.calls).toHaveLength(1)
+			expect(warn.mock.calls).toEqual([
+				[
+					'Job failed',
+					{ kind: 'deeper', id: jobs[0].id, attempt: 1, reason: 'The engine failed: auth' },
+				],
+			])
 		})
+	})
+
+	it('fails with a rejected key when the primary rejects and the fallback is limited', async () => {
+		const note = await noteWithCard()
+		harness.gemini.failure = new EngineError({ kind: 'auth' }, 'The key was rejected')
+		harness.openAi.failure = limitedUntil(inAnHour)
+
+		await harness.deepen(note.id, 2)
+
+		expect(jobRows(harness.db)).toMatchObject([
+			{ status: 'failed', attempts: 1, lastError: 'The engine failed: auth' },
+		])
+		expect(harness.laterDeeper).not.toHaveBeenCalled()
+		expect(harness.openAi.calls).toHaveLength(1)
+		expect(harness.cardsOf(note.id)).toMatchObject([{ depth: 1 }])
+		expect(secondLevelFailure(note.id)).toMatchObject({ kind: 'auth', cause: null, attempts: 1 })
+	})
+
+	it('waits for the reset when the primary is limited and the fallback rejects its key', async () => {
+		const note = await noteWithCard()
+		harness.gemini.failure = limitedUntil(inAnHour)
+		harness.openAi.failure = new EngineError({ kind: 'auth' }, 'The key was rejected')
+
+		await harness.deepen(note.id, 2)
+
+		expect(harness.laterDeeper).toHaveBeenCalledWith(
+			{ noteId: note.id, depth: 2, now: true },
+			inAnHour,
+		)
+		expect(harness.openAi.calls).toHaveLength(1)
+		expect(jobRows(harness.db)).toMatchObject([
+			{ status: 'done', attempts: 1 },
+			{ status: 'queued', attempts: 0, runAt: inAnHour },
+		])
+		expect(secondLevelFailure(note.id)).toBeNull()
+	})
+
+	it('writes the final level when the primary rejects its key and the fallback succeeds', async () => {
+		const note = await noteWithCard()
+		harness.gemini.failure = new EngineError({ kind: 'auth' }, 'The key was rejected')
+
+		await harness.deepen(note.id, 2)
+
+		expect(harness.openAi.calls).toHaveLength(1)
+		expect(harness.cardsOf(note.id)).toMatchObject([{ depth: 1 }, { depth: 2, isDraft: false }])
+		expect(secondLevelFailure(note.id)).toBeNull()
 	})
 
 	it('retries an invalid answer and fails the job after the third attempt, leaving the status', async () => {
@@ -138,9 +202,6 @@ describe('deeper job retries', () => {
 		expect(jobRows(harness.db)).toMatchObject([
 			{ status: 'failed', attempts: 3, lastError: 'The engine failed: invalid' },
 		])
-		expect(
-			readCardView(harness.db, { get: () => null }, { noteId: note.id, now: new Date() })?.levels[1]
-				.failure,
-		).toMatchObject({ kind: 'invalid', cause: null, attempts: 3 })
+		expect(secondLevelFailure(note.id)).toMatchObject({ kind: 'invalid', cause: null, attempts: 3 })
 	})
 })

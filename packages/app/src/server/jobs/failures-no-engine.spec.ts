@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from 'bun:te
 import { createTestDb } from '#tests/setup/db'
 import { advanceBy, jobRows } from '#tests/setup/jobs'
 
+import { EngineError } from '#/server/engines/contract'
 import { NoEngineError } from '#/server/engines/no-engine'
 import { log } from '#/server/log'
 
@@ -76,5 +77,22 @@ describe('recordFailedAttempt', () => {
 				{ kind: 'research', id, attempt: 1, reason: 'Unexpected error', retryInSeconds: 30 },
 			],
 		])
+	})
+
+	it('fails on the first rejected key and logs its fixed reason once', async () => {
+		const reason = 'The engine failed: auth'
+		const { id, jobs } = await runThrowing(new EngineError({ kind: 'auth' }, 'Gemini answered 401'))
+
+		expect(jobs).toMatchObject([{ id, status: 'failed', attempts: 1 }])
+		expect(warned.mock.calls).toEqual([
+			['Job failed', { kind: 'research', id, attempt: 1, reason }],
+		])
+	})
+
+	it('still retries an engine timeout', async () => {
+		const timedOut = new EngineError({ kind: 'timeout', afterMs: 1000 }, 'Timed out')
+		const { id, jobs } = await runThrowing(timedOut)
+
+		expect(jobs).toMatchObject([{ id, status: 'queued', attempts: 1 }])
 	})
 })

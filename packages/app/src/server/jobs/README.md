@@ -45,7 +45,8 @@ runner.enqueue(researchJob, { noteId }, { priority: 'now' })
   to an hour. After its last attempt (5 unless the definition says otherwise) the job is `failed`,
   with the error in `last_error`. Each failed attempt logs a warning with the job's kind, its id,
   the attempt and a reason built from fixed text.
-  A `NoEngineError` fails the job on the first attempt that throws it.
+  A `NoEngineError`, or an engine error of kind `auth` (a rejected key), fails the job on the first
+  attempt that throws it.
 - **Timeouts.** A run that takes longer than its `timeout` (30 minutes unless the definition says
   otherwise; research runs up to 15) counts as a failed attempt and is retried the same way.
 - **Restarts.** Jobs that were `running` when the process stopped go back to the queue on the next
