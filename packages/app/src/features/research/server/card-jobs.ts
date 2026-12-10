@@ -158,7 +158,7 @@ function levelFailure(
 export interface NoteJobs {
 	/** The job each level waits on, level 1 first: the one the worker takes first. */
 	readonly levels: readonly [JobView | null, JobView | null, JobView | null]
-	/** Per level, the failure of its last job while it has no active one; level 1's is `failure`. */
+	/** Per level, the failure of its last job unless one runs or waits for now. Level 1 uses `failure`. */
 	readonly levelFailures: readonly [null, CardFailure | null, CardFailure | null]
 	readonly failure: CardFailure | null
 }
@@ -190,13 +190,21 @@ export function noteJobs(
 		return job === null ? null : jobView(job, active, now)
 	}
 
+	const levels: NoteJobs['levels'] = [view(first[0]), view(first[1]), view(first[2])]
+
+	function failureAt(depth: 2 | 3): CardFailure | null {
+		const job = levels[depth - 1]
+
+		if (job?.state === 'researching' || job?.priority === 'now') {
+			return null
+		}
+
+		return levelFailure(db, failedLevels, id, depth)
+	}
+
 	return {
-		levels: [view(first[0]), view(first[1]), view(first[2])],
-		levelFailures: [
-			null,
-			first[1] === null ? levelFailure(db, failedLevels, id, 2) : null,
-			first[2] === null ? levelFailure(db, failedLevels, id, 3) : null,
-		],
+		levels,
+		levelFailures: [null, failureAt(2), failureAt(3)],
 		failure: failed ? lastFailure(db, id) : null,
 	}
 }

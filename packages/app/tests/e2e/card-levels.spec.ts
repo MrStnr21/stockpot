@@ -17,6 +17,34 @@ async function openCard(page: Page, id: number | undefined) {
 	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(1)
 }
 
+async function expectFailedHandsOn(page: Page, id: number | undefined, heading: string) {
+	await page.setViewportSize({ width: 390, height: 844 })
+	await openCard(page, id)
+	await page.getByRole('tab', { name: 'Hands-on', exact: true }).click()
+	await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+
+	const queued = page.waitForResponse(
+		(response) =>
+			response.url() === `${origin}/api/notes/${id}/deeper` &&
+			response.request().method() === 'POST',
+	)
+
+	await page.getByRole('button', { name: 'Research now', exact: true }).click()
+	const queuedResponse = await queued
+
+	expect(queuedResponse.status()).toBe(202)
+	await expect(page.getByRole('heading', { name: 'Couldn’t write this level' })).toBeVisible({
+		timeout: 15_000,
+	})
+	await expect(
+		page.getByText('No engine is set up to write it. Add one in Engine settings, then try again.', {
+			exact: true,
+		}),
+	).toBeVisible()
+	await page.getByRole('link', { name: 'Engine settings', exact: true }).click()
+	await expect(page).toHaveURL(`${origin}/settings/engines`)
+}
+
 test.describe('deeper card levels', () => {
 	let ids: Map<string, number>
 	let stopServer: (() => Promise<void>) | null = null
@@ -34,34 +62,12 @@ test.describe('deeper card levels', () => {
 	})
 
 	test('explains the failed Hands-on level and links to Engine settings', async ({ page }) => {
-		await page.setViewportSize({ width: 390, height: 844 })
-		const id = ids.get('14')
-		await openCard(page, id)
-		await page.getByRole('tab', { name: 'Hands-on', exact: true }).click()
-		await expect(page.getByRole('heading', { name: 'Hands-on isn’t written yet' })).toBeVisible()
+		await expectFailedHandsOn(page, ids.get('14'), 'Hands-on isn’t written yet')
+	})
 
-		const queued = page.waitForResponse(
-			(response) =>
-				response.url() === `${origin}/api/notes/${id}/deeper` &&
-				response.request().method() === 'POST',
-		)
-
-		await page.getByRole('button', { name: 'Research now', exact: true }).click()
-		const queuedResponse = await queued
-
-		expect(queuedResponse.status()).toBe(202)
-		await expect(page.getByRole('heading', { name: 'Couldn’t write this level' })).toBeVisible({
-			timeout: 15_000,
-		})
-		await expect(
-			page.getByText(
-				'No engine is set up to write it. Add one in Engine settings, then try again.',
-				{
-					exact: true,
-				},
-			),
-		).toBeVisible()
-		await page.getByRole('link', { name: 'Engine settings', exact: true }).click()
-		await expect(page).toHaveURL(`${origin}/settings/engines`)
+	test('explains the failed Hands-on run when the level is queued for the night', async ({
+		page,
+	}) => {
+		await expectFailedHandsOn(page, ids.get('15'), 'Hands-on comes tonight')
 	})
 })

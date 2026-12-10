@@ -10,6 +10,7 @@ import { noteRowFactory } from '#tests/factories/notes'
 import { createTestDb, type TestDb } from '#tests/setup/db'
 
 import { explanations } from '#/server/db/schema/explanations'
+import { insertJob } from '#/server/jobs/queue'
 
 import { noteJobs } from './card-jobs'
 import { readCardView } from './card-view'
@@ -18,7 +19,7 @@ const now = new Date('2026-11-19T09:00:00Z')
 
 const finishedAt = new Date('2026-11-19T06:41:00Z')
 
-const timeout = { kind: 'timeout', cause: null, attempts: 3, at: finishedAt.toISOString() }
+const timeout = { kind: 'timeout', cause: null, attempts: 3, at: finishedAt.toISOString() } as const
 
 describe('noteJobs', () => {
 	let sqlite: Database
@@ -75,6 +76,45 @@ describe('noteJobs', () => {
 			expect(noteJobs(db, { id: 1, failed: false }, now).levelFailures).toEqual([null, null, null])
 		},
 	)
+
+	it.each([
+		{ priority: 'batch', failure: timeout },
+		{ priority: 'now', failure: null },
+	] as const)(
+		'reads a newer failure with a job queued for $priority',
+		async ({ priority, failure }) => {
+			const payload = { noteId: 1, depth: 2 }
+
+			insertJob(db, { kind: 'deeper', payload, priority, runAt: now })
+			await job.create({ payload })
+
+			expect(noteJobs(db, { id: 1, failed: false }, now)).toMatchObject({
+				levels: [null, expect.objectContaining({ state: 'queued', priority }), null],
+				levelFailures: [null, failure, null],
+			})
+		},
+	)
+
+	it('hides a failure when the same level is later queued for the night', async () => {
+		const payload = { noteId: 1, depth: 2 }
+
+		await job.create({ payload })
+		insertJob(db, { kind: 'deeper', payload, priority: 'batch', runAt: now })
+
+		expect(noteJobs(db, { id: 1, failed: false }, now).levelFailures).toEqual([null, null, null])
+	})
+
+	it('keeps a level 2 failure when level 3 is later queued for the night', async () => {
+		await job.create({ payload: { noteId: 1, depth: 2 } })
+		insertJob(db, {
+			kind: 'deeper',
+			payload: { noteId: 1, depth: 3 },
+			priority: 'batch',
+			runAt: now,
+		})
+
+		expect(noteJobs(db, { id: 1, failed: false }, now).levelFailures).toEqual([null, timeout, null])
+	})
 
 	it.each([false, true])('hides the failure behind a card with isDraft=%p', async (isDraft) => {
 		const note = await noteRowFactory.transient({ db }).create({ status: 'read' })

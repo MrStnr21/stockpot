@@ -110,12 +110,25 @@ describe('card panel levels', () => {
 		})
 
 		it.each([
-			{ job: jobView(), reason: 'levelTonight' },
-			{ job: writing, reason: 'levelResearching' },
-		])('shows $reason while an active job is present', ({ job, reason }) => {
-			const layout = cardLayout(withLevels(first, { job, failure }), 2)
+			{ job: jobView(), reason: 'levelFailed', buttons: ['retryLevel', 'engineSettings'] },
+			{ job: askedNow, reason: 'levelQueued', buttons: [] },
+			{ job: writing, reason: 'levelResearching', buttons: [] },
+		])('shows $reason when the next level has a job and a failure', ({ job, reason, buttons }) => {
+			const layout = cardLayout(
+				withLevels(first, { job, failure: { ...failure, cause: 'no_engine' } }),
+				2,
+			)
 
-			expect(layout.panel).toMatchObject({ reason })
+			expect(layout.panel).toMatchObject({ reason, buttons })
+		})
+
+		it('shows a nightly job on level 3 while level 2 is unwritten', () => {
+			const view = withLevels(first, {}, { job: jobView(), failure })
+
+			expect(cardLayout(view, 3).panel).toMatchObject({
+				reason: 'levelTonight',
+				buttons: ['researchLevel'],
+			})
 		})
 
 		it('keeps level 3 waiting for level 2 while it is unwritten', () => {

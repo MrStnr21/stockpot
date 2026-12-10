@@ -185,7 +185,8 @@ function firstLevelWait(view: CardView): WaitPanel {
 }
 
 function deeperLevelWait(view: CardView, depth: 2 | 3): WaitPanel {
-	const { job } = levelOf(view, depth)
+	const level = levelOf(view, depth)
+	const { job } = level
 
 	if (job?.state === 'researching') {
 		return wait(depth, job, { reason: 'levelResearching', icon: 'spinner', skeleton: true })
@@ -195,22 +196,23 @@ function deeperLevelWait(view: CardView, depth: 2 | 3): WaitPanel {
 		return wait(depth, job, { reason: 'levelQueued', icon: 'clock' })
 	}
 
+	const isNext = depth === deepestWritten(view) + 1
+	const failure = level.failure ?? null
+
+	if (isNext && failure !== null) {
+		return wait(depth, job, {
+			reason: 'levelFailed',
+			tone: 'danger',
+			icon: 'alert',
+			buttons: failure.cause === 'no_engine' ? ['retryLevel', 'engineSettings'] : ['retryLevel'],
+		})
+	}
+
 	if (job !== null) {
 		return wait(depth, job, { reason: 'levelTonight', icon: 'clock', buttons: ['researchLevel'] })
 	}
 
-	if (depth === deepestWritten(view) + 1) {
-		const failure = levelOf(view, depth).failure ?? null
-
-		if (failure !== null) {
-			return wait(depth, job, {
-				reason: 'levelFailed',
-				tone: 'danger',
-				icon: 'alert',
-				buttons: failure.cause === 'no_engine' ? ['retryLevel', 'engineSettings'] : ['retryLevel'],
-			})
-		}
-
+	if (isNext) {
 		return wait(depth, job, {
 			reason: 'levelNotWritten',
 			icon: 'clock',
