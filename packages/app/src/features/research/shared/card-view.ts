@@ -112,15 +112,31 @@ const levelCardSchema = v.object({
 
 export type LevelCard = v.InferOutput<typeof levelCardSchema>
 
+const count = v.pipe(v.number(), v.integer(), v.minValue(0))
+
+const failureCause = v.picklist(failureCauses)
+
+const failureSchema = v.object({
+	kind: v.picklist(failureKinds),
+	cause: v.optional(v.nullable(failureCause), null),
+	attempts: count,
+	at: isoDate,
+})
+
+export type FailureView = v.InferOutput<typeof failureSchema>
+
 const levelSchema = v.object({
 	depth: v.picklist([1, 2, 3]),
 	job: v.nullable(jobSchema),
 	card: v.nullable(levelCardSchema),
+	/**
+	 * A deeper level's last job when it failed and nothing newer is queued or written; always `null`
+	 * at depth 1, whose failure is `research.failure`. Missing in a view stored before it existed.
+	 */
+	failure: v.optional(v.nullable(failureSchema)),
 })
 
 export type LevelView = v.InferOutput<typeof levelSchema>
-
-const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 
 const progressSchema = v.object({
 	step: v.picklist(['planning', 'searching', 'writing']),
@@ -151,15 +167,6 @@ const factsSchema = v.object({
 	partOfSpeech: text,
 	difficulty: v.picklist(['easy', 'medium', 'hard']),
 	youglish: v.nullable(youglishLink),
-})
-
-const failureCause = v.picklist(failureCauses)
-
-const failureSchema = v.object({
-	kind: v.picklist(failureKinds),
-	cause: v.optional(v.nullable(failureCause), null),
-	attempts: count,
-	at: isoDate,
 })
 
 const researchSchema = v.object({

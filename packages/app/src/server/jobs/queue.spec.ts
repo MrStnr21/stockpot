@@ -97,8 +97,11 @@ describe('queue', () => {
 	})
 
 	describe('jobsOfKinds', () => {
-		it('finds the rows through jobs_queue_idx by status', () => {
-			const query = selectJobsOfKinds(db, ['research', 'deeper'], ['queued', 'running']).getSQL()
+		it.each([
+			{ kinds: ['research', 'deeper'], statuses: ['queued', 'running'] },
+			{ kinds: ['deeper'], statuses: ['failed'] },
+		] as const)('finds $statuses rows through jobs_queue_idx', ({ kinds, statuses }) => {
+			const query = selectJobsOfKinds(db, kinds, statuses).getSQL()
 			const plan = db.all<{ detail: string }>(sql`EXPLAIN QUERY PLAN ${query}`)
 
 			expect(plan.map(({ detail }) => detail)).toEqual([
@@ -142,6 +145,23 @@ describe('queue', () => {
 			const plan = db.all<{ detail: string }>(sql`EXPLAIN QUERY PLAN ${query}`)
 
 			expect(plan.map(({ detail }) => detail)).toEqual(['SCAN jobs'])
+		})
+
+		it('still reads backwards without a sort when the depth is given', () => {
+			const query = selectNewestJobForNote(db, 'deeper', 1, 2).getSQL()
+			const plan = db.all<{ detail: string }>(sql`EXPLAIN QUERY PLAN ${query}`)
+
+			expect(plan.map(({ detail }) => detail)).toEqual(['SCAN jobs'])
+		})
+
+		it('returns the newest job of the requested depth for the note', async () => {
+			const job = jobRowFactory.transient({ db }).params({ kind: 'deeper' })
+			await job.create({ payload: { noteId: 1, depth: 2 }, status: 'failed' })
+			const newest = await job.create({ payload: { noteId: 1, depth: 2 }, status: 'done' })
+			await job.create({ payload: { noteId: 1, depth: 3 }, status: 'failed' })
+			await job.create({ payload: { noteId: 2, depth: 2 }, status: 'failed' })
+
+			expect(newestJobForNote(db, 'deeper', 1, 2)).toMatchObject({ id: newest.id, status: 'done' })
 		})
 
 		it('returns the newest job of the kind for the note, whatever its status', async () => {

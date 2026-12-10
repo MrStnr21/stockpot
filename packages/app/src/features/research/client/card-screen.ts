@@ -10,12 +10,12 @@ import type { CardMessages } from '#/lib/i18n/card-en'
 import type { CardSource, CardView } from '../shared/card-view'
 import type { CardAction } from './card-actions'
 import type { CardLayout, LevelTab, WaitButton, WaitPanel } from './card-panel'
+import { stepText } from './card-steps'
 import {
 	bannerTexts,
 	counted,
 	levelName,
 	metaLine,
-	stepText,
 	waitTexts,
 	type BannerTexts,
 	type TextContext,
@@ -103,6 +103,12 @@ const waitButtons = {
 		href: null,
 	},
 	tryAgain: { label: 'tryAgain', variant: 'primary', action: { kind: 'research' }, href: null },
+	retryLevel: {
+		label: 'tryAgain',
+		variant: 'primary',
+		action: { kind: 'researchLevel' },
+		href: null,
+	},
 	changeCategory: { label: 'changeCategory', variant: 'outline', action: null, href: null },
 	// Keep the path here so research can link to the page without importing the settings feature.
 	engineSettings: {

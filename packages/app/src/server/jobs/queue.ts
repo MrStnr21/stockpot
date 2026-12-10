@@ -97,26 +97,39 @@ export function jobsOfKinds(
 }
 
 /**
- * The newest job of a kind whose payload names this note, in any status. It reads the table
- * backwards by id and stops at the first match, so the note's latest job is found without reading
- * older rows; a spec checks the plan.
+ * The newest job of a kind whose payload names this note and, when `depth` is given, whose payload
+ * names that depth (a deeper job's level), in any status. It reads the table backwards by id and
+ * stops at the first match, without reading older rows; a spec checks the plan.
  */
-// oxlint-disable-next-line typescript/explicit-module-boundary-types -- The Drizzle query type is long; newestJobForNote runs it.
-export function selectNewestJobForNote(db: Queryable, kind: string, noteId: number) {
+// oxlint-disable-next-line typescript/explicit-module-boundary-types, eslint/max-params -- The query type is long. Depth is an optional filter for the existing lookup.
+export function selectNewestJobForNote(
+	db: Queryable,
+	kind: string,
+	noteId: number,
+	depth?: number,
+) {
 	return db
 		.select(jobSummary)
 		.from(jobs)
-		.where(and(eq(jobs.kind, kind), eq(sql`json_extract(${jobs.payload}, '$.noteId')`, noteId)))
+		.where(
+			and(
+				eq(jobs.kind, kind),
+				eq(sql`json_extract(${jobs.payload}, '$.noteId')`, noteId),
+				depth === undefined ? undefined : eq(sql`json_extract(${jobs.payload}, '$.depth')`, depth),
+			),
+		)
 		.orderBy(desc(jobs.id))
 		.limit(1)
 }
 
+// oxlint-disable-next-line eslint/max-params -- Making depth optional preserves existing lookups.
 export function newestJobForNote(
 	db: Queryable,
 	kind: string,
 	noteId: number,
+	depth?: number,
 ): JobSummary | undefined {
-	return selectNewestJobForNote(db, kind, noteId).get()
+	return selectNewestJobForNote(db, kind, noteId, depth).get()
 }
 
 /**

@@ -117,14 +117,41 @@ describe('card screen', () => {
 		})
 	})
 
-	it.each(['researchNow', 'researchLevel'] as const)('keeps %s as an action', (button) => {
-		const view = cardView('concept')
-		const { panel } = cardLayout(view, 1)
+	it.each(['researchNow', 'researchLevel', 'retryLevel'] as const)(
+		'keeps %s as an action',
+		(button) => {
+			const view = cardView('concept')
+			const { panel } = cardLayout(view, 1)
 
-		const screen =
-			panel.kind === 'wait' ? waitScreen(view, { ...panel, buttons: [button] }, context) : null
+			const screen =
+				panel.kind === 'wait' ? waitScreen(view, { ...panel, buttons: [button] }, context) : null
 
-		expect(screen?.buttons).toMatchObject([{ key: button, href: null }])
+			expect(screen?.buttons).toMatchObject([{ key: button, href: null }])
+		},
+	)
+
+	it('retries a failed level with the deeper research action', () => {
+		const view = cardView('vocabulary', {
+			note: { status: 'ready' },
+			levels: levels(
+				{ card: levelCard('vocabulary', 1) },
+				{ card: levelCard('vocabulary', 2) },
+				{ failure: { kind: 'error', cause: null, attempts: 1, at: '2026-11-19T06:41:00Z' } },
+			),
+		})
+
+		const { panel } = cardLayout(view, 3)
+		const screen = panel.kind === 'wait' ? waitScreen(view, panel, context) : null
+
+		expect(screen?.buttons).toEqual([
+			{
+				key: 'retryLevel',
+				label: 'Try again',
+				variant: 'primary',
+				action: { kind: 'researchLevel' },
+				href: null,
+			},
+		])
 	})
 
 	it('labels Keep as Kept on a kept note, and waits while an action runs', () => {
