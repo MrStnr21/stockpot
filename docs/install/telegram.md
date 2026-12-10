@@ -33,6 +33,8 @@ set up and a Telegram bot dedicated to that instance.
   A capture added to an existing note gets a reply without buttons.
 - Use the buttons within 48 hours. Stockpot expires them when it clears capture records older
   than 48 hours. You can still change the note's category in stockpot.
+  Stockpot does not record button presses, so if Telegram redelivers one after a restart, stockpot
+  applies the category again and can overwrite a category you changed in stockpot in the meantime.
 - After 30 captures in a minute across all allowed users, the next capture waits for the window
   to end. Stockpot pauses before confirming the rest of the batch and picks up pending updates
   when it resumes.

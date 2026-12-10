@@ -20,6 +20,9 @@
   The initial account setup code is printed in the log so the operator can claim the instance.
 - The server keeps recent category suggestions and their inputs in memory so repeated requests
   can share a result.
+- The server keeps Telegram capture records (the update ID, the sender’s Telegram user ID, the note
+  ID and a merged flag) to prevent repeat saves and make category buttons work, and clears records
+  older than 48 hours during polling.
 
 ## In your browser
 
@@ -77,7 +80,8 @@ The JSON has `format: "stockpot-export"`, `version: 1`, a UTC `exportedAt` times
 includes categories, terms, aliases, notes (including private and soft-deleted notes), cards,
 digests and their items, settings with both engine API keys removed, and engine run history
 without job IDs. The export excludes the account, sessions, browsers, devices, push subscriptions
-and keys, queued jobs, the search index and migration history. Keep the download private.
+and keys, queued jobs, the search index and migration history. Telegram capture records are also
+excluded and are removed by **Delete everything**. Keep the download private.
 For restoring an instance, use the [database backup and restore guide](install/restore.md).
 Cards written over MCP carry `engine: "mcp"` in the export. New notes saved by the Telegram bot
 carry `source: "telegram"`.
