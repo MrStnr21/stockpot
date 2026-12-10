@@ -149,7 +149,11 @@ export function readMessage(message: TelegramMessage): MessageContent {
 	const { url, links } = linksFrom(body, entities, channelLink(message.forward_origin))
 	const text = cutText(content, maxTextLength)
 
-	const fullContext = [originLabel(message.forward_origin), content.slice(text.length), links]
+	const fullContext = [
+		originLabel(message.forward_origin),
+		content.slice(text.length).trim(),
+		links,
+	]
 		.filter(Boolean)
 		.join('\n\n')
 		.toWellFormed()

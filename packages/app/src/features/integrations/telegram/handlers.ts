@@ -193,11 +193,7 @@ export function createUpdateHandler(options: HandlerOptions): HandleUpdate {
 			captures.use()
 		}
 
-		const answer = captureReply(updateId, result, content.note.truncated)
-
-		if (answer) {
-			await send(message, answer)
-		}
+		await send(message, captureReply(updateId, result, content.note.truncated))
 
 		return { handled: result.outcome }
 	}

@@ -213,6 +213,15 @@ describe('readMessage', () => {
 		})
 	})
 
+	it('trims leading whitespace from the text that spills into context', () => {
+		const text = 'a'.repeat(1000)
+		const message = messageFactory.build({ text: `${text} \n\tremaining text` })
+
+		expect(readMessage(message)).toMatchObject({
+			note: { text, context: 'remaining text', truncated: false },
+		})
+	})
+
 	it.each(['/start', '/help', '/unknown'])(
 		'returns help for a leading %s command entity',
 		(text) => {

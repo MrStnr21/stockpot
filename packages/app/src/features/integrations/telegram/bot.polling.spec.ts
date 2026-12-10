@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import { TelegramError } from './api'
-import { updateFactory } from './test-factories'
+import { fakeToken, updateFactory } from './test-factories'
 import { botHarness } from './test-helpers'
 
 const hour = 3_600_000
@@ -42,7 +42,7 @@ describe('Telegram bot polling', () => {
 		expect(bot.captures.map(({ updateId }) => updateId)).toEqual([19_500, 42])
 	})
 
-	it('does not replay a reply when the capture port recognizes a duplicate', async () => {
+	it('replies to a duplicate without saving it again or sending a keyboard', async () => {
 		const update = updateFactory.build({ update_id: 50 })
 		const stored = new Set<number>()
 
@@ -62,7 +62,13 @@ describe('Telegram bot polling', () => {
 
 		expect(bot.captures.map(({ updateId }) => updateId)).toEqual([50, 50])
 		expect([...stored]).toEqual([50])
-		expect(bot.sends.map(({ text }) => text)).toEqual(['Saved.'])
+		expect(bot.sends.map(({ text }) => text)).toEqual(['Saved.', 'Already saved.'])
+		expect(bot.sends[1]).toEqual({
+			chat_id: update.message.chat.id,
+			reply_parameters: { message_id: update.message.message_id },
+			link_preview_options: { is_disabled: true },
+			text: 'Already saved.',
+		})
 		expect(bot.offsets).toEqual([undefined, 51, 51])
 	})
 
@@ -131,20 +137,28 @@ describe('Telegram bot polling', () => {
 		}
 	})
 
-	it('pauses at the 31st capture without confirming the rest of the batch', async () => {
-		const updates = Array.from({ length: 32 }, (_, index) =>
+	it('pauses at the 31st capture without counting duplicates or confirming the rest', async () => {
+		const updates = Array.from({ length: 33 }, (_, index) =>
 			updateFactory.build({ update_id: index + 1 }),
 		)
 
-		const bot = botHarness([
-			{ updates: updates.slice(0, 20) },
-			{ updates: updates.slice(20) },
-			{ updates: updates.slice(30) },
-		])
+		const bot = botHarness(
+			[
+				{ updates: updates.slice(0, 20) },
+				{ updates: updates.slice(20) },
+				{ updates: updates.slice(31) },
+			],
+			{
+				capture: ({ updateId }) =>
+					updateId === 21
+						? { outcome: 'duplicate' }
+						: { outcome: 'created', categories: [], preferred: null },
+			},
+		)
 
 		await bot.run()
 
-		expect(bot.offsets).toEqual([undefined, 21, 31, 33])
+		expect(bot.offsets).toEqual([undefined, 21, 32, 34])
 		expect(bot.sleeps).toEqual([60_000, 5000])
 		expect(bot.captures.map(({ updateId }) => updateId)).toEqual(
 			updates.map(({ update_id }) => update_id),
@@ -204,6 +218,44 @@ describe('Telegram bot polling', () => {
 		await bot.run()
 
 		expect(bot.sleeps).toEqual([1000, 2000, 4000, 8000, 1000, 5000])
+	})
+
+	it('skips an update after five internal failures and processes the rest of the batch in order', async () => {
+		const privateText = 'Private text from a failed capture'
+		const failed = updateFactory.build({ update_id: 41, message: { text: privateText } })
+		const next = updateFactory.build({ update_id: 42 })
+		const last = updateFactory.build({ update_id: 43 })
+		const batch = { updates: [last, failed, next] }
+
+		const bot = botHarness(
+			Array.from({ length: 5 }, () => batch),
+			{
+				lastUpdateId: 40,
+				capture({ updateId, note }) {
+					if (updateId === 41) {
+						throw new Error(`${note.text}: ${fakeToken}`)
+					}
+
+					return { outcome: 'created', categories: [], preferred: null }
+				},
+			},
+		)
+
+		await bot.run()
+
+		expect(bot.captures.map(({ updateId }) => updateId)).toEqual([41, 41, 41, 41, 41, 42, 43])
+		expect(bot.offsets).toEqual([41, 41, 41, 41, 41, 44])
+		expect(bot.sleeps).toEqual([1000, 2000, 4000, 8000, 5000])
+		const failures = bot.lines.filter((line) => line.includes('Telegram poll failed'))
+		expect(failures).toHaveLength(5)
+		expect(failures.every((line) => line.includes('"code":"internal","name":"Error"'))).toBe(true)
+
+		const skips = bot.lines.filter((line) => line.includes('Telegram update skipped'))
+		expect(skips.map((line) => line.replace(/"time":"[^"]+",/u, ''))).toEqual([
+			'{"level":"warn","message":"Telegram update skipped","outcome":"internal"}',
+		])
+		expect(bot.lines.join('\n')).not.toContain(privateText)
+		expect(bot.lines.join('\n')).not.toContain(fakeToken)
 	})
 
 	it('aborts a pending poll on stop, then makes no API calls after stop', async () => {

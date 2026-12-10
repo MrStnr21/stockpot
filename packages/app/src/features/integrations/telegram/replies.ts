@@ -53,9 +53,9 @@ export function captureReply(
 	updateId: number,
 	result: CaptureResult,
 	fallbackTruncated: boolean,
-): Pick<SendMessage, 'text' | 'reply_markup'> | null {
+): Pick<SendMessage, 'text' | 'reply_markup'> {
 	if (result.outcome === 'duplicate') {
-		return null
+		return { text: 'Already saved.' }
 	}
 
 	if (result.outcome !== 'created') {
