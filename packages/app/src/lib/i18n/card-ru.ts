@@ -155,6 +155,7 @@ export const cardRu: CardMessages = {
 	engineGemini: 'Gemini',
 	engineAgentCommand: 'агент-команда',
 	engineOpenAiCompatible: 'OpenAI-совместимый движок',
+	engineMcp: 'MCP-клиент',
 	markedReadToast: 'Отмечено как прочитанное',
 	keptToast: 'Сохранено в Базе',
 	unkeptToast: 'Убрано из Базы',

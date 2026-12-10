@@ -3,20 +3,41 @@
 
 import { and, eq, isNull } from 'drizzle-orm'
 
-import type { Card } from '#/features/research/shared/formats'
-import type { FormatId } from '#/lib/format-ids'
 import type { Db } from '#/server/db/client'
-import { explanations } from '#/server/db/schema/explanations'
+import { explanations, type CardSource } from '#/server/db/schema/explanations'
 import { notes } from '#/server/db/schema/notes'
-import { promptVersion } from '#/server/engines/prompt'
+import type { CardInput } from '#/server/engines/contract'
+import { promptVersion as enginePromptVersion } from '#/server/engines/prompt'
 import type { CardResult } from '#/server/engines/router'
 
-import { resetDeletedNote, type ResearchTask } from './assemble'
+import { resetDeletedNote, type Transaction } from './assemble'
+
+interface FirstCardTask {
+	readonly noteId: number
+	readonly categoryId: number
+	readonly promptVersion?: string
+	readonly markReady?: boolean
+	readonly input: {
+		readonly output: Pick<CardInput['output'], 'id'>
+		readonly language: string
+	}
+}
+
+export type CardToSave = CardResult<{
+	readonly sources: CardSource[]
+	readonly uncertain: boolean
+}>
 
 export function save(
-	db: Db,
-	{ noteId, categoryId, input }: ResearchTask,
-	result: CardResult<Card<FormatId, 1>>,
+	db: Db | Transaction,
+	{
+		noteId,
+		categoryId,
+		input,
+		promptVersion = enginePromptVersion,
+		markReady = false,
+	}: FirstCardTask,
+	result: CardToSave,
 ): { termId: number | null } | null {
 	return db.transaction(
 		(tx) => {
@@ -70,7 +91,10 @@ export function save(
 				.run()
 			tx.update(notes)
 				.set({
-					status: note.status === 'queued' || note.status === 'researching' ? 'ready' : note.status,
+					status:
+						markReady || note.status === 'queued' || note.status === 'researching'
+							? 'ready'
+							: note.status,
 					categoryId: note.categoryId ?? categoryId,
 				})
 				.where(byId)

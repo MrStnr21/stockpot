@@ -3,6 +3,7 @@
 
 import type { SettingsMessages } from '#/lib/i18n/settings-en'
 
+import type { ShortcutPairing } from '../shared/shortcut-pairing'
 import type { DeviceRow } from '../shared/types'
 import { issueMessage } from './digest-view'
 import type { SettingsApi } from './settings-api'
@@ -98,6 +99,7 @@ export interface NewDeviceOptions {
 	readonly api: Pick<SettingsApi, 'createDevice'>
 	readonly toasts: SettingsToasts
 	readonly strings: { readonly saveFailed: string; readonly copyFailed: string }
+	readonly shortcut?: ShortcutPairing | undefined
 }
 
 /**
@@ -105,7 +107,7 @@ export interface NewDeviceOptions {
  * toast or the log, and `done` drops it.
  */
 export class NewDevice {
-	public name = $state('')
+	public name: string
 
 	public creating = $state(false)
 
@@ -117,12 +119,35 @@ export class NewDevice {
 
 	readonly #options: NewDeviceOptions
 
+	readonly #initialName: string
+
+	#pending: ReturnType<SettingsApi['createDevice']> | null = null
+
 	public constructor(options: NewDeviceOptions) {
 		this.#options = options
+		this.#initialName = options.shortcut?.kind === 'ready' ? 'iPhone Shortcut' : ''
+		this.name = $state(this.#initialName)
 	}
 
 	public get canCreate(): boolean {
-		return this.name.trim() !== '' && !this.creating && this.token === null
+		const { shortcut } = this.#options
+
+		return (
+			(shortcut === undefined || shortcut.kind === 'ready') &&
+			this.name.trim() !== '' &&
+			!this.creating &&
+			this.token === null
+		)
+	}
+
+	public get credential(): string | null {
+		const { shortcut } = this.#options
+
+		if (this.token === null || shortcut === undefined) {
+			return this.token
+		}
+
+		return shortcut.kind === 'ready' ? `${shortcut.origin}#${this.token}` : null
 	}
 
 	public async create(): Promise<void> {
@@ -133,8 +158,16 @@ export class NewDevice {
 		this.creating = true
 		this.error = null
 
-		const result = await this.#options.api.createDevice(this.name.trim())
+		const pending = this.#options.api.createDevice(this.name.trim())
 
+		this.#pending = pending
+		const result = await pending
+
+		if (this.#pending !== pending) {
+			return
+		}
+
+		this.#pending = null
 		this.creating = false
 
 		if (result.ok) {
@@ -150,24 +183,50 @@ export class NewDevice {
 		}
 	}
 
-	/** Copies the token; a refused clipboard says so without the token. */
+	/** Copies the displayed credential; a refused clipboard says so without the credential. */
 	public async copy(clipboard: Pick<Clipboard, 'writeText'>): Promise<void> {
-		if (this.token === null) {
+		const { credential } = this
+
+		if (credential === null) {
 			return
 		}
 
 		try {
-			await clipboard.writeText(this.token)
-			this.copied = true
+			await clipboard.writeText(credential)
+
+			if (this.credential === credential) {
+				this.copied = true
+			}
 		} catch {
-			this.#options.toasts.show(errorToast(this.#options.strings.copyFailed))
+			if (this.credential === credential) {
+				this.#options.toasts.show(errorToast(this.#options.strings.copyFailed))
+			}
 		}
+	}
+
+	public async copyAndInstall(
+		clipboard: Pick<Clipboard, 'writeText'>,
+		open: (url: string) => void,
+	): Promise<void> {
+		const { shortcut } = this.#options
+
+		if (shortcut?.kind !== 'ready' || this.token === null) {
+			return
+		}
+
+		// Start both actions in the click so the browser still has transient user activation.
+		const copying = this.copy(clipboard)
+
+		open(shortcut.installUrl)
+		await copying
 	}
 
 	/** Forgets the token: the device has it now, and the server keeps only its hash. */
 	public done(): void {
+		this.#pending = null
+		this.creating = false
 		this.token = null
 		this.copied = false
-		this.name = ''
+		this.name = this.#initialName
 	}
 }

@@ -77,6 +77,7 @@ export function engineName(strings: CardStrings, engine: string): string {
 		['gemini', strings.engineGemini],
 		['agent-command', strings.engineAgentCommand],
 		['openai-compatible', strings.engineOpenAiCompatible],
+		['mcp', strings.engineMcp],
 	])
 
 	return names.get(engine) ?? engine

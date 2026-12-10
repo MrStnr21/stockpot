@@ -153,6 +153,7 @@ export const cardEn = {
 	engineGemini: 'Gemini',
 	engineAgentCommand: 'the agent command',
 	engineOpenAiCompatible: 'the OpenAI-compatible engine',
+	engineMcp: 'an MCP client',
 	markedReadToast: 'Marked as read',
 	keptToast: 'Kept in Base',
 	unkeptToast: 'Removed from Base',

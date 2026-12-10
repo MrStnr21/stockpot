@@ -68,6 +68,7 @@ export interface CardStrings {
 	readonly engineGemini: string
 	readonly engineAgentCommand: string
 	readonly engineOpenAiCompatible: string
+	readonly engineMcp: string
 	readonly markedReadToast: string
 	readonly keptToast: string
 	readonly unkeptToast: string

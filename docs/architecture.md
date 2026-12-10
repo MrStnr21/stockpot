@@ -59,7 +59,7 @@ src/
 │   ├── digest/         the nightly batch, Today, carry-over, archive, weekly summary
 │   ├── push/           Web Push subscriptions and sending
 │   ├── settings/       runtime settings stored in the database
-│   └── integrations/   optional outside services (after v0.1)
+│   └── integrations/   the MCP endpoint (INT-1), the Telegram bot (INT-2) and later outside services
 ├── server/         Shared server capabilities, no product logic:
 │   ├── db/             Drizzle schema, migrations and the SQLite connection
 │   ├── jobs/           the job runner and daily schedules
@@ -180,13 +180,17 @@ boundary. The formats, prompts, privacy rule and routing table are recorded with
 `bun run start` runs the built Astro server; that same process runs the job runner. There is no
 second service, broker or cache server ([D2](principles.md#decisions)).
 
+When a Telegram bot token is set, `src/boot.ts` also starts the bot's long-polling loop in this
+process and waits for it to stop on shutdown.
+
 The runner in `src/server/jobs/` (SRV-6) keeps jobs as rows in SQLite: kind, payload, priority, the
 time to run, attempts, status and the last error. One worker takes jobs in priority order, so a
 "now" job overtakes the nightly batch. Failed jobs retry with backoff, and jobs that were running
 when the process stopped go back to the queue on the next start. Daily schedules, such as the
 nightly batch and the morning digest, fire in the time zone from settings.
 
-Request handlers never call a model or wait for slow work: they enqueue a job and return. Anything
+Request handlers enqueue model work and return. The MCP `card_save` tool checks source links in
+the request with a shared 15-second deadline, outside the database transaction. Anything
 that only works with a single process, such as the worker lock or an engine's usage counters, stays
 behind a small interface so it could move to a shared store if that ever became necessary.
 

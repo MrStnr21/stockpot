@@ -22,6 +22,8 @@ function failureOf(source: Record<string, string>) {
 
 const metricsToken = 'a'.repeat(32)
 
+const telegramBotToken = '123456:TEST-not-a-real-token-000000000000'
+
 describe('parseConfig', () => {
 	describe('with nothing set', () => {
 		it('falls back to the defaults', () => {
@@ -32,6 +34,8 @@ describe('parseConfig', () => {
 				sourceUrl: 'https://github.com/MrStnr21/stockpot',
 				agentCommand: null,
 				metricsToken: null,
+				telegramBotToken: null,
+				telegramAllowedUsers: [],
 			})
 		})
 
@@ -52,6 +56,8 @@ describe('parseConfig', () => {
 				STOCKPOT_SOURCE_URL: 'https://example.com/stockpot-fork',
 				STOCKPOT_AGENT_COMMAND: 'agent --print --tier {tier}',
 				STOCKPOT_METRICS_TOKEN: metricsToken,
+				STOCKPOT_TELEGRAM_BOT_TOKEN: `  ${telegramBotToken}  `,
+				STOCKPOT_TELEGRAM_ALLOWED_USERS: ` 1, 2 ${2 ** 52}, 1 `,
 			})
 
 			expect(config).toEqual({
@@ -61,11 +67,63 @@ describe('parseConfig', () => {
 				sourceUrl: 'https://example.com/stockpot-fork',
 				agentCommand: 'agent --print --tier {tier}',
 				metricsToken,
+				telegramBotToken,
+				telegramAllowedUsers: [1, 2, 2 ** 52],
 			})
 		})
 
 		it('defaults the public origin to the port', () => {
 			expect(parseConfig({ PORT: '8080' }).publicOrigin).toBe('http://localhost:8080')
+		})
+	})
+
+	describe('Telegram', () => {
+		it('ignores the allowlist when the token is blank', () => {
+			expect(
+				parseConfig({
+					STOCKPOT_TELEGRAM_BOT_TOKEN: ' ',
+					STOCKPOT_TELEGRAM_ALLOWED_USERS: 'ignored',
+				}),
+			).toMatchObject({ telegramBotToken: null, telegramAllowedUsers: [] })
+		})
+
+		it.each([undefined, ' '])('keeps the allowlist empty for %p', (allowedUsers) => {
+			expect(
+				parseConfig({
+					STOCKPOT_TELEGRAM_BOT_TOKEN: telegramBotToken,
+					STOCKPOT_TELEGRAM_ALLOWED_USERS: allowedUsers,
+				}),
+			).toMatchObject({ telegramBotToken, telegramAllowedUsers: [] })
+		})
+
+		it('reports a malformed token without revealing it', () => {
+			const value = ` ${telegramBotToken}! `
+			const message = failureOf({ STOCKPOT_TELEGRAM_BOT_TOKEN: value })
+
+			expect(message).toContain(
+				`- STOCKPOT_TELEGRAM_BOT_TOKEN must be a Telegram bot token, got ${value.length} characters`,
+			)
+			expect(message).not.toContain(telegramBotToken)
+		})
+
+		it.each([
+			'0',
+			'-1',
+			String(2 ** 52 + 1),
+			'not-an-id',
+			'1,,2',
+			Array.from({ length: 21 }, (_, index) => index + 1).join(','),
+		])('reports an invalid allowlist without revealing its value (%p)', (value) => {
+			const message = failureOf({
+				STOCKPOT_TELEGRAM_BOT_TOKEN: telegramBotToken,
+				STOCKPOT_TELEGRAM_ALLOWED_USERS: value,
+			})
+
+			expect(message).toBe(
+				'stockpot cannot start: invalid environment.\n' +
+					'- STOCKPOT_TELEGRAM_ALLOWED_USERS must be up to 20 decimal Telegram user ids ' +
+					`from 1 to 2^52, got ${value.length} characters`,
+			)
 		})
 	})
 
