@@ -9,18 +9,22 @@
  * than the 64 KB pipe buffer. Replacing this process with the binary keeps stdio as oxlint opened it.
  */
 import { argv, fileURLToPath } from 'bun'
-import { dirname, join } from 'node:path'
+// The binary lookup of tsrs takes these Node modules as its argument, so no Bun API can stand in.
+import * as fs from 'node:fs'
+import * as module from 'node:module'
+import * as path from 'node:path'
+import * as url from 'node:url'
 import * as v from 'valibot'
 
-const tsrsRoot = dirname(fileURLToPath(import.meta.resolve('tsrs/package.json')))
+const tsrsRoot = path.dirname(fileURLToPath(import.meta.resolve('tsrs/package.json')))
 
 // The per-platform binary lookup (including the TSRS_BINARY override) is internal to tsrs, not an export.
 const lookup = v.parse(
 	v.object({ default: v.function() }),
-	await import(join(tsrsRoot, 'lib/getExePath.js')),
+	await import(path.join(tsrsRoot, 'lib/getExePath.js')),
 )
 
-const binary = v.parse(v.string(), lookup.default())
+const binary = v.parse(v.string(), lookup.default({ fs, module, path, url }))
 
 // Bun implements `process.execve`; Node typings mark it optional because Windows lacks it.
 if (process.execve === undefined) {

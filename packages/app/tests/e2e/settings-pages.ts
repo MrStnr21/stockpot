@@ -5,6 +5,12 @@ import { faker } from '@faker-js/faker'
 import { expect, test, type Page } from '@playwright/test'
 import * as v from 'valibot'
 
+import { shortcutInstallUrl } from '#/features/settings/shared/links'
+
+// The test server uses HTTP, so publication changes the reason pairing is unavailable here.
+export const shortcutBlockMessage =
+	shortcutInstallUrl === null ? 'Not available yet' : 'The Shortcut needs an HTTPS address.'
+
 const listedCategory = v.object({ id: v.number(), name: v.string() })
 
 const categoryList = v.object({ categories: v.array(listedCategory) })

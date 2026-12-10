@@ -23,7 +23,6 @@ describe('createNote', () => {
 		;({ db } = await createTestDb())
 	})
 
-	/** Saves a note the way POST /api/notes does, from a request body. */
 	function create(fields: Parameters<typeof newNoteFactory.build>[0] = {}) {
 		return createNote(db, v.parse(newNoteSchema, newNoteFactory.build(fields)))
 	}
@@ -44,12 +43,13 @@ describe('createNote', () => {
 		])
 	})
 
-	it('saves the category, the source and privacy as given and assigns the term category', async () => {
-		const category = await categoryRowFactory.transient({ db }).create()
-		const { note } = create({ categoryId: category.id, source: 'shortcut', private: true })
-
-		expect(note).toMatchObject({ categoryId: category.id, source: 'shortcut', private: true })
-		expect(db.select().from(terms).all()).toMatchObject([{ categoryId: category.id }])
+	it.each(['shortcut', 'telegram'] as const)('stores a %s capture', async (source) => {
+		const { id: categoryId } = await categoryRowFactory.transient({ db }).create()
+		const capture = v.parse(newNoteSchema, newNoteFactory.build({ categoryId, private: true }))
+		const { note } = createNote(db, { ...capture, source })
+		expect(note).toMatchObject({ categoryId, source, private: true })
+		expect(storedNotes()).toMatchObject([{ source }])
+		expect(db.select().from(terms).all()).toMatchObject([{ categoryId }])
 	})
 
 	it('rejects a missing category before saving a term or note', () => {

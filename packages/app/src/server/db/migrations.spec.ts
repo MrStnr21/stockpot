@@ -28,6 +28,7 @@ const schemaTables = [
 	'push_subscriptions',
 	'sessions',
 	'settings',
+	'telegram_updates',
 	'terms',
 ]
 

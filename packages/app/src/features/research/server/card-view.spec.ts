@@ -257,6 +257,7 @@ describe('readCardView', () => {
 
 		expect(read()?.research.failure).toEqual({
 			kind: 'invalid',
+			cause: null,
 			attempts: 3,
 			at: earlier.toISOString(),
 		})

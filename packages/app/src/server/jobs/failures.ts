@@ -4,11 +4,11 @@
 /*
  * How the worker records an attempt that ends with an error: on the job's row and as one warning in
  * the log. The row keeps the error's message, which can hold a provider's response, a URL with a key
- * or note text. The warning carries neither the error nor its message or name: only the job's kind, id
- * and attempt, and a reason built from fixed parts.
+ * or note text. The warning carries the job's kind, id and attempt, and a reason built from fixed parts.
  */
 import type { Db } from '#/server/db/client'
 import { EngineError, EngineRedirectError } from '#/server/engines/contract'
+import { NoEngineError } from '#/server/engines/no-engine'
 import { log } from '#/server/log'
 
 import { failJob, retryJob, type JobRow } from './queue'
@@ -28,19 +28,27 @@ function attemptFields(job: JobRow) {
 }
 
 // A thrown object can throw again when it is read, and that must not stop the job being recorded.
-function safeReason(error: Error | undefined, timedOutError: Error): string {
+function safeFailure(error: Error | undefined, timedOutError: Error) {
+	let retry = true
+
 	try {
+		if (error instanceof NoEngineError) {
+			retry = false
+
+			return { reason: error.message, retry }
+		}
+
 		if (error instanceof EngineRedirectError) {
-			return error.message
+			return { reason: error.message, retry }
 		}
 
 		if (error instanceof EngineError) {
-			return `The engine failed: ${error.kind}`
+			return { reason: `The engine failed: ${error.kind}`, retry }
 		}
 
-		return error === timedOutError ? timedOutError.message : 'Unexpected error'
+		return { reason: error === timedOutError ? timedOutError.message : 'Unexpected error', retry }
 	} catch {
-		return 'Unexpected error'
+		return { reason: 'Unexpected error', retry }
 	}
 }
 
@@ -62,7 +70,7 @@ export function failWithoutRunning(
 
 /** An attempt that threw or ran out of time. */
 export interface FailedAttempt {
-	/** Stored on the job. It is never logged. */
+	/** Stored on the job. The warning uses a separate, fixed reason. */
 	message: string
 	/** The thrown value, when it is an `Error`. */
 	thrown: Error | undefined
@@ -71,15 +79,16 @@ export interface FailedAttempt {
 	maxAttempts: number
 }
 
-/** Queues the job again after a delay, or fails it when this was its last attempt. */
+/** Queues the job again after a delay, or fails it when no engine can take the call or attempts run out. */
 export function recordFailedAttempt(
 	db: Db,
 	job: JobRow,
 	{ message, thrown, timedOutError, maxAttempts }: FailedAttempt,
 ): void {
-	const fields = { ...attemptFields(job), reason: safeReason(thrown, timedOutError) }
+	const { reason, retry } = safeFailure(thrown, timedOutError)
+	const fields = { ...attemptFields(job), reason }
 
-	if (job.attempts >= maxAttempts) {
+	if (!retry || job.attempts >= maxAttempts) {
 		failJob(db, { id: job.id, error: message, now: new Date() })
 		log.warn('Job failed', fields)
 

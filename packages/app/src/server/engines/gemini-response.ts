@@ -23,16 +23,14 @@ export function addUsage(
 	report: RunReport,
 	{ modelVersion, usageMetadata }: GenerateContentResponse,
 ): void {
-	const usage = usageMetadata ?? {}
-
 	report.model = modelVersion ?? report.model
 	report.inputTokens = plus(
-		plus(report.inputTokens, usage.promptTokenCount),
-		usage.toolUsePromptTokenCount,
+		plus(report.inputTokens, usageMetadata?.promptTokenCount),
+		usageMetadata?.toolUsePromptTokenCount,
 	)
 	report.outputTokens = plus(
-		plus(report.outputTokens, usage.candidatesTokenCount),
-		usage.thoughtsTokenCount,
+		plus(report.outputTokens, usageMetadata?.candidatesTokenCount),
+		usageMetadata?.thoughtsTokenCount,
 	)
 }
 

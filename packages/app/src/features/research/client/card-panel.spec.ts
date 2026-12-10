@@ -201,6 +201,25 @@ describe('card panel', () => {
 			})
 		})
 
+		it('offers Engine settings when no engine could write the card', () => {
+			const failure = {
+				kind: 'error',
+				cause: 'no_engine',
+				attempts: 1,
+				at: '2026-11-19T06:41:00Z',
+			} as const
+
+			const view = cardView('concept', {
+				note: { status: 'failed' },
+				research: { failure },
+			})
+
+			expect(cardLayout(view, 1).panel).toMatchObject({
+				reason: 'failed',
+				buttons: ['tryAgain', 'engineSettings'],
+			})
+		})
+
 		it('lets a draft win over an unsure answer', () => {
 			const view = cardView('brief', {
 				note: { status: 'ready' },

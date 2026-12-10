@@ -38,12 +38,13 @@ export interface LevelControl {
 	readonly dotLabel: string | null
 }
 
-/** A wait panel's button: an action to run, or the category sheet to open. */
+/** A wait panel's button can run an action, open the category sheet or navigate to a page. */
 export interface WaitControl {
 	readonly key: WaitButton
 	readonly label: string
 	readonly variant: 'primary' | 'tonal' | 'outline'
 	readonly action: CardAction | null
+	readonly href: string | null
 }
 
 export interface SourceLink extends CardSource {
@@ -94,13 +95,25 @@ export function levelControls(
 }
 
 const waitButtons = {
-	researchNow: { label: 'researchNow', variant: 'tonal', action: { kind: 'research' } },
-	researchLevel: { label: 'researchNow', variant: 'tonal', action: { kind: 'researchLevel' } },
-	tryAgain: { label: 'tryAgain', variant: 'primary', action: { kind: 'research' } },
-	changeCategory: { label: 'changeCategory', variant: 'outline', action: null },
+	researchNow: { label: 'researchNow', variant: 'tonal', action: { kind: 'research' }, href: null },
+	researchLevel: {
+		label: 'researchNow',
+		variant: 'tonal',
+		action: { kind: 'researchLevel' },
+		href: null,
+	},
+	tryAgain: { label: 'tryAgain', variant: 'primary', action: { kind: 'research' }, href: null },
+	changeCategory: { label: 'changeCategory', variant: 'outline', action: null, href: null },
+	// Keep the path here so research can link to the page without importing the settings feature.
+	engineSettings: {
+		label: 'engineSettings',
+		variant: 'outline',
+		action: null,
+		href: '/settings/engines',
+	},
 } as const satisfies Record<
 	WaitButton,
-	{ label: keyof CardMessages; variant: WaitControl['variant']; action: CardAction | null }
+	{ label: keyof CardMessages } & Pick<WaitControl, 'variant' | 'action' | 'href'>
 >
 
 export interface WaitScreen extends WaitTexts {
@@ -116,9 +129,9 @@ export function waitScreen(view: CardView, panel: WaitPanel, context: ScreenCont
 		steps:
 			panel.steps?.map((step) => ({ text: stepText(strings, step), state: step.state })) ?? null,
 		buttons: panel.buttons.map((key) => {
-			const { label, variant, action } = waitButtons[key]
+			const { label, variant, action, href } = waitButtons[key]
 
-			return { key, label: strings[label], variant, action }
+			return { key, label: strings[label], variant, action, href }
 		}),
 	}
 }
