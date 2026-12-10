@@ -100,10 +100,11 @@ describe('card panel levels', () => {
 		})
 
 		it.each([
-			{ cause: null, buttons: ['retryLevel'] },
-			{ cause: 'no_engine', buttons: ['retryLevel', 'engineSettings'] },
-		] as const)('shows a failure on the next level with cause $cause', ({ cause, buttons }) => {
-			const layout = cardLayout(withLevels(first, { failure: { ...failure, cause } }), 2)
+			{ kind: 'error', cause: null, buttons: ['retryLevel'] },
+			{ kind: 'error', cause: 'no_engine', buttons: ['retryLevel', 'engineSettings'] },
+			{ kind: 'auth', cause: null, buttons: ['retryLevel', 'engineSettings'] },
+		] as const)('shows the $kind failure with cause $cause', ({ kind, cause, buttons }) => {
+			const layout = cardLayout(withLevels(first, { failure: { ...failure, kind, cause } }), 2)
 
 			expect(layout.panel).toMatchObject({ reason: 'levelFailed', tone: 'danger', buttons })
 			expect(layout.levels?.[1].state).toBe('none')
@@ -121,6 +122,21 @@ describe('card panel levels', () => {
 
 			expect(layout.panel).toMatchObject({ reason, buttons })
 		})
+
+		it.each([
+			{ job: jobView(), reason: 'levelFailed', buttons: ['retryLevel', 'engineSettings'] },
+			{ job: askedNow, reason: 'levelQueued', buttons: [] },
+		])(
+			'shows $reason when the next level has a job and a rejected key',
+			({ job, reason, buttons }) => {
+				const layout = cardLayout(
+					withLevels(first, { job, failure: { ...failure, kind: 'auth' } }),
+					2,
+				)
+
+				expect(layout.panel).toMatchObject({ reason, buttons })
+			},
+		)
 
 		it('shows a nightly job on level 3 while level 2 is unwritten', () => {
 			const view = withLevels(first, {}, { job: jobView(), failure })

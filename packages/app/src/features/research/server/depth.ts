@@ -182,8 +182,9 @@ export function assembleLevel(
 }
 
 /*
- * Settles the engine failures a retry cannot help with, and returns whether it did. The note's
- * status is not touched: it describes the first card.
+ * Settles a usage limit, which waits for its reset in a new job, and returns whether it did.
+ * A rejected key is not settled: the job fails at once (server/jobs/failures.ts). The note's status
+ * is not touched: it describes the first card.
  */
 function settleEngineFailure(
 	deps: DeeperDependencies,
@@ -195,16 +196,6 @@ function settleEngineFailure(
 	if (failure.kind === 'rate_limited') {
 		// The same payload, so a `now` job keeps its priority.
 		deps.later(payload, runAtAfterReset(failure.resetsAt, deps.now?.() ?? new Date()))
-
-		return true
-	}
-
-	if (failure.kind === 'auth') {
-		log.warn('Deeper level failed: the engine rejected its key', {
-			noteId: payload.noteId,
-			depth: payload.depth,
-			kind: failure.kind,
-		})
 
 		return true
 	}

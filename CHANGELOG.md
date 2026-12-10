@@ -52,3 +52,6 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - A deeper level whose last job failed now explains why in English and Russian, offers **Try again**,
   and links to Engine settings when no engine is configured. Before, it showed **Research now**
   again with no explanation ([#167](https://github.com/MrStnr21/stockpot/issues/167)).
+- A deeper level whose engines all rejected their keys now says so in English and Russian and links
+  to Engine settings. Before, its job ended as done and the level offered **Research now** again with
+  no explanation ([#168](https://github.com/MrStnr21/stockpot/issues/168)).

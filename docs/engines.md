@@ -182,8 +182,8 @@ engine gets the lower levels with the call and must not repeat them. A new level
 `ready` again, as it is unread (RES-4).
 
 When a level's last job failed, its tab explains why, offers **Try again**, and links to Engine
-settings if no engine is configured. If the engines reject their keys, the job ends without writing
-the level and the tab offers **Research now** again.
+settings if no engine is configured. If the engines reject their keys, the job fails at once without
+a retry, and the tab says the engine rejected its key and links to Engine settings.
 
 | Level | Purpose                             | Fields                                                                                                                        |
 | ----- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
