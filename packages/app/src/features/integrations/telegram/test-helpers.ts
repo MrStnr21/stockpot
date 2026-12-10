@@ -16,6 +16,7 @@ import { ownerId } from './test-factories'
 
 interface PollStep {
 	readonly updates?: readonly unknown[]
+	readonly getUpdates?: (offset: number | undefined) => readonly unknown[]
 	readonly error?: Error
 	readonly advance?: number
 	readonly clearOwner?: boolean
@@ -23,7 +24,7 @@ interface PollStep {
 
 interface HarnessOptions {
 	readonly allowedUsers?: readonly number[]
-	readonly lastUpdateId?: number
+	readonly lastUpdateId?: number | null
 	readonly hasOwner?: boolean
 	readonly enterGate?: () => (() => void) | null
 	readonly capture?: (update: TelegramCapture) => CaptureResult
@@ -74,7 +75,7 @@ async function waitForAbort(signal: AbortSignal): Promise<void> {
 
 function makePorts(options: HarnessOptions, calls: string[]) {
 	let now = 0
-	let owner = options.hasOwner ?? true
+	let ownerCleared = false
 	const prunes: number[] = []
 	const captures: TelegramCapture[] = []
 	const choices: CategoryChoice[] = []
@@ -86,7 +87,7 @@ function makePorts(options: HarnessOptions, calls: string[]) {
 		hasOwner() {
 			calls.push('hasOwner')
 
-			return owner
+			return !ownerCleared && (options.hasOwner ?? true)
 		},
 		enterGate() {
 			calls.push('enterGate')
@@ -164,7 +165,7 @@ function makePorts(options: HarnessOptions, calls: string[]) {
 			now += step.advance ?? 0
 
 			if (step.clearOwner === true) {
-				owner = false
+				ownerCleared = true
 			}
 		},
 	}
@@ -221,7 +222,7 @@ export function botHarness(polls: readonly PollStep[], options: HarnessOptions =
 			store.deliver(poll)
 			calls.push('delivered')
 
-			return poll.updates ?? []
+			return poll.getUpdates?.(offset) ?? poll.updates ?? []
 		},
 		async sendMessage(request, signal) {
 			calls.push('sendMessage')

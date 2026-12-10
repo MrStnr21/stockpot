@@ -56,9 +56,8 @@ function createPollingState(ports: TelegramPorts, setup: boolean) {
 	let offsetExpires = -Infinity
 
 	function forgetOwner() {
-		offset = undefined
+		// Keep the cursor so Telegram can confirm updates handled before the erase.
 		nextPrune = -Infinity
-		offsetExpires = -Infinity
 	}
 
 	function preparePoll(now: number): number {
@@ -96,7 +95,7 @@ function createPollingState(ports: TelegramPorts, setup: boolean) {
 
 		nextPrune = now + hour
 
-		if (last !== null) {
+		if (last !== null && (offset === undefined || last + 1 > offset)) {
 			offset = last + 1
 			offsetExpires = now + retention
 		}
