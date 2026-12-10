@@ -27,7 +27,7 @@
 		"db:generate": "bunx --bun drizzle-kit generate"
 	},
 	"dependencies": {
-		"@astrojs/node": "^11.1.14",
+		"@astrojs/node": "^11.1.15",
 		"@astrojs/svelte": "^9.1.6",
 		"@block65/webcrypto-web-push": "2.0.0",
 		"@google/genai": "^3.6.1",
