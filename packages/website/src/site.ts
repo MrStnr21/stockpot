@@ -48,6 +48,12 @@ const sources: PageSource[] = [
 		description: 'Pair an iPhone and capture from the share sheet, Siri, or the Action button.',
 	},
 	{
+		path: 'docs/install/telegram.md',
+		group: 'Install',
+		label: 'Telegram bot',
+		description: 'Set up a bot to save messages, links, and channel posts as notes.',
+	},
+	{
 		path: 'docs/install/mcp.md',
 		group: 'Install',
 		label: 'MCP agents',
