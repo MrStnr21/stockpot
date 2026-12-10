@@ -43,6 +43,8 @@ import `bun:test`.
 Use a Node API only where Bun has no equivalent:
 
 - `node:path` and `node:os` are allowed everywhere outside browser code;
+- `node:fs`, `node:module` and `node:url` in `tools/lint/tsrs-lint.ts`, which passes them to the
+  binary lookup of tsrs;
 - `process.exit`, and `process.execve` in `tools/lint/tsrs-lint.ts`, which replaces the process
   with the tsrs binary so oxlint keeps its standard streams;
 - `process.kill` with a negative process id in `src/server/engines/agent-process.ts`, which signals
