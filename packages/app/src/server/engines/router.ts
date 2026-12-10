@@ -5,8 +5,7 @@
  * The engine router (docs/engines.md, "Routing"): the one entry point from the product to the
  * language models. It picks the engine and tier for a task and category, redacts the input once
  * and falls back along the path on `rate_limited` or `auth`. It never stores a card or queues a
- * job, which belong to the research feature: a card from a fallback engine comes back as a draft
- * with the time to redo it, and the feature queues the redo.
+ * job. A card from a fallback engine comes back as a draft with the time for research to redo it.
  */
 import type * as v from 'valibot'
 
@@ -27,6 +26,7 @@ import {
 	type Tier,
 } from './contract'
 import { createGeminiEngine } from './gemini'
+import { NoEngineError } from './no-engine'
 import { createOpenAiCompatibleEngine } from './openai-compatible'
 import { configuredEngines, type EngineId, type EngineSettings, type Routing } from './settings'
 
@@ -239,7 +239,7 @@ export function createRouter({
 		}
 	}
 
-	/** Tries the path in turn; with none left, throws the primary's failure and its `resetsAt`. */
+	/** Tries the path in turn, throwing the primary's failure or reporting an empty path. */
 	async function route<TOutput>(
 		request: RouteRequest,
 		{ timeoutMs = defaultTimeoutMs[request.task], signal, jobId, onProgress }: RouteOptions,
@@ -264,7 +264,7 @@ export function createRouter({
 			primaryFailure ??= outcome.failure
 		}
 
-		throw primaryFailure ?? new Error(`No engine is configured for ${request.task}`)
+		throw primaryFailure ?? new NoEngineError(request.task)
 	}
 
 	return {

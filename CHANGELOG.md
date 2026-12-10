@@ -46,3 +46,6 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - An engine that is the only one configured now takes every call. Before, an instance with only the
   agent command set wrote no cards, because the starting fallback order does not list it
   ([#162](https://github.com/MrStnr21/stockpot/issues/162)).
+- A card job fails at once when no engine can take it. The warning says no engine is configured,
+  and the failed card explains the issue in English and Russian and links to Engine settings
+  ([#163](https://github.com/MrStnr21/stockpot/issues/163)).

@@ -48,7 +48,7 @@ describe('category suggestion warnings', () => {
 	it('logs a missing engine once across captures and again ten minutes after the first warning', async () => {
 		const service = createSuggester({ router })
 		await service.suggest(db, request())
-		expect(log.warn).toHaveBeenCalledWith(warning, { name: 'Error' })
+		expect(log.warn).toHaveBeenCalledWith(warning, { name: 'NoEngineError' })
 
 		setSystemTime(new Date('2026-11-20T12:09:59Z'))
 		await service.suggest(db, request())
@@ -57,7 +57,7 @@ describe('category suggestion warnings', () => {
 		setSystemTime(new Date('2026-11-20T12:10:00Z'))
 		await service.suggest(db, request())
 		expect(log.warn).toHaveBeenCalledTimes(2)
-		expect(log.warn).toHaveBeenLastCalledWith(warning, { name: 'Error' })
+		expect(log.warn).toHaveBeenLastCalledWith(warning, { name: 'NoEngineError' })
 	})
 
 	it('logs only the error name even when a provider echoes a JSON-escaped term', async () => {

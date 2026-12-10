@@ -171,6 +171,7 @@ describe('card jobs', () => {
 
 			expect(noteJobs(db, { id: 1, failed: true }, now).failure).toEqual({
 				kind: 'timeout',
+				cause: null,
 				attempts: 3,
 				at: minutes(-10).toISOString(),
 			})
@@ -187,6 +188,25 @@ describe('card jobs', () => {
 			await job.create({ kind: 'research', status: 'done', payload: { noteId: 1 } })
 
 			expect(noteJobs(db, { id: 1, failed: true }, now).failure).toBeNull()
+		})
+
+		it.each([
+			[
+				'No engine is configured for explain. Set one up on the Engines page in Settings.',
+				'no_engine',
+			],
+			['No engine is configured for explain', 'no_engine'],
+			['The engine failed: timeout', null],
+			['The database is locked', null],
+		])('reads the cause of %s as %p', async (lastError, cause) => {
+			await job.create({
+				kind: 'research',
+				status: 'failed',
+				payload: { noteId: 1 },
+				lastError,
+			})
+
+			expect(noteJobs(db, { id: 1, failed: true }, now).failure).toMatchObject({ cause })
 		})
 
 		it('shows no failure for a failed note without a research job', () => {

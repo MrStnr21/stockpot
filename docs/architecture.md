@@ -185,9 +185,9 @@ process and waits for it to stop on shutdown.
 
 The runner in `src/server/jobs/` (SRV-6) keeps jobs as rows in SQLite: kind, payload, priority, the
 time to run, attempts, status and the last error. One worker takes jobs in priority order, so a
-"now" job overtakes the nightly batch. Failed jobs retry with backoff, and jobs that were running
-when the process stopped go back to the queue on the next start. Daily schedules, such as the
-nightly batch and the morning digest, fire in the time zone from settings.
+"now" job overtakes the nightly batch. Failed jobs retry with backoff unless no engine is configured
+for the call. Jobs that were running when the process stopped go back to the queue on the next start.
+Daily schedules, such as the nightly batch and the morning digest, fire in the time zone from settings.
 
 Request handlers enqueue model work and return. The MCP `card_save` tool checks source links in
 the request with a shared 15-second deadline, outside the database transaction. Anything

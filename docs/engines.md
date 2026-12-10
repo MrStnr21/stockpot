@@ -60,6 +60,11 @@ A failure the router acts on is an `EngineError` of one of four kinds:
 
 Anything else an engine throws is an ordinary error, which the job runner retries the same way.
 
+When no configured engine is on the call's path, either because none is set up or because the saved
+fallback order leaves them all out, the router throws `NoEngineError`. The job fails at once with a
+warning that says no engine is configured. A failed note's card explains the problem and links to
+Engine settings. Once an engine is set up, **Try again** or the next nightly run queues the note again.
+
 ## Formats
 
 A format is the shape of a card. A category points to one format, and several categories may share
