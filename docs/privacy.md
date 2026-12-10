@@ -20,6 +20,9 @@
   The initial account setup code is printed in the log so the operator can claim the instance.
 - The server keeps recent category suggestions and their inputs in memory so repeated requests
   can share a result.
+- The server keeps Telegram capture records (the update ID, the sender’s Telegram user ID, the note
+  ID and a merged flag) to prevent repeat saves and make category buttons work, and clears records
+  older than 48 hours during polling.
 
 ## In your browser
 
@@ -54,6 +57,11 @@ passwords. The service worker caches app assets in `assets-*` and the last succe
   Your client may pass received data to a model. When saving a card over MCP, stockpot contacts
   source sites to check links and drops grounding redirects before the check.
   See [connect an agent over MCP](install/mcp.md).
+- Telegram already has the messages you send or forward to your bot. Stockpot sends fixed replies
+  such as save acknowledgements, the sender's own Telegram user ID in setup mode, and category
+  names on buttons and in **Saved as** replies. Requests also carry the identifiers needed for
+  polling, replies and buttons, including category IDs. The bot never sends saved note text,
+  context, links or cards to Telegram. See [capture from Telegram](install/telegram.md).
 - Web Push goes to your browser's push service with an end-to-end encrypted payload. A private note
   appears as “a private note” in notifications. The VAPID subject is stockpot's source code URL by
   default, or the source URL set by your operator.
@@ -72,9 +80,11 @@ The JSON has `format: "stockpot-export"`, `version: 1`, a UTC `exportedAt` times
 includes categories, terms, aliases, notes (including private and soft-deleted notes), cards,
 digests and their items, settings with both engine API keys removed, and engine run history
 without job IDs. The export excludes the account, sessions, browsers, devices, push subscriptions
-and keys, queued jobs, the search index and migration history. Keep the download private.
+and keys, queued jobs, the search index and migration history. Telegram capture records are also
+excluded and are removed by **Delete everything**. Keep the download private.
 For restoring an instance, use the [database backup and restore guide](install/restore.md).
-Cards written over MCP carry `engine: "mcp"` in the export.
+Cards written over MCP carry `engine: "mcp"` in the export. New notes saved by the Telegram bot
+carry `source: "telegram"`.
 
 ## Delete everything
 

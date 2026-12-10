@@ -32,6 +32,10 @@ export interface Config {
 	 * route answers 404. Set in the environment, next to the scraper's own configuration.
 	 */
 	readonly metricsToken: string | null
+	/** The environment-only credential for the Telegram bot, or `null` when the bot is off. */
+	readonly telegramBotToken: string | null
+	/** The Telegram user ids allowed to capture notes. An empty list enables setup with a token. */
+	readonly telegramAllowedUsers: readonly number[]
 }
 
 const defaults = {
@@ -92,6 +96,35 @@ const metricsToken = v.pipe(
 	v.regex(/^[!-~]+$/u, 'must be printable ASCII without spaces'),
 )
 
+const telegramBotToken = v.pipe(
+	v.string(),
+	v.check(
+		(value) => /^[0-9]{1,20}:[A-Za-z0-9_-]{20,100}$/u.test(value.trim()),
+		'must be a Telegram bot token',
+	),
+	v.trim(),
+)
+
+const telegramAllowedUsers = v.pipe(
+	v.string(),
+	v.rawTransform(({ dataset, addIssue, NEVER }) => {
+		const entries = dataset.value.trim().split(/\s*,\s*|\s+/u)
+		const ids = entries.map(Number)
+
+		if (
+			entries.length > 20 ||
+			entries.some((entry) => !/^[0-9]+$/u.test(entry)) ||
+			ids.some((id) => id < 1 || id > 2 ** 52)
+		) {
+			addIssue({ message: 'must be up to 20 decimal Telegram user ids from 1 to 2^52' })
+
+			return NEVER
+		}
+
+		return [...new Set(ids)]
+	}),
+)
+
 const variables = v.object({
 	STOCKPOT_DATA_DIR: v.optional(v.string(), defaults.STOCKPOT_DATA_DIR),
 	PORT: v.optional(port, defaults.PORT),
@@ -99,6 +132,8 @@ const variables = v.object({
 	STOCKPOT_SOURCE_URL: v.optional(httpUrl, defaults.STOCKPOT_SOURCE_URL),
 	STOCKPOT_AGENT_COMMAND: v.optional(v.string()),
 	STOCKPOT_METRICS_TOKEN: v.optional(metricsToken),
+	STOCKPOT_TELEGRAM_BOT_TOKEN: v.optional(telegramBotToken),
+	STOCKPOT_TELEGRAM_ALLOWED_USERS: v.optional(telegramAllowedUsers),
 })
 
 function toConfig(environment: v.InferOutput<typeof variables>): Config {
@@ -109,6 +144,8 @@ function toConfig(environment: v.InferOutput<typeof variables>): Config {
 		sourceUrl: environment.STOCKPOT_SOURCE_URL,
 		agentCommand: environment.STOCKPOT_AGENT_COMMAND ?? null,
 		metricsToken: environment.STOCKPOT_METRICS_TOKEN ?? null,
+		telegramBotToken: environment.STOCKPOT_TELEGRAM_BOT_TOKEN ?? null,
+		telegramAllowedUsers: environment.STOCKPOT_TELEGRAM_ALLOWED_USERS ?? [],
 	}
 }
 
@@ -133,6 +170,10 @@ export function parseConfig(source: Readonly<Record<string, string | undefined>>
 	const environment = Object.fromEntries(
 		Object.entries(source).filter(([, value]) => value !== undefined && value.trim() !== ''),
 	)
+
+	if (environment.STOCKPOT_TELEGRAM_BOT_TOKEN === undefined) {
+		delete environment.STOCKPOT_TELEGRAM_ALLOWED_USERS
+	}
 
 	const result = v.safeParse(environmentSchema, environment)
 

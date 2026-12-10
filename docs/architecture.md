@@ -59,7 +59,7 @@ src/
 │   ├── digest/         the nightly batch, Today, carry-over, archive, weekly summary
 │   ├── push/           Web Push subscriptions and sending
 │   ├── settings/       runtime settings stored in the database
-│   └── integrations/   the MCP endpoint for agents (INT-1) and later outside services
+│   └── integrations/   the MCP endpoint (INT-1), the Telegram bot (INT-2) and later outside services
 ├── server/         Shared server capabilities, no product logic:
 │   ├── db/             Drizzle schema, migrations and the SQLite connection
 │   ├── jobs/           the job runner and daily schedules
@@ -179,6 +179,9 @@ boundary. The formats, prompts, privacy rule and routing table are recorded with
 
 `bun run start` runs the built Astro server; that same process runs the job runner. There is no
 second service, broker or cache server ([D2](principles.md#decisions)).
+
+When a Telegram bot token is set, `src/boot.ts` also starts the bot's long-polling loop in this
+process and waits for it to stop on shutdown.
 
 The runner in `src/server/jobs/` (SRV-6) keeps jobs as rows in SQLite: kind, payload, priority, the
 time to run, attempts, status and the last error. One worker takes jobs in priority order, so a

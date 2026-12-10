@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { cutText } from '#/lib/text'
+
 export const maxShortcutInputLength = 12_000
 
 const maxTextLength = 1000
@@ -31,11 +33,6 @@ export interface ShortcutCapture {
 	readonly url: string | null
 	readonly source: 'shortcut'
 	readonly truncated: boolean
-}
-
-export function cutText(text: string, max: number): string {
-	// Keep the same UTF-16 limits as the note fields without cutting a surrogate pair in half.
-	return text.slice(0, max).replace(/[\uD800-\uDBFF]$/u, '')
 }
 
 /** Shortcuts interprets dots in dictionary lookups as key paths. */
