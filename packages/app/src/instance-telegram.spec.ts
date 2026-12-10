@@ -136,13 +136,12 @@ describe('Telegram instance', () => {
 	describe('category choice', () => {
 		let noteId: number
 		let choice: Parameters<TelegramPorts['chooseCategory']>[0]
-		let categoryName: string
+		let category: { id: number; name: string }
 
 		beforeEach(async () => {
-			const category = await categoryRowFactory.transient({ db }).create()
+			category = await categoryRowFactory.transient({ db }).create()
 			const note = await noteRowFactory.transient({ db }).create()
 			noteId = note.id
-			categoryName = category.name
 			choice = { updateId: capture.updateId, userId: ownerId, categoryId: category.id }
 			db.insert(telegramUpdates)
 				.values({ updateId: choice.updateId, userId: ownerId, noteId, merged: false })
@@ -151,12 +150,10 @@ describe('Telegram instance', () => {
 
 		it('sets the category, including on replay, without adding any update row', () => {
 			const before = db.select().from(telegramUpdates).all()
-			const saved = { outcome: 'saved', name: categoryName } as const
+			const saved = { outcome: 'saved', name: category.name } as const
 			expect(ports.chooseCategory(choice)).toEqual(saved)
 			expect(ports.chooseCategory(choice)).toEqual(saved)
-			expect(db.select().from(notes).where(eq(notes.id, noteId)).get()?.categoryId).toBe(
-				choice.categoryId,
-			)
+			expect(db.select().from(notes).get()?.categoryId).toBe(choice.categoryId)
 			expect(db.select().from(telegramUpdates).all()).toEqual(before)
 		})
 
@@ -164,9 +161,8 @@ describe('Telegram instance', () => {
 			deleteNote(db, noteId)
 			db.delete(categories).where(eq(categories.id, choice.categoryId)).run()
 
-			expect(ports.chooseCategory({ ...choice, userId: secondUserId })).toEqual({
-				outcome: 'expired',
-			})
+			const otherUser = { ...choice, userId: secondUserId }
+			expect(ports.chooseCategory(otherUser)).toEqual({ outcome: 'expired' })
 			expect(ports.chooseCategory(choice)).toEqual({ outcome: 'note_deleted' })
 		})
 
@@ -177,10 +173,14 @@ describe('Telegram instance', () => {
 			expect(db.select().from(notes).where(eq(notes.id, noteId)).get()?.categoryId).toBeNull()
 		})
 
-		it('expires a button with no note reference', () => {
-			db.delete(notes).where(eq(notes.id, noteId)).run()
-
+		it.each([
+			['a merged capture', () => db.update(telegramUpdates).set({ merged: true }).run()],
+			['no note reference', () => db.delete(notes).where(eq(notes.id, noteId)).run()],
+		])('expires a button with %s without changing notes', (_label, prepare) => {
+			prepare()
+			const before = db.select().from(notes).all()
 			expect(ports.chooseCategory(choice)).toEqual({ outcome: 'expired' })
+			expect(db.select().from(notes).all()).toEqual(before)
 		})
 
 		it('expires a pruned button and retains updates at or newer than the 48-hour cutoff', () => {

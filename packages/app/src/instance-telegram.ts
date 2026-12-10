@@ -95,12 +95,21 @@ function chooseCategory(db: Db, { updateId, userId, categoryId }: CategoryChoice
 	return db.transaction(
 		(tx): CategoryResult => {
 			const capture = tx
-				.select({ userId: telegramUpdates.userId, noteId: telegramUpdates.noteId })
+				.select({
+					userId: telegramUpdates.userId,
+					merged: telegramUpdates.merged,
+					noteId: telegramUpdates.noteId,
+				})
 				.from(telegramUpdates)
 				.where(eq(telegramUpdates.updateId, updateId))
 				.get()
 
-			if (capture === undefined || capture.userId !== userId || capture.noteId === null) {
+			if (
+				capture === undefined ||
+				capture.userId !== userId ||
+				capture.merged ||
+				capture.noteId === null
+			) {
 				return { outcome: 'expired' }
 			}
 
