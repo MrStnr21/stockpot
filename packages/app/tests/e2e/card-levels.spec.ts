@@ -20,7 +20,8 @@ async function openCard(page: Page, id: number | undefined) {
 async function expectFailedHandsOn(page: Page, id: number | undefined, heading: string) {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await openCard(page, id)
-	await page.getByRole('tab', { name: 'Hands-on', exact: true }).click()
+	// A level queued for the night names its state in the tab too.
+	await page.getByRole('tab', { name: /^Hands-on/u }).click()
 	await expect(page.getByRole('heading', { name: heading })).toBeVisible()
 
 	const queued = page.waitForResponse(
