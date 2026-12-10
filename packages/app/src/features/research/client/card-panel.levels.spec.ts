@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'bun:test'
 import { cardView, jobView, levelCard, levels, type LevelParts } from '#tests/factories/card-views'
 
-import { cardLayout, researchSteps, type CardLayout } from './card-panel'
+import { cardLayout, type CardLayout } from './card-panel'
+import { researchSteps } from './card-steps'
 
 const progress = { step: 'searching', questions: 5, searched: 2, pages: 14 } as const
 

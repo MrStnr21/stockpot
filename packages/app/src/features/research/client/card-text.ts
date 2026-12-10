@@ -7,7 +7,8 @@
  * `{language}` are filled in.
  */
 import type { CardView, LevelCard, LevelSet } from '../shared/card-view'
-import type { BlocksPanel, Depth, ResearchStep, WaitPanel } from './card-panel'
+import type { BlocksPanel, Depth, WaitPanel } from './card-panel'
+import type { ResearchStep } from './card-steps'
 import type { CardStrings } from './card-strings'
 
 export type { CardStrings } from './card-strings'
@@ -77,6 +78,7 @@ export function engineName(strings: CardStrings, engine: string): string {
 		['gemini', strings.engineGemini],
 		['agent-command', strings.engineAgentCommand],
 		['openai-compatible', strings.engineOpenAiCompatible],
+		['mcp', strings.engineMcp],
 	])
 
 	return names.get(engine) ?? engine
@@ -123,6 +125,14 @@ const failureKindKeys = {
 function failedTexts(view: CardView, context: TextContext): WaitTexts {
 	const { strings } = context
 	const { failure } = view.research
+
+	if (failure?.cause === 'no_engine') {
+		return {
+			title: strings.failedTitle,
+			text: strings.failedNoEngine,
+			meta: `${strings.kindNoEngine} · ${clockTime(failure.at, context)}`,
+		}
+	}
 
 	let reason = strings.failedOther
 

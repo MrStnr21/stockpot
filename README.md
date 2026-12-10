@@ -11,9 +11,14 @@ researches each one, and in the morning you get a short digest of cards to read.
 
 ## Documentation
 
+Read it on the [documentation site](https://mrstnr21.github.io/stockpot/), or here in the repository:
+
 - [Run stockpot with Docker](docs/install/docker.md)
 - [Run stockpot on a Mac](docs/install/macos.md)
 - [Serve stockpot over HTTPS with Tailscale](docs/install/tailscale.md)
+- [Capture from your iPhone with Shortcuts](docs/install/shortcut.md)
+- [Capture from Telegram](docs/install/telegram.md)
+- [Connect an agent over MCP](docs/install/mcp.md)
 - [Back up and restore the database](docs/install/restore.md)
 - [Configure stockpot](docs/configure.md)
 - [Engines](docs/engines.md)

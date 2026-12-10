@@ -6,7 +6,7 @@
  * which never change after insert, so the keyset cursor neither repeats nor skips a note that matches
  * when its page is read. Deleted notes are never listed.
  */
-import { and, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, isNull, lt, sql } from 'drizzle-orm'
 
 import type { Db } from '#/server/db/client'
 import { notes } from '#/server/db/schema/notes'
@@ -40,11 +40,14 @@ export interface NotesPage {
 	readonly total: number | null
 }
 
-type Filters = Pick<NotesQuery, 'status' | 'categoryId' | 'cursor'>
+interface Filters extends Pick<NotesQuery, 'status' | 'categoryId' | 'cursor'> {
+	readonly createdFrom?: Date
+	readonly createdBefore?: Date
+}
 
 /** The conditions every list and search page shares: live notes, the filters and the cursor. */
 // oxlint-disable-next-line typescript/explicit-module-boundary-types -- A Drizzle condition; the queries take it as is.
-export function noteFilters({ status, categoryId, cursor }: Filters) {
+export function noteFilters({ status, categoryId, cursor, createdFrom, createdBefore }: Filters) {
 	const afterCursor =
 		cursor === undefined
 			? undefined
@@ -54,6 +57,8 @@ export function noteFilters({ status, categoryId, cursor }: Filters) {
 		isNull(notes.deletedAt),
 		status === undefined ? undefined : eq(notes.status, status),
 		categoryId === undefined ? undefined : eq(notes.categoryId, categoryId),
+		createdFrom === undefined ? undefined : gte(notes.createdAt, createdFrom),
+		createdBefore === undefined ? undefined : lt(notes.createdAt, createdBefore),
 		afterCursor,
 	)
 }

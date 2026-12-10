@@ -11,6 +11,7 @@ import { engineOutcomes, engineRuns, engineTasks, jobs } from '#/server/db/schem
 import { aliases, categories, notes, noteStatuses, terms } from '#/server/db/schema/notes'
 import { pushKeys, pushSubscriptions } from '#/server/db/schema/push'
 import { settings } from '#/server/db/schema/settings'
+import { telegramUpdates } from '#/server/db/schema/telegram'
 import type { JsonValue } from '#/server/engines/contract'
 
 export const exportFormat = 'stockpot-export'
@@ -216,6 +217,7 @@ export const exportedTables = {
 
 /** Children first. Internal state is erased too, but never leaves in an export. */
 export const eraseTables = [
+	telegramUpdates,
 	...Object.values(exportedTables)
 		.map(({ table }) => table)
 		.toReversed(),

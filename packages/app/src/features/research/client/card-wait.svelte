@@ -65,10 +65,9 @@
 			{#each screen.buttons as control (control.key)}
 				<Button
 					variant={control.variant}
+					href={control.href}
 					{disabled}
-					onclick={() => {
-						onbutton(control)
-					}}
+					onclick={control.href === null ? () => onbutton(control) : undefined}
 				>
 					{control.label}
 				</Button>

@@ -19,6 +19,7 @@ import { getTableName } from 'drizzle-orm'
 import { openDatabase } from '#/server/db/client'
 import { pushKeys, pushSubscriptions } from '#/server/db/schema/push'
 import { settings } from '#/server/db/schema/settings'
+import { telegramUpdates } from '#/server/db/schema/telegram'
 import { log } from '#/server/log'
 
 import {
@@ -65,6 +66,9 @@ describe('erase data', () => {
 		const term = await termRowFactory.transient({ db }).create()
 		await aliasRowFactory.transient({ db }).create({ termId: term.id })
 		const note = await noteRowFactory.transient({ db }).create({ termId: term.id })
+		db.insert(telegramUpdates)
+			.values({ updateId: 1, userId: 1, noteId: note.id, merged: false })
+			.run()
 		await explanationRowFactory.transient({ db }).create({ noteId: note.id })
 		const digest = await digestRowFactory.transient({ db }).create()
 		await digestItemRowFactory
@@ -87,6 +91,7 @@ describe('erase data', () => {
 		eraseDatabase(db, path)
 
 		expect(tables.filter((name) => rows(name).length > 0)).toEqual([])
+		expect(db.select().from(telegramUpdates).all()).toEqual([])
 		expect(rows(migrationTable)).toEqual(migrations)
 		expect(compactDatabase(db, path, wal)).toEqual([])
 		expect(sqlite.query('PRAGMA freelist_count').get()).toEqual({ freelist_count: 0 })

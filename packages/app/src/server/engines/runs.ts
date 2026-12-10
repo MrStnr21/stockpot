@@ -114,7 +114,9 @@ export type Line = <T>(signal: AbortSignal | undefined, call: () => Promise<T>) 
 
 async function turn(previous: Promise<void>, signal: AbortSignal | undefined): Promise<void> {
 	if (signal === undefined) {
-		return previous
+		await previous
+
+		return
 	}
 
 	const { promise: left, reject } = Promise.withResolvers<never>()
