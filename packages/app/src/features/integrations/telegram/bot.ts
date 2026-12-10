@@ -50,7 +50,7 @@ function parseBatch(batch: readonly unknown[]) {
 	return { updates, invalid }
 }
 
-function createPollingState(ports: TelegramPorts, setup: boolean, resetUpdateFailures: () => void) {
+function createPollingState(ports: TelegramPorts, setup: boolean) {
 	let offset: number | undefined
 	let nextPrune = -Infinity
 	let offsetExpires = -Infinity
@@ -59,7 +59,6 @@ function createPollingState(ports: TelegramPorts, setup: boolean, resetUpdateFai
 		offset = undefined
 		nextPrune = -Infinity
 		offsetExpires = -Infinity
-		resetUpdateFailures()
 	}
 
 	function preparePoll(now: number): number {
@@ -110,7 +109,6 @@ function createPollingState(ports: TelegramPorts, setup: boolean, resetUpdateFai
 		forgetOwner,
 		offset: () => offset,
 		advance(updateId: number, polledAt: number) {
-			resetUpdateFailures()
 			offset = Math.max(offset ?? 0, updateId + 1)
 			/* Telegram can pick a lower id after a week without updates. Retire the
 			 * in-memory offset well before then, after pending updates have expired. */
@@ -127,7 +125,7 @@ function createPoller(
 	const setup = allowed.size === 0
 	const handleUpdate = createUpdateHandler({ client, ports, logger, signal, setup })
 	const retry = createBackoff(logger)
-	const state = createPollingState(ports, setup, retry.resetUpdate)
+	const state = createPollingState(ports, setup)
 
 	function stopped() {
 		return signal.aborted
@@ -153,21 +151,8 @@ function createPoller(
 					continue
 				}
 
-				let result
-
-				try {
-					// oxlint-disable-next-line eslint/no-await-in-loop -- Acknowledge updates in order after processing.
-					result = await handleUpdate(update.update_id, authorized)
-				} catch (error) {
-					const failure = error instanceof Error ? error : { name: 'unknown' }
-
-					if (stopped() || !retry.skipUpdate(update.update_id, failure)) {
-						throw error
-					}
-
-					state.advance(update.update_id, polledAt)
-					continue
-				}
+				// oxlint-disable-next-line eslint/no-await-in-loop -- Acknowledge updates in order after processing.
+				const result = await handleUpdate(update.update_id, authorized)
 
 				if ('wait' in result) {
 					return result

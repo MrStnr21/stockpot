@@ -9,8 +9,6 @@ const minute = 60_000
 
 const hour = 60 * minute
 
-const maxUpdateFailures = 5
-
 interface PollFailure {
 	readonly name: string
 }
@@ -18,8 +16,6 @@ interface PollFailure {
 interface PollBackoff {
 	readonly reset: () => void
 	readonly failure: (error: PollFailure, now: number) => number | null
-	readonly resetUpdate: () => void
-	readonly skipUpdate: (updateId: number, error: PollFailure) => boolean
 }
 
 export function retryDelay(error: TelegramError, maxSeconds: number): number {
@@ -29,7 +25,6 @@ export function retryDelay(error: TelegramError, maxSeconds: number): number {
 export function createBackoff(logger: Logger): PollBackoff {
 	let backoff = 1000
 	let nextConflictLog = -Infinity
-	let failedUpdate: { id: number; attempts: number } | undefined
 
 	function nextDelay() {
 		const wait = backoff
@@ -38,38 +33,13 @@ export function createBackoff(logger: Logger): PollBackoff {
 		return wait
 	}
 
-	function logInternalFailure(name: string) {
-		logger.warn('Telegram poll failed', { code: 'internal', name })
-	}
-
 	return {
 		reset() {
 			backoff = 1000
 		},
-		resetUpdate() {
-			failedUpdate = undefined
-		},
-		skipUpdate(updateId: number, error: PollFailure) {
-			if (error instanceof TelegramError) {
-				return false
-			}
-
-			const attempts = failedUpdate?.id === updateId ? failedUpdate.attempts + 1 : 1
-			failedUpdate = { id: updateId, attempts }
-
-			if (attempts < maxUpdateFailures) {
-				return false
-			}
-
-			logInternalFailure(error.name)
-			logger.warn('Telegram update skipped', { outcome: 'internal' })
-			backoff = 1000
-
-			return true
-		},
 		failure(error: PollFailure, now: number): number | null {
 			if (!(error instanceof TelegramError)) {
-				logInternalFailure(error.name)
+				logger.warn('Telegram poll failed', { code: 'internal', name: error.name })
 
 				return nextDelay()
 			}

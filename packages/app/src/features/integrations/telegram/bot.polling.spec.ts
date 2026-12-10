@@ -220,42 +220,49 @@ describe('Telegram bot polling', () => {
 		expect(bot.sleeps).toEqual([1000, 2000, 4000, 8000, 1000, 5000])
 	})
 
-	it('skips an update after five internal failures and processes the rest of the batch in order', async () => {
-		const privateText = 'Private text from a failed capture'
-		const failed = updateFactory.build({ update_id: 41, message: { text: privateText } })
+	it('keeps a failed capture unconfirmed and saves the batch in order after recovery', async () => {
+		const failureMessage = 'database is locked'
+		const failed = updateFactory.build({ update_id: 41, message: { text: fakeToken } })
 		const next = updateFactory.build({ update_id: 42 })
-		const last = updateFactory.build({ update_id: 43 })
-		const batch = { updates: [last, failed, next] }
+		const batch = { updates: [next, failed] }
+		const failedAttempts = 10
+		const polls = Array.from({ length: failedAttempts + 1 }, () => batch)
+		let failuresRemaining = failedAttempts
+		const saved: number[] = []
 
-		const bot = botHarness(
-			Array.from({ length: 5 }, () => batch),
-			{
-				lastUpdateId: 40,
-				capture({ updateId, note }) {
-					if (updateId === 41) {
-						throw new Error(`${note.text}: ${fakeToken}`)
-					}
+		const bot = botHarness(polls, {
+			lastUpdateId: 40,
+			capture({ updateId }) {
+				if (updateId === 41 && failuresRemaining > 0) {
+					failuresRemaining -= 1
+					throw new Error(failureMessage)
+				}
 
-					return { outcome: 'created', categories: [], preferred: null }
-				},
+				saved.push(updateId)
+
+				return { outcome: 'created', categories: [], preferred: null }
 			},
-		)
+		})
 
 		await bot.run()
 
-		expect(bot.captures.map(({ updateId }) => updateId)).toEqual([41, 41, 41, 41, 41, 42, 43])
-		expect(bot.offsets).toEqual([41, 41, 41, 41, 41, 44])
-		expect(bot.sleeps).toEqual([1000, 2000, 4000, 8000, 5000])
-		const failures = bot.lines.filter((line) => line.includes('Telegram poll failed'))
-		expect(failures).toHaveLength(5)
-		expect(failures.every((line) => line.includes('"code":"internal","name":"Error"'))).toBe(true)
-
-		const skips = bot.lines.filter((line) => line.includes('Telegram update skipped'))
-		expect(skips.map((line) => line.replace(/"time":"[^"]+",/u, ''))).toEqual([
-			'{"level":"warn","message":"Telegram update skipped","outcome":"internal"}',
+		const retryOffsets = Array.from({ length: failedAttempts + 1 }, () => 41)
+		expect(bot.offsets).toEqual([...retryOffsets, 43])
+		expect(bot.captures.map(({ updateId }) => updateId)).toEqual([...retryOffsets, 42])
+		expect(bot.sleeps).toEqual([
+			1000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000, 60_000, 60_000, 5000,
 		])
-		expect(bot.lines.join('\n')).not.toContain(privateText)
-		expect(bot.lines.join('\n')).not.toContain(fakeToken)
+		expect(saved).toEqual([41, 42])
+		expect(bot.calls.indexOf('sendMessage')).toBeGreaterThan(bot.calls.lastIndexOf('delivered'))
+		expect(bot.sends.map(({ text }) => text)).toEqual(['Saved.', 'Saved.'])
+
+		const logs = bot.lines.join('\n')
+		const warning = /"message":"Telegram poll failed","code":"internal","name":"Error"\}$/gmu
+
+		expect(logs.match(warning)).toHaveLength(failedAttempts)
+		expect(logs).not.toContain(failureMessage)
+		expect(logs).not.toContain(fakeToken)
+		expect(logs).not.toContain('Telegram update skipped')
 	})
 
 	it('aborts a pending poll on stop, then makes no API calls after stop', async () => {
