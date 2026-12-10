@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { cutText } from '#/lib/text'
 import type { Db } from '#/server/db/client'
 
 import type { SuggestHistoryMatch } from '../shared/types'
-import {
-	cutText,
-	stepKey,
-	type MenuStep,
-	type Mode,
-	type ShortcutCapture,
-} from './shortcut-protocol'
+import { stepKey, type MenuStep, type Mode, type ShortcutCapture } from './shortcut-protocol'
 import type { CategorySuggestion, Suggester, SuggestRequest } from './suggest'
 
 interface Category {

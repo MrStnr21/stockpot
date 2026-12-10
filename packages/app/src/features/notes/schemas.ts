@@ -6,8 +6,13 @@ import * as v from 'valibot'
 
 import { noteStatuses } from '#/server/db/schema/notes'
 
-/** Where a note was captured: the web app or the iOS Shortcut. */
+/** Capture sources accepted by POST /api/notes. */
 export const noteSources = ['web', 'shortcut'] as const
+
+/** All sources the server can use to create a note. */
+export const captureSources = [...noteSources, 'telegram'] as const
+
+export type CaptureSource = (typeof captureSources)[number]
 
 const rowId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER))
 
@@ -58,7 +63,9 @@ export const newNoteSchema = v.object({
 	private: v.optional(v.boolean(), false),
 })
 
-export type NewNote = v.InferOutput<typeof newNoteSchema>
+export type NewNote = Omit<v.InferOutput<typeof newNoteSchema>, 'source'> & {
+	source: CaptureSource
+}
 
 const restore = v.literal(false, 'Send false to restore a note; delete it with DELETE.')
 
