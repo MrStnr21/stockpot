@@ -16,8 +16,8 @@ const password = faker.internet.password({ length: 16 })
 /*
  * Each test has a server of its own with the Cards board's notes. The job runner sleeps until a job
  * is enqueued through it or its next planned run, so the queued job seeded straight into the database
- * (frame 08) stays queued for the whole test: no test here enqueues one, except the failed card's Try
- * again, which runs on its own server.
+ * (frame 08) stays queued in the board tests. The retry test wakes its own runner, and the new
+ * research job fails because the server has no engine configured.
  */
 
 /** Opens a card on its own page once its island has hydrated. */
@@ -186,7 +186,9 @@ test.describe('opened cards', () => {
 		await expect(page.getByRole('link', { name: /YouGlish/u })).toHaveCount(0)
 	})
 
-	test('tries a failed card again', async ({ page }) => {
+	test('tries a failed card again and links to settings when no engine is configured', async ({
+		page,
+	}) => {
 		await page.setViewportSize({ width: 390, height: 844 })
 		await openCard(page, ids.get('11'))
 		await expect(page.getByRole('heading', { name: 'Couldn’t write this card' })).toBeVisible()
@@ -202,7 +204,18 @@ test.describe('opened cards', () => {
 		const queuedResponse = await queued
 
 		expect(queuedResponse.status()).toBe(202)
-		await expect(page.getByRole('heading', { name: 'Couldn’t write this card' })).toHaveCount(0)
+		// If the first refresh sees a queued job, the card checks again after 10 s.
+		await expect(
+			page.getByText(
+				'No engine is set up to write it. Add one in Engine settings, then try again.',
+				{
+					exact: true,
+				},
+			),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(page.getByRole('heading', { name: 'Couldn’t write this card' })).toBeVisible()
+		await page.getByRole('link', { name: 'Engine settings', exact: true }).click()
+		await expect(page).toHaveURL(`${origin}/settings/engines`)
 	})
 
 	/** Every frame of Cards · 390 in one scheme, each with its screenshot attached. */

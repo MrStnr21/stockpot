@@ -11,6 +11,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm'
 import type { Db } from '#/server/db/client'
 import { notes, type NoteStatus } from '#/server/db/schema/notes'
 import { EngineError } from '#/server/engines/contract'
+import { NoEngineError } from '#/server/engines/no-engine'
 import type { Router } from '#/server/engines/router'
 import type { Priority } from '#/server/jobs/queue'
 import type { JobContext, JobDefinition } from '#/server/jobs/types'
@@ -215,11 +216,9 @@ export function createResearchJob(deps: ResearchDependencies): JobDefinition<Res
 			try {
 				await research(deps, payload, context)
 			} catch (error) {
-				setUnfinishedStatus(
-					deps.db,
-					payload.noteId,
-					context.attempt < maxAttempts ? 'queued' : 'failed',
-				)
+				const failed = error instanceof NoEngineError || context.attempt >= maxAttempts
+
+				setUnfinishedStatus(deps.db, payload.noteId, failed ? 'failed' : 'queued')
 
 				if (error instanceof EngineError) {
 					throw publicEngineError(error)

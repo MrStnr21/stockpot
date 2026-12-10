@@ -8,7 +8,13 @@
  */
 import * as v from 'valibot'
 
-import { failureKinds, type FailureKind, type JobView } from '#/features/research/shared/card-view'
+import {
+	failureKinds,
+	type FailureCause,
+	type FailureKind,
+	type JobView,
+} from '#/features/research/shared/card-view'
+import { isNoEngineMessage } from '#/server/engines/no-engine'
 import {
 	jobsOfKinds,
 	newestJobForNote,
@@ -86,6 +92,7 @@ function jobView(job: JobSummary, active: readonly JobSummary[], now: Date): Job
 
 export interface CardFailure {
 	readonly kind: FailureKind
+	readonly cause: FailureCause | null
 	readonly attempts: number
 	readonly at: string
 }
@@ -111,6 +118,7 @@ function lastFailure(db: Queryable, id: number): CardFailure | null {
 
 	return {
 		kind: failureKind(newest.lastError),
+		cause: isNoEngineMessage(newest.lastError) ? 'no_engine' : null,
 		attempts: newest.attempts,
 		at: (newest.finishedAt ?? newest.createdAt).toISOString(),
 	}

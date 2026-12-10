@@ -34,7 +34,7 @@ import {
 	type Tier,
 } from '#/server/engines/contract'
 import { createRouter } from '#/server/engines/router'
-import { defaultRouting, type EngineId } from '#/server/engines/settings'
+import { defaultRouting, type EngineId, type EngineSettings } from '#/server/engines/settings'
 import type { Priority } from '#/server/jobs/queue'
 import { createRunner } from '#/server/jobs/runner'
 import type { JobDefinition, Runner } from '#/server/jobs/types'
@@ -161,7 +161,10 @@ function cardsIn(db: TestDb, noteId: number) {
 }
 
 /** Starts the runner; the spec stops it. Turn on fake timers first. `progress` is the job's board. */
-export async function startResearch(progress?: ProgressBoard): Promise<ResearchHarness> {
+export async function startResearch(
+	progress?: ProgressBoard,
+	getEngines?: () => EngineSettings,
+): Promise<ResearchHarness> {
 	const { db } = await createTestDb()
 	const { engines } = configuredSettingsFactory.build()
 	const gemini = fakeEngine('gemini')
@@ -170,7 +173,7 @@ export async function startResearch(progress?: ProgressBoard): Promise<ResearchH
 
 	const router = createRouter({
 		db,
-		settings: () => ({ engines, routing: defaultRouting() }),
+		settings: () => ({ engines: getEngines?.() ?? engines, routing: defaultRouting() }),
 		agentCommand: null,
 		build: () => ({
 			'agent-command': null,

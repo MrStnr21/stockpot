@@ -134,7 +134,7 @@ describe('card text', () => {
 		] as const)('explains a %s failure', (kind, reason, meta) => {
 			const view = cardView('concept', {
 				note: { status: 'failed' },
-				research: { failure: { kind, attempts: 3, at: '2026-11-19T06:41:00.000Z' } },
+				research: { failure: { kind, cause: null, attempts: 3, at: '2026-11-19T06:41:00.000Z' } },
 			})
 
 			expect(waitTexts(view, waitOf(view), context)).toEqual({
