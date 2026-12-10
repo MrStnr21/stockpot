@@ -11,6 +11,8 @@ researches each one, and in the morning you get a short digest of cards to read.
 
 ## Documentation
 
+Read it on the [documentation site](https://mrstnr21.github.io/stockpot/), or here in the repository:
+
 - [Run stockpot with Docker](docs/install/docker.md)
 - [Run stockpot on a Mac](docs/install/macos.md)
 - [Serve stockpot over HTTPS with Tailscale](docs/install/tailscale.md)
