@@ -3,11 +3,9 @@
 
 /*
  * The engine router (docs/engines.md, "Routing"): the one entry point from the product to the
- * language models. It picks the engine and tier for a task and category, from the routing table's
- * defaults and the owner's per-category overrides, redacts the input once and falls back along the
- * configured engines on `rate_limited` or `auth`. It never stores a card or queues a job, which
- * belong to the research feature: a card from a fallback engine comes back as a draft with the time
- * to redo it, and the feature queues the redo.
+ * language models. It picks the engine and tier for a task and category, redacts the input once
+ * and falls back along the path on `rate_limited` or `auth`. It never stores a card or queues a
+ * job. A card from a fallback engine comes back as a draft with the time for research to redo it.
  */
 import type * as v from 'valibot'
 
@@ -28,6 +26,7 @@ import {
 	type Tier,
 } from './contract'
 import { createGeminiEngine } from './gemini'
+import { NoEngineError } from './no-engine'
 import { createOpenAiCompatibleEngine } from './openai-compatible'
 import { configuredEngines, type EngineId, type EngineSettings, type Routing } from './settings'
 
@@ -68,11 +67,9 @@ export function defaultTier(task: Task, format: string): Tier {
 }
 
 /**
- * The engine and tier for a call, then the engines to fall back to in the configured order. An
- * engine that is not configured is skipped, the routed one included: the first configured engine is
- * then the primary. A suggestion has no category, so it always takes its row. `research` never falls
- * back, because the OpenAI-compatible engine writes from text only and cannot search: the job waits
- * for the primary engine's reset instead.
+ * A sole configured engine takes every call. Otherwise the routed engine and the stored order form
+ * the path, unconfigured engines skipped; a suggestion has no category, so it takes its row.
+ * `research` never falls back: a text-only engine cannot search, so the job waits for the reset.
  */
 export function resolveRoute(
 	{ task, format, categoryId }: RouteRequest,
@@ -82,15 +79,21 @@ export function resolveRoute(
 	const override =
 		task === 'suggest' || categoryId === null ? undefined : routing.categories[String(categoryId)]
 
+	const tier = override?.tier ?? defaultTier(task, format)
+	const configured = configuredEngines(engines, agentCommand)
+
+	if (configured.length === 1) {
+		return { tier, path: configured }
+	}
+
 	const primary = override?.engine ?? defaultEngine
-	const configured = new Set(configuredEngines(engines, agentCommand))
 
 	const candidates = [primary, ...routing.fallbackOrder.filter((id) => id !== primary)].filter(
-		(id) => configured.has(id),
+		(id) => configured.includes(id),
 	)
 
 	return {
-		tier: override?.tier ?? defaultTier(task, format),
+		tier,
 		path: task === 'research' ? candidates.slice(0, 1) : candidates,
 	}
 }
@@ -236,7 +239,7 @@ export function createRouter({
 		}
 	}
 
-	/** Tries the path in turn; with none left, throws the primary's failure and its `resetsAt`. */
+	/** Tries the path in turn, throwing the primary's failure or reporting an empty path. */
 	async function route<TOutput>(
 		request: RouteRequest,
 		{ timeoutMs = defaultTimeoutMs[request.task], signal, jobId, onProgress }: RouteOptions,
@@ -261,7 +264,7 @@ export function createRouter({
 			primaryFailure ??= outcome.failure
 		}
 
-		throw primaryFailure ?? new Error(`No engine is configured for ${request.task}`)
+		throw primaryFailure ?? new NoEngineError(request.task)
 	}
 
 	return {

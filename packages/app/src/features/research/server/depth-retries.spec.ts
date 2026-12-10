@@ -3,11 +3,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from 'bun:test'
 import { noteRowFactory } from '#tests/factories/notes'
+import { configuredSettingsFactory } from '#tests/factories/settings'
 import { storeCard } from '#tests/setup/deeper'
 import { advanceBy, advanceTo, jobRows } from '#tests/setup/jobs'
 import { limitedUntil, startResearch, type ResearchHarness } from '#tests/setup/research'
 
 import { EngineError } from '#/server/engines/contract'
+import { defaultEngines } from '#/server/engines/settings'
 import { log } from '#/server/log'
 
 const start = new Date('2026-11-20T10:00:00Z')
@@ -16,10 +18,12 @@ const inAnHour = new Date('2026-11-20T11:00:00Z')
 
 describe('deeper job retries', () => {
 	let harness: ResearchHarness
+	let engines: ReturnType<typeof defaultEngines>
 
 	beforeEach(async () => {
 		jest.useFakeTimers({ now: start })
-		harness = await startResearch()
+		;({ engines } = configuredSettingsFactory.build())
+		harness = await startResearch(undefined, () => engines)
 	})
 
 	afterEach(async () => {
@@ -33,6 +37,24 @@ describe('deeper job retries', () => {
 
 		return note
 	}
+
+	it('fails once without an engine and leaves the first card and note status', async () => {
+		engines = defaultEngines()
+		const note = await noteWithCard()
+
+		await harness.deepen(note.id, 2)
+
+		expect(jobRows(harness.db)).toMatchObject([
+			{
+				status: 'failed',
+				attempts: 1,
+				lastError:
+					'No engine is configured for explain. Set one up on the Engines page in Settings.',
+			},
+		])
+		expect(harness.cardsOf(note.id)).toMatchObject([{ depth: 1 }])
+		expect(harness.statusOf(note.id)).toBe('read')
+	})
 
 	it('requeues a now job at the reset with its priority and writes the level then', async () => {
 		const note = await noteWithCard()

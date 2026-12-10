@@ -9,6 +9,7 @@ import * as v from 'valibot'
 import { boardWalks } from './onboarding-boards'
 import {
 	expectChecklist,
+	expectShortcutUnavailable,
 	expectStep,
 	onboardingFlow,
 	pasteRejectedKey,
@@ -92,11 +93,10 @@ test.describe('first run', () => {
 			await page.getByRole('button', { name: 'I’ve added it' }).click()
 			await expectStep(page, 'Get the morning digest')
 
-			// A headless browser has denied notifications: the step says so and moves on.
 			await hydrated(page)
 			await page.getByRole('button', { name: 'Continue' }).click()
 			await expectStep(page, 'Capture from anywhere')
-			await expect(page.getByText('Not available yet')).toBeVisible()
+			await expectShortcutUnavailable(page)
 
 			await page.getByRole('button', { name: 'Continue' }).click()
 			await expectStep(page, 'You’re set')

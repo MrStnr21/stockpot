@@ -40,11 +40,13 @@ export interface CardStrings {
 	readonly failedInvalid: string
 	readonly failedOther: string
 	readonly failedAdvice: string
+	readonly failedNoEngine: string
 	readonly kindTimeout: string
 	readonly kindInvalid: string
 	readonly kindAuth: string
 	readonly kindRateLimited: string
 	readonly kindError: string
+	readonly kindNoEngine: string
 	readonly retriesOne: string
 	readonly retriesOther: string
 	readonly levelTonightTitle: string
@@ -68,6 +70,7 @@ export interface CardStrings {
 	readonly engineGemini: string
 	readonly engineAgentCommand: string
 	readonly engineOpenAiCompatible: string
+	readonly engineMcp: string
 	readonly markedReadToast: string
 	readonly keptToast: string
 	readonly unkeptToast: string

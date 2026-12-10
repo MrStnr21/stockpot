@@ -9,13 +9,18 @@
 
 	import type { SettingsMessages } from '#/lib/i18n/settings-en'
 
+	import {
+		shortcutPairingPath,
+		tailscaleGuideUrl,
+		type ShortcutPairing,
+	} from '../shared/shortcut-pairing'
+
 	interface Props {
-		/** The Shortcut's install link: `null` until it is published (CAP-5). */
-		installUrl: string | null
+		pairing: ShortcutPairing
 		strings: SettingsMessages['shortcut']
 	}
 
-	const { installUrl, strings }: Props = $props()
+	const { pairing, strings }: Props = $props()
 
 	const id = $props.id()
 </script>
@@ -30,21 +35,21 @@
 			<Icon name="bolt" class="size-5" />
 		</span>
 		<h2 id={`${id}-name`} class="min-w-0 flex-1 text-title-s">{strings.name}</h2>
-		{#if installUrl === null}
+		{#if pairing.kind === 'unavailable'}
 			<Badge>{strings.notAvailable}</Badge>
 		{/if}
 	</div>
 	<p class="text-body-compact text-ink-2">{strings.text}</p>
-	{#if installUrl !== null}
-		<Button
-			size="sm"
-			icon="external"
-			class="self-start"
-			href={installUrl}
-			target="_blank"
-			rel="noopener noreferrer"
-		>
+	{#if pairing.kind === 'ready'}
+		<Button size="sm" class="self-start" href={shortcutPairingPath}>
 			{strings.install}
 		</Button>
+	{:else if pairing.kind === 'https-required'}
+		<p class="text-detail text-ink-2">
+			{strings.requiresHttps}
+			<a class="font-medium text-accent-ink underline" href={tailscaleGuideUrl}>
+				{strings.httpsGuide}
+			</a>
+		</p>
 	{/if}
 </article>

@@ -35,6 +35,18 @@ const rules: readonly Rule[] = [
 		matches: (method, routePattern) => method === 'POST' && researchRoutes.has(routePattern),
 	},
 	{
+		name: 'shortcut',
+		limit: 30,
+		windowMs: minute,
+		matches: (method, routePattern) => method === 'POST' && routePattern === '/api/shortcut',
+	},
+	{
+		name: 'mcp',
+		limit: 120,
+		windowMs: minute,
+		matches: (method, routePattern) => method === 'POST' && routePattern === '/api/mcp',
+	},
+	{
 		name: 'write',
 		limit: 240,
 		windowMs: minute,

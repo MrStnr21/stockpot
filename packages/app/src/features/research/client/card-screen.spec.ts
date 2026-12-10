@@ -79,9 +79,52 @@ describe('card screen', () => {
 		const screen = panel.kind === 'wait' ? waitScreen(view, panel, context) : null
 
 		expect(screen?.buttons).toEqual([
-			{ key: 'tryAgain', label: 'Try again', variant: 'primary', action: { kind: 'research' } },
-			{ key: 'changeCategory', label: 'Change category', variant: 'outline', action: null },
+			{
+				key: 'tryAgain',
+				label: 'Try again',
+				variant: 'primary',
+				action: { kind: 'research' },
+				href: null,
+			},
+			{
+				key: 'changeCategory',
+				label: 'Change category',
+				variant: 'outline',
+				action: null,
+				href: null,
+			},
 		])
+	})
+
+	it('links directly to Engine settings', () => {
+		const failure = {
+			kind: 'error',
+			cause: 'no_engine',
+			attempts: 1,
+			at: '2026-11-19T06:41:00Z',
+		} as const
+
+		const view = cardView('concept', { note: { status: 'failed' }, research: { failure } })
+		const { panel } = cardLayout(view, 1)
+		const screen = panel.kind === 'wait' ? waitScreen(view, panel, context) : null
+
+		expect(screen?.buttons[1]).toEqual({
+			key: 'engineSettings',
+			label: 'Engine settings',
+			variant: 'outline',
+			action: null,
+			href: '/settings/engines',
+		})
+	})
+
+	it.each(['researchNow', 'researchLevel'] as const)('keeps %s as an action', (button) => {
+		const view = cardView('concept')
+		const { panel } = cardLayout(view, 1)
+
+		const screen =
+			panel.kind === 'wait' ? waitScreen(view, { ...panel, buttons: [button] }, context) : null
+
+		expect(screen?.buttons).toMatchObject([{ key: button, href: null }])
 	})
 
 	it('labels Keep as Kept on a kept note, and waits while an action runs', () => {

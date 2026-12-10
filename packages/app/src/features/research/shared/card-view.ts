@@ -37,6 +37,10 @@ export const failureKinds = ['timeout', 'invalid', 'auth', 'rate_limited', 'erro
 
 export type FailureKind = (typeof failureKinds)[number]
 
+export const failureCauses = ['no_engine'] as const
+
+export type FailureCause = (typeof failureCauses)[number]
+
 const id = v.pipe(v.number(), v.integer(), v.minValue(1))
 
 const isoDate = v.pipe(v.string(), v.isoTimestamp())
@@ -149,7 +153,14 @@ const factsSchema = v.object({
 	youglish: v.nullable(youglishLink),
 })
 
-const failureSchema = v.object({ kind: v.picklist(failureKinds), attempts: count, at: isoDate })
+const failureCause = v.picklist(failureCauses)
+
+const failureSchema = v.object({
+	kind: v.picklist(failureKinds),
+	cause: v.optional(v.nullable(failureCause), null),
+	attempts: count,
+	at: isoDate,
+})
 
 const researchSchema = v.object({
 	job: v.nullable(jobSchema),

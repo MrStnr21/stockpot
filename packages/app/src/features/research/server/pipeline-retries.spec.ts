@@ -4,10 +4,17 @@
 import { drainMicrotasks } from 'bun:jsc'
 import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
 import { noteRowFactory } from '#tests/factories/notes'
+import { configuredSettingsFactory } from '#tests/factories/settings'
 import { advanceBy, advanceTo, jobRows } from '#tests/setup/jobs'
 import { limitedUntil, startResearch, type ResearchHarness } from '#tests/setup/research'
 
 import { EngineError } from '#/server/engines/contract'
+import { defaultEngines } from '#/server/engines/settings'
+
+import { readCardView } from './card-view'
+import { createProgressBoard } from './ideas'
+import { researchNow } from './now'
+import type { QueueDependencies } from './pipeline'
 
 const start = new Date('2026-11-20T10:00:00Z')
 
@@ -15,15 +22,48 @@ const inAnHour = new Date('2026-11-20T11:00:00Z')
 
 describe('research retries', () => {
 	let harness: ResearchHarness
+	let engines: ReturnType<typeof defaultEngines>
 
 	beforeEach(async () => {
 		jest.useFakeTimers({ now: start })
-		harness = await startResearch()
+		;({ engines } = configuredSettingsFactory.build())
+		harness = await startResearch(undefined, () => engines)
 	})
 
 	afterEach(async () => {
 		await harness.runner.stop()
 		jest.useRealTimers()
+	})
+
+	it('fails once without an engine and writes the card when asked again after setup', async () => {
+		const configured = engines
+		engines = defaultEngines()
+		const { db, runner, job } = harness
+		const note = await noteRowFactory.transient({ db }).create()
+
+		const deps: QueueDependencies = {
+			db,
+			enqueue: (payload, priority) => {
+				runner.enqueue(job, payload, { priority })
+			},
+		}
+
+		researchNow(deps, [note.id])
+		await advanceBy(runner, 0)
+
+		expect(jobRows(db)).toMatchObject([{ status: 'failed', attempts: 1 }])
+		const view = readCardView(db, createProgressBoard(), { noteId: note.id, now: new Date() })
+		expect(view).toMatchObject({
+			note: { status: 'failed' },
+			research: { failure: { kind: 'error', cause: 'no_engine', attempts: 1 } },
+		})
+
+		engines = configured
+		expect(researchNow(deps, [note.id])).toEqual([{ id: note.id, outcome: 'queued' }])
+		await advanceBy(runner, 0)
+
+		expect(harness.statusOf(note.id)).toBe('ready')
+		expect(harness.cardsOf(note.id)).toMatchObject([{ depth: 1, isDraft: false }])
 	})
 
 	describe('when every engine is limited', () => {

@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
 import { cardView, jobView, levelCard, levels } from '#tests/factories/card-views'
 import { cardStrings } from '#tests/setup/card-strings'
 
+import { cardRu } from '#/lib/i18n/card-ru'
+
 import type { CardView } from '../shared/card-view'
 import { cardLayout, type BlocksPanel, type Depth, type WaitPanel } from './card-panel'
 import {
@@ -132,7 +134,7 @@ describe('card text', () => {
 		] as const)('explains a %s failure', (kind, reason, meta) => {
 			const view = cardView('concept', {
 				note: { status: 'failed' },
-				research: { failure: { kind, attempts: 3, at: '2026-11-19T06:41:00.000Z' } },
+				research: { failure: { kind, cause: null, attempts: 3, at: '2026-11-19T06:41:00.000Z' } },
 			})
 
 			expect(waitTexts(view, waitOf(view), context)).toEqual({
@@ -221,12 +223,17 @@ describe('card text', () => {
 			['gemini', 'Gemini'],
 			['agent-command', 'the agent command'],
 			['openai-compatible', 'the OpenAI-compatible engine'],
+			['mcp', 'an MCP client'],
 			['some-engine', 'some-engine'],
 		])('names engine %s', (engine, name) => {
 			const view = written('brief', { engine })
 
 			expect(engineName(cardStrings, engine)).toBe(name)
 			expect(metaLine(view, blocksOf(view), context)).toBe(`Written by ${name} · 19 Nov, 09:31`)
+		})
+
+		it('names an MCP client in Russian', () => {
+			expect(engineName(cardRu, 'mcp')).toBe('MCP-клиент')
 		})
 
 		it('says a report was researched and a draft drafted', () => {

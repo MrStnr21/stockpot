@@ -162,15 +162,12 @@ describe('/api/notes', () => {
 
 		it.each([
 			['an empty note', { text: '' }, 'text: Write the note.'],
+			['a non-web URL', { url: 'ftp://example.com' }, 'url: Use an http or https URL.'],
+			['a missing category', { categoryId: 404 }, 'categoryId: There is no such category.'],
 			[
-				'a URL that is not http or https',
-				{ url: 'ftp://example.com/notes.txt' },
-				'url: Use an http or https URL.',
-			],
-			[
-				'a category that does not exist',
-				{ categoryId: 404 },
-				'categoryId: There is no such category.',
+				'the Telegram source',
+				{ source: 'telegram' },
+				'source: Invalid type: Expected ("web" | "shortcut") but received "telegram"',
 			],
 		])('answers 400 for %s, naming the field', async (_case, fields, issue) => {
 			const response = await fromWebApp(POST, postBody(newNoteFactory.build(fields)))

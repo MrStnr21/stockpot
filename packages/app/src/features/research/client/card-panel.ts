@@ -8,6 +8,7 @@
  * turns the result into words.
  */
 import type { CardView, JobView, LevelCard } from '../shared/card-view'
+import { researchSteps, type ResearchStep } from './card-steps'
 
 export type Depth = 1 | 2 | 3
 
@@ -33,15 +34,8 @@ export type WaitReason =
 	/** A level after one that is not written: it can only come after it. */
 	| 'levelAfter'
 
-export type WaitButton = 'researchNow' | 'researchLevel' | 'tryAgain' | 'changeCategory'
-
-/** A step of an idea's research while it runs: done, in progress, or still to come. */
-export interface ResearchStep {
-	readonly key: 'planning' | 'search' | 'write' | 'split' | 'searching' | 'searched' | 'writing'
-	readonly state: 'done' | 'active' | 'todo'
-	/** The questions or pages the step names, if any. */
-	readonly count: number | null
-}
+export type WaitButton =
+	'researchNow' | 'researchLevel' | 'tryAgain' | 'changeCategory' | 'engineSettings'
 
 export interface WaitPanel {
 	readonly kind: 'wait'
@@ -134,41 +128,6 @@ export function deepestWritten(view: CardView): 0 | Depth {
 	return depths.findLast((depth) => levelOf(view, depth).card !== null) ?? 0
 }
 
-/** An idea's research steps from its progress (board 10); none without progress. */
-export function researchSteps(view: CardView): ResearchStep[] | null {
-	const { progress } = view.research
-
-	if (view.levelSet !== 'report' || progress === null) {
-		return null
-	}
-
-	const { step, questions, pages } = progress
-
-	if (step === 'planning') {
-		return [
-			{ key: 'planning', state: 'active', count: null },
-			{ key: 'search', state: 'todo', count: null },
-			{ key: 'write', state: 'todo', count: null },
-		]
-	}
-
-	const split = { key: 'split', state: 'done', count: questions } as const
-
-	if (step === 'searching') {
-		return [
-			split,
-			{ key: 'searching', state: 'active', count: pages },
-			{ key: 'write', state: 'todo', count: null },
-		]
-	}
-
-	return [
-		split,
-		{ key: 'searched', state: 'done', count: pages },
-		{ key: 'writing', state: 'active', count: null },
-	]
-}
-
 interface WaitParts {
 	readonly reason: WaitReason
 	readonly tone?: 'default' | 'danger'
@@ -200,7 +159,10 @@ function firstLevelWait(view: CardView): WaitPanel {
 			reason: 'failed',
 			tone: 'danger',
 			icon: 'alert',
-			buttons: ['tryAgain', 'changeCategory'],
+			buttons: [
+				'tryAgain',
+				view.research.failure?.cause === 'no_engine' ? 'engineSettings' : 'changeCategory',
+			],
 		})
 	}
 

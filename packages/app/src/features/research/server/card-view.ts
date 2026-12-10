@@ -28,6 +28,7 @@ import { explanations } from '#/server/db/schema/explanations'
 import { categories, notes } from '#/server/db/schema/notes'
 import { log } from '#/server/log'
 
+import type { Transaction } from './assemble'
 import { readCardBody } from './card-body'
 import { noteJobs } from './card-jobs'
 import type { ProgressBoard } from './ideas'
@@ -56,7 +57,7 @@ export function selectCardNote(db: Db, noteId: number) {
 
 /** Every card of the note, at any depth; exported so a spec can assert the plan. */
 // oxlint-disable-next-line typescript/explicit-module-boundary-types -- The Drizzle query type is long; readCardView runs it.
-export function selectNoteCards(db: Db, noteId: number) {
+export function selectNoteCards(db: Db | Transaction, noteId: number) {
 	return db
 		.select({
 			id: explanations.id,
@@ -90,7 +91,7 @@ function isNewer(card: CardRow, than: CardRow) {
 }
 
 /** The newest card of each depth, by creation time and then id. */
-function newestPerDepth(rows: readonly CardRow[]): Map<number, CardRow> {
+export function newestPerDepth(rows: readonly CardRow[]): Map<number, CardRow> {
 	const newest = new Map<number, CardRow>()
 
 	for (const row of rows) {
@@ -128,7 +129,7 @@ const storedSource = v.fallback(v.nullable(cardSourceSchema), null)
 
 const storedSources = v.fallback(v.array(storedSource), [])
 
-function sourcesOf(row: CardRow): CardSource[] {
+export function sourcesOf(row: Pick<CardRow, 'sources'>): CardSource[] {
 	try {
 		return v.parse(storedSources, JSON.parse(row.sources)).filter((source) => source !== null)
 	} catch {
