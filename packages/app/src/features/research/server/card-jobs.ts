@@ -143,9 +143,8 @@ function failureOf(db: Queryable, job: JobSummary): CardFailure {
 }
 
 /**
- * The failure of the note's newest research job, or `null` when that job did not fail or there is
- * none. A rejected key ends a first card's job as done (pipeline.ts), so an older failed job is
- * never shown for it: the card then gives the generic reason.
+ * Research jobs run one at a time per note (now.ts), so the newest job determines the failure
+ * for both a failed note and a first-level draft.
  */
 function lastFailure(db: Queryable, id: number): CardFailure | null {
 	const newest = newestJobForNote(db, 'research', id)
@@ -161,15 +160,15 @@ function failedLater(a: JobSummary, b: JobSummary): boolean {
 }
 
 /**
- * One `now` and one batch job can wait for a level at once (deeper.ts), so the failure shown is
+ * One `now` and one batch job can wait for a deeper level at once (deeper.ts), so the failure shown is
  * the one that finished last. A newer queued, running or done job hides it.
  */
-// oxlint-disable-next-line eslint/max-params -- The same failed rows are reused for all depths.
+// oxlint-disable-next-line eslint/max-params -- The same failed rows are reused for both deeper levels.
 function levelFailure(
 	db: Queryable,
 	failed: readonly LevelJob[],
 	id: number,
-	depth: 1 | 2 | 3,
+	depth: 2 | 3,
 ): CardFailure | null {
 	let newest: JobSummary | null = null
 
@@ -187,16 +186,19 @@ function levelFailure(
 		return null
 	}
 
-	const latestJob =
-		depth === 1 ? newestJobForNote(db, 'research', id) : newestJobForNote(db, 'deeper', id, depth)
+	const latestJob = newestJobForNote(db, 'deeper', id, depth)
 
 	return latestJob?.status === 'failed' ? failureOf(db, newest) : null
+}
+
+function hidesFailure(job: JobView | null): boolean {
+	return job?.state === 'researching' || job?.priority === 'now'
 }
 
 export interface NoteJobs {
 	/** The job each level waits on, level 1 first: the one the worker takes first. */
 	readonly levels: readonly [JobView | null, JobView | null, JobView | null]
-	/** Per level, the latest failure unless a newer job supersedes it or one runs or waits for now. */
+	/** The latest failure if applicable. Level 1 is populated only for a first-level draft. */
 	readonly levelFailures: readonly [CardFailure | null, CardFailure | null, CardFailure | null]
 	readonly failure: CardFailure | null
 }
@@ -204,12 +206,12 @@ export interface NoteJobs {
 /** The note's active jobs and failures per level. */
 export function noteJobs(
 	db: Queryable,
-	{ id, failed }: { id: number; failed: boolean },
+	{ id, failed, hasFirstDraft }: { id: number; failed: boolean; hasFirstDraft?: boolean },
 	now: Date,
 ): NoteJobs {
 	const active = jobsOfKinds(db, ['research', 'deeper'], ['queued', 'running'])
 
-	const failedLevels = jobsOfKinds(db, ['research', 'deeper'], ['failed'])
+	const failedLevels = jobsOfKinds(db, ['deeper'], ['failed'])
 		.map((job) => levelJob(job))
 		.filter((job) => job !== null)
 
@@ -230,19 +232,16 @@ export function noteJobs(
 
 	const levels: NoteJobs['levels'] = [view(first[0]), view(first[1]), view(first[2])]
 
-	function failureAt(depth: 1 | 2 | 3): CardFailure | null {
-		const job = levels[depth - 1]
-
-		if (job?.state === 'researching' || job?.priority === 'now') {
-			return null
-		}
-
-		return levelFailure(db, failedLevels, id, depth)
+	function failureAt(depth: 2 | 3): CardFailure | null {
+		return hidesFailure(levels[depth - 1]) ? null : levelFailure(db, failedLevels, id, depth)
 	}
+
+	const showFirstFailure = hasFirstDraft === true && !hidesFailure(levels[0])
+	const researchFailure = failed || showFirstFailure ? lastFailure(db, id) : null
 
 	return {
 		levels,
-		levelFailures: [failureAt(1), failureAt(2), failureAt(3)],
-		failure: failed ? lastFailure(db, id) : null,
+		levelFailures: [showFirstFailure ? researchFailure : null, failureAt(2), failureAt(3)],
+		failure: failed ? researchFailure : null,
 	}
 }

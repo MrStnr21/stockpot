@@ -5,6 +5,7 @@ import type { Database } from 'bun:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { engineRunRowFactory, jobRowFactory } from '#tests/factories/jobs'
 import { createTestDb, type TestDb } from '#tests/setup/db'
+import { drizzle } from 'drizzle-orm/bun-sqlite'
 
 import { insertJob } from '#/server/jobs/queue'
 
@@ -49,11 +50,46 @@ describe('noteJobs', () => {
 		await job.create({ payload: { noteId: 2, depth: 2 }, lastError: 'The engine failed: auth' })
 		await job.create({ kind: 'research', payload: { noteId: 1 } })
 
-		expect(noteJobs(db, { id: 1, failed: true }, now)).toMatchObject({
+		expect(noteJobs(db, { id: 1, failed: true, hasFirstDraft: true }, now)).toMatchObject({
 			levelFailures: [timeout, timeout, { ...timeout, kind: 'invalid' }],
 			failure: timeout,
 		})
 	})
+
+	it.each([
+		{ failed: false, hasFirstDraft: false, lookups: 0 },
+		{ failed: false, hasFirstDraft: true, lookups: 1 },
+		{ failed: true, hasFirstDraft: true, lookups: 1 },
+	])(
+		'limits research reads for failed=$failed and hasFirstDraft=$hasFirstDraft',
+		async (options) => {
+			await job.create({ kind: 'research', payload: { noteId: 1 } })
+
+			const researchQueries: { query: string; params: unknown[] }[] = []
+
+			const tracedDb = drizzle({
+				client: sqlite,
+				logger: {
+					logQuery(query, params) {
+						if (params.includes('research')) {
+							researchQueries.push({ query, params })
+						}
+					},
+				},
+			})
+
+			noteJobs(
+				tracedDb,
+				{ id: 1, failed: options.failed, hasFirstDraft: options.hasFirstDraft },
+				now,
+			)
+
+			expect(researchQueries.filter(({ params }) => params.includes('failed'))).toHaveLength(0)
+			expect(researchQueries.filter(({ query }) => query.includes('json_extract'))).toHaveLength(
+				options.lookups,
+			)
+		},
+	)
 
 	it('uses a batch failure that finished after a newer now job failed', async () => {
 		await job.create({
@@ -109,7 +145,6 @@ describe('noteJobs', () => {
 			const run = engineRunRowFactory.transient({ db }).params({ jobId, task: 'explain' })
 
 			if (first !== null) {
-				await run.create({ outcome: 'rate_limited', engine: 'openai-compatible' })
 				await run.create({ engine: first, outcome: 'auth' })
 			}
 

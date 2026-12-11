@@ -3,14 +3,14 @@
 
 import type { Database } from 'bun:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { jobRowFactory } from '#tests/factories/jobs'
+import { engineRunRowFactory, jobRowFactory } from '#tests/factories/jobs'
 import { noteRowFactory } from '#tests/factories/notes'
 import { createTestDb, type TestDb } from '#tests/setup/db'
 import { storeCard } from '#tests/setup/deeper'
 import * as v from 'valibot'
 
 import { cardViewSchema } from '#/features/research/shared/card-view'
-import { insertJob } from '#/server/jobs/queue'
+import { priorities } from '#/server/jobs/queue'
 
 import { readCardView } from './card-view'
 
@@ -39,7 +39,7 @@ describe('readCardView for a draft redo', () => {
 	}
 
 	async function failedJob(noteId: number, depth: 1 | 2) {
-		await jobRowFactory.transient({ db }).create({
+		return jobRowFactory.transient({ db }).create({
 			kind: depth === 1 ? 'research' : 'deeper',
 			payload: depth === 1 ? { noteId } : { noteId, depth },
 			status: 'failed',
@@ -65,14 +65,27 @@ describe('readCardView for a draft redo', () => {
 		},
 	)
 
-	it('reports a failed research job on the first-level draft', async () => {
-		const { id: noteId } = await noteRowFactory.transient({ db }).create({ status: 'ready' })
+	it.each([false, true])(
+		'reports the rejecting engine on level 1 when the card has isDraft=%p',
+		async (isDraft) => {
+			const { id: noteId } = await noteRowFactory.transient({ db }).create({ status: 'ready' })
 
-		await storeCard(db, { noteId, depth: 1, isDraft: true })
-		await failedJob(noteId, 1)
+			await storeCard(db, { noteId, depth: 1, isDraft })
+			const { id: jobId } = await failedJob(noteId, 1)
 
-		expect(read(noteId).levels[0]).toMatchObject({ card: { isDraft: true }, failure: auth })
-	})
+			await engineRunRowFactory.transient({ db }).create({
+				jobId,
+				engine: 'gemini',
+				task: 'explain',
+				outcome: 'auth',
+			})
+
+			expect(read(noteId).levels[0]).toMatchObject({
+				card: { isDraft },
+				failure: isDraft ? { ...auth, engine: 'gemini' } : null,
+			})
+		},
+	)
 
 	it('leaves the failure of a first unwritten card on research', async () => {
 		const { id: noteId } = await noteRowFactory.transient({ db }).create({ status: 'failed' })
@@ -84,16 +97,30 @@ describe('readCardView for a draft redo', () => {
 		})
 	})
 
-	it('shows the next rewrite time when a newer redo is queued', async () => {
-		const { id: noteId } = await noteRowFactory.transient({ db }).create({ status: 'ready' })
+	it.each([
+		{ status: 'queued', priority: 'batch', redoAt: runAt.toISOString() },
+		{ status: 'queued', priority: 'now', redoAt: runAt.toISOString() },
+		{ status: 'running', priority: 'batch', redoAt: runAt.toISOString() },
+		{ status: 'done', priority: 'batch', redoAt: null },
+	] as const)(
+		'hides the failed first-level redo when a newer $priority job is $status',
+		async ({ status, priority, redoAt }) => {
+			const { id: noteId } = await noteRowFactory.transient({ db }).create({ status: 'ready' })
 
-		await storeCard(db, { noteId, depth: 1, isDraft: true })
-		await failedJob(noteId, 1)
-		insertJob(db, { kind: 'research', payload: { noteId }, priority: 'batch', runAt })
+			await storeCard(db, { noteId, depth: 1, isDraft: true })
+			await failedJob(noteId, 1)
+			await jobRowFactory.transient({ db }).create({
+				kind: 'research',
+				payload: { noteId },
+				status,
+				priority: priorities[priority],
+				runAt,
+			})
 
-		expect(read(noteId).levels[0]).toMatchObject({
-			card: { isDraft: true, redoAt: runAt.toISOString() },
-			failure: null,
-		})
-	})
+			expect(read(noteId).levels[0]).toMatchObject({
+				card: { isDraft: true, redoAt },
+				failure: null,
+			})
+		},
+	)
 })
