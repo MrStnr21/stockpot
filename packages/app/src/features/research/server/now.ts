@@ -53,16 +53,21 @@ export function researchNow(
 		return []
 	}
 
-	const finishedFirstCard = db
-		.select({ id: explanations.id })
-		.from(explanations)
-		.where(
-			and(
-				eq(explanations.noteId, notes.id),
-				eq(explanations.depth, 1),
-				eq(explanations.isDraft, false),
-			),
-		)
+	function firstCard(isDraft: boolean) {
+		return db
+			.select({ id: explanations.id })
+			.from(explanations)
+			.where(
+				and(
+					eq(explanations.noteId, notes.id),
+					eq(explanations.depth, 1),
+					eq(explanations.isDraft, isDraft),
+				),
+			)
+	}
+
+	const finishedFirstCard = firstCard(false)
+	const draftFirstCard = firstCard(true)
 
 	const found = new Map(
 		db
@@ -71,6 +76,7 @@ export function researchNow(
 				status: notes.status,
 				deletedAt: notes.deletedAt,
 				hasCard: exists(finishedFirstCard).mapWith(Boolean),
+				hasDraft: exists(draftFirstCard).mapWith(Boolean),
 			})
 			.from(notes)
 			.where(inArray(notes.id, ids))
@@ -93,17 +99,17 @@ export function researchNow(
 
 		const archived = note.status === 'archived'
 
-		// Its card is there to read, and this is the owner's only way back from the archive.
-		if (note.hasCard) {
-			if (archived) {
-				unarchive.push(id)
-			}
+		// A note with a card to read returns from the archive as ready, including a draft.
+		if (archived && (note.hasCard || note.hasDraft)) {
+			unarchive.push(id)
+		}
 
+		if (note.hasCard) {
 			return { id, outcome: 'done' }
 		}
 
 		// The job skips an archived note. One that already waits for a job shows as queued, not as new.
-		if (archived) {
+		if (archived && !note.hasDraft) {
 			;(pending.has(id) ? reopenWaiting : reopen).push(id)
 		}
 

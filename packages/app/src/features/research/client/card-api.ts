@@ -46,6 +46,13 @@ const researchSchema = v.object({ outcome: v.picklist(['queued', 'pending', 'don
 
 export type ResearchAnswer = v.InferOutput<typeof researchSchema>
 
+const redoSchema = v.object({
+	outcome: v.picklist(['queued', 'pending', 'done']),
+	depth: v.picklist([2, 3]),
+})
+
+type RedoAnswer = v.InferOutput<typeof redoSchema>
+
 // The answers whose body the card does not read: it fetches the card again instead.
 const ignored = v.pipe(
 	v.unknown(),
@@ -60,6 +67,7 @@ export interface CardApi {
 	change: (id: number, change: NoteChange) => Promise<CardResult<null>>
 	remove: (id: number) => Promise<CardResult<null>>
 	deeper: (id: number, now: boolean) => Promise<CardResult<DeeperAnswer>>
+	redo: (id: number, depth: 2 | 3) => Promise<CardResult<RedoAnswer>>
 	research: (id: number) => Promise<CardResult<ResearchAnswer>>
 }
 
@@ -101,7 +109,7 @@ async function request<T>(
 
 function json(
 	method: 'PATCH' | 'POST',
-	body: NoteChange | { readonly now?: true },
+	body: NoteChange | { readonly now?: true } | { readonly now: true; readonly redo: 2 | 3 },
 ): RequestInit & { readonly body: string } {
 	return { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
 }
@@ -121,6 +129,11 @@ export function createCardApi({ fetch }: { readonly fetch: JsonFetch }): CardApi
 			request(
 				async () => fetch(`${note(id)}/deeper`, json('POST', now ? { now } : {})),
 				deeperSchema,
+			),
+		redo: async (id, depth) =>
+			request(
+				async () => fetch(`${note(id)}/deeper`, json('POST', { now: true, redo: depth })),
+				redoSchema,
 			),
 		research: async (id) =>
 			request(async () => fetch(`${note(id)}/research`, json('POST', {})), researchSchema),

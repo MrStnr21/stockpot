@@ -65,6 +65,7 @@ export interface CardStrings {
 	readonly draftRedoText: string
 	readonly draftKeyText: string
 	readonly draftSignInText: string
+	readonly draftRewritingText: string
 	readonly unsureTitle: string
 	readonly unsureText: string
 	readonly unsureNoSourcesText: string

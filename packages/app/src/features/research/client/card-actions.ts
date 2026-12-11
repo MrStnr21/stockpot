@@ -19,6 +19,8 @@ export type CardAction =
 	| { readonly kind: 'researchLevel' }
 	/** Research now on a new note, or Try again on a failed one. */
 	| { readonly kind: 'research' }
+	/** Rewrite now on a draft of the current level. */
+	| { readonly kind: 'redo'; readonly depth: Depth }
 	/** 📌 Keep or Kept: the opposite of what the card shows. */
 	| { readonly kind: 'keep' }
 	| { readonly kind: 'delete' }
@@ -119,6 +121,13 @@ export async function sendAction(
 
 		case 'research': {
 			return settled(await api.research(id), strings, () => done())
+		}
+
+		case 'redo': {
+			const { depth } = action
+			const result = depth === 1 ? await api.research(id) : await api.redo(id, depth)
+
+			return settled(result, strings, () => done(null, depth))
 		}
 
 		case 'keep': {

@@ -35,7 +35,7 @@
 		statuses: Readonly<Record<CardView['note']['status'], string>>
 		/** The title is the page's heading on its own page, and a section's in the pane. */
 		headingLevel: 1 | 2
-		/** An action is on its way: the wait panel's buttons wait for it. */
+		/** An action is on its way: the card's buttons wait for it. */
 		busy: boolean
 		onpick: (depth: Depth) => void
 		onbutton: (control: WaitControl) => void
@@ -130,12 +130,29 @@
 	{/if}
 
 	{#if banner !== null}
-		<p
+		<div
 			class="flex items-start gap-2.5 rounded-md bg-fill px-3.5 py-3 font-ui text-body-s text-ink-2"
 		>
 			<Icon name="alert" size={16} class="mt-0.5 shrink-0" />
-			<span><b class="font-semibold text-ink">{banner.title}</b> {banner.text}</span>
-		</p>
+			<div class="flex flex-col gap-2">
+				<p><b class="font-semibold text-ink">{banner.title}</b> {banner.text}</p>
+				{#if banner.buttons.length > 0}
+					<div class="flex flex-wrap gap-2">
+						{#each banner.buttons as control (control.key)}
+							<Button
+								size="sm"
+								variant={control.variant}
+								href={control.href}
+								disabled={busy}
+								onclick={control.href === null ? () => onbutton(control) : undefined}
+							>
+								{control.label}
+							</Button>
+						{/each}
+					</div>
+				{/if}
+			</div>
+		</div>
 	{/if}
 
 	{#if panel.kind === 'wait'}

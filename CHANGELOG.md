@@ -60,3 +60,7 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   timeout, which retried the rejected engine; the agent command is shown as not signed in, not as
   having a rejected key, in Engine settings and on a card level; and a level's failure shows the time
   of its latest failed run ([#170](https://github.com/MrStnr21/stockpot/issues/170)).
+- A draft that nothing is set to rewrite, such as one whose rewrite failed, now offers
+  **Rewrite now**, and its banner links to Engine settings when an engine rejected its key. Before,
+  a first card's draft waited for the next night and a deeper level's draft stayed for good
+  ([#172](https://github.com/MrStnr21/stockpot/issues/172)).

@@ -73,6 +73,8 @@ export const cardStrings: CardStrings = {
 		'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: the main engine rejected its key. Check it in Engine settings.',
 	draftSignInText:
 		'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: the agent command isn’t signed in. Sign in to it on the server.',
+	draftRewritingText:
+		'Written by the backup engine while the main one was at its limit. It is being rewritten now.',
 	unsureTitle: 'Not sure.',
 	unsureText: 'The engine couldn’t confirm the main facts. Read it with care, or try Deeper.',
 	unsureNoSourcesText:

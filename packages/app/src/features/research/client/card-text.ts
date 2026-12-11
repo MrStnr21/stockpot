@@ -242,10 +242,14 @@ export function bannerTexts(panel: BlocksPanel, context: TextContext): BannerTex
 			return { title: strings.draftTitle, text }
 		}
 
-		const text =
-			card.redoAt === null
-				? strings.draftText
-				: fill(strings.draftRedoText, { time: clockTime(card.redoAt, context) })
+		let text = strings.draftText
+
+		if (card.redoAt !== null) {
+			text =
+				Date.parse(card.redoAt) > Date.now()
+					? fill(strings.draftRedoText, { time: clockTime(card.redoAt, context) })
+					: strings.draftRewritingText
+		}
 
 		return { title: strings.draftTitle, text }
 	}
