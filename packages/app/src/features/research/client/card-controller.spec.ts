@@ -59,6 +59,8 @@ describe('CardController actions', () => {
 		[{ kind: 'deeper' }, 'POST /api/notes/7/deeper {}', 'How it works comes tonight'],
 		[{ kind: 'researchLevel' }, 'POST /api/notes/7/deeper {"now":true}', undefined],
 		[{ kind: 'research' }, 'POST /api/notes/7/research {}', undefined],
+		[{ kind: 'redo', depth: 1 }, 'POST /api/notes/7/research {}', undefined],
+		[{ kind: 'redo', depth: 2 }, 'POST /api/notes/7/deeper {"now":true,"redo":2}', undefined],
 	] as const)('sends %p, fetches the card again and says so', async (action, request, toast) => {
 		await act(action)
 
@@ -103,6 +105,24 @@ describe('CardController actions', () => {
 		await first
 
 		expect([harness.requests.calls.length, harness.controller.canAct]).toEqual([2, true])
+	})
+
+	it('sends a single rewrite on a double tap and refetches after a no_draft conflict', async () => {
+		const action = { kind: 'redo', depth: 2 } as const
+		const running = harness.controller.run(action)
+		const repeat = harness.controller.run(action)
+
+		expect(harness.requests.sent()).toEqual(['POST /api/notes/7/deeper {"now":true,"redo":2}'])
+
+		harness.requests
+			.call(0)
+			.answer({ error: { code: 'no_draft', message: 'That level has no draft to rewrite.' } }, 409)
+		harness.requests.call(1).answer(readyCard({ status: 'read' }))
+		await Promise.all([running, repeat])
+
+		expect(harness.requests.sent()).toHaveLength(2)
+		expect(harness.view()?.note.status).toBe('read')
+		expect(harness.toast()).toBe('This note changed elsewhere. Showing the latest.')
 	})
 
 	it('deletes without asking, then Undo brings the card back', async () => {

@@ -326,7 +326,10 @@ single category, and set the fallback order.
   is not a draft: there is no reset to wait for. Drafts apply to cards only: a suggestion is not
   stored, so one from a fallback engine is simply shown.
   If the redo meets a rejected key, its job fails without a retry, the draft stays, and its banner
-  says it was not rewritten and what to fix.
+  says it was not rewritten and what to fix. A draft that nothing is set to rewrite, such as one
+  whose rewrite failed, offers **Rewrite now**: level 1 through Research now, a deeper level through
+  `POST /api/notes/:id/deeper` with `{ "now": true, "redo": 2 }` or `3`. Its banner links to Engine
+  settings when the rewrite met a rejected key or found no engine.
 - **One router per process.** [`src/instance.ts`](../packages/app/src/instance.ts) builds and shares
   the router so each engine and Gemini's usage counters exist once. Settings are read at every call.
 

@@ -8,10 +8,11 @@ import { cardEn } from '#/lib/i18n/card-en'
 import { cardRu } from '#/lib/i18n/card-ru'
 
 import { blockHeadings } from '../shared/blocks'
-import type { CardView } from '../shared/card-view'
+import type { CardView, FailureView } from '../shared/card-view'
 import { actionControls } from './card-action-controls'
 import { cardLayout } from './card-panel'
 import {
+	bannerScreen,
 	canArchive,
 	headingText,
 	levelControls,
@@ -39,7 +40,65 @@ function ready(changes: Partial<CardView['note']> = {}) {
 	return cardView('vocabulary', { note: { status: 'ready', ...changes }, levels: levels({ card }) })
 }
 
+function draftBanner(failure: FailureView | null, redoAt: string | null = null, isDraft = true) {
+	const view = cardView('concept', {
+		note: { status: 'ready' },
+		levels: levels(
+			{ card: levelCard('concept', 1) },
+			{
+				card: levelCard('concept', 2, { isDraft, redoAt }),
+				job: redoAt === null ? null : jobView({ runAt: redoAt }),
+				failure,
+			},
+		),
+	})
+
+	return bannerScreen(cardLayout(view, 2), context)
+}
+
 describe('card screen', () => {
+	describe('the draft banner', () => {
+		const rejected = { kind: 'auth', cause: null, attempts: 1, at: '2026-11-19T06:41:00Z' } as const
+		const later = '2026-11-20T06:30:00Z'
+
+		const redo = {
+			key: 'redo',
+			action: { kind: 'redo', depth: 2 },
+			label: 'Rewrite now',
+			variant: 'tonal',
+			href: null,
+		} as const
+
+		const settings = { key: 'engineSettings', href: '/settings/engines' }
+
+		it.each([null, { ...rejected, kind: 'timeout' }] as const)(
+			'offers an immediate rewrite for an idle draft after %p',
+			(failure) => {
+				expect(draftBanner(failure)?.buttons).toEqual([redo])
+			},
+		)
+
+		it.each([
+			{ ...rejected, engine: 'gemini' },
+			{ ...rejected, engine: 'agent-command' },
+			{ ...rejected, kind: 'error', cause: 'no_engine' },
+		] as const)('offers an immediate rewrite and links to settings after %p', (failure) => {
+			expect(draftBanner(failure)?.buttons).toMatchObject([redo, settings])
+		})
+
+		it('offers no controls while a rewrite is waiting', () => {
+			expect(draftBanner(null, later)?.buttons).toEqual([])
+		})
+
+		it('only links to settings when a failed now redo still has an older batch job', () => {
+			expect(draftBanner(rejected, later)?.buttons).toMatchObject([settings])
+		})
+
+		it('has no banner for the finished level', () => {
+			expect(draftBanner(null, null, false)).toBeNull()
+		})
+	})
+
 	it.each([cardEn, cardRu])('names every block heading', (strings) => {
 		const headings = blockHeadings.map((heading) => headingText(strings, heading))
 

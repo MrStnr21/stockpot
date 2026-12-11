@@ -73,4 +73,16 @@ describe('card api', () => {
 			['POST /api/notes/1/deeper {"now":true}'],
 		])
 	})
+
+	it('reads done when another rewrite already finished', async () => {
+		const { requests, api } = setUp()
+		const answer = api.redo(1, 3)
+
+		requests.call(0).answer({ id: 1, outcome: 'done', depth: 3 })
+
+		expect([await answer, requests.sent()]).toEqual([
+			{ kind: 'ok', value: { outcome: 'done', depth: 3 } },
+			['POST /api/notes/1/deeper {"now":true,"redo":3}'],
+		])
+	})
 })

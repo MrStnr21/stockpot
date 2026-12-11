@@ -6,6 +6,7 @@ import * as v from 'valibot'
 import { noteIdSchema } from '#/features/notes/server'
 import { deeperSchema } from '#/features/research/server/deeper'
 import { instanceDeeper } from '#/instance'
+import { instanceRedo } from '#/instance-redo'
 import { HttpError, readJson, route, type RouteContext } from '#/server/http'
 
 /* Like every notes route, this takes the owner's session or a device token: the Shortcut may ask for a
@@ -28,12 +29,14 @@ function noteId(params: NoteContext['params']) {
 /**
  * Asks for the next depth level of a note's card. The body is `{}` for tonight's batch or
  * `{ now: true }` for at once. 202 when a job was queued, 200 when there is one or the last level is
- * written already.
+ * written already. With `{ now: true, redo: 2 | 3 }` it rewrites that level's draft at once instead.
  */
 export const POST = route.authorized<NoteContext>(async ({ params, request }) => {
 	const id = noteId(params)
-	const { now } = await readJson(request, deeperSchema)
-	const result = await instanceDeeper(id, { now })
+	const { now, redo } = await readJson(request, deeperSchema)
+
+	const result =
+		redo === undefined ? await instanceDeeper(id, { now }) : await instanceRedo(id, redo)
 
 	if (result.outcome === 'not_found') {
 		throw new HttpError(404, { code: 'not_found', message: 'There is no such note.' })
@@ -43,6 +46,13 @@ export const POST = route.authorized<NoteContext>(async ({ params, request }) =>
 		throw new HttpError(409, {
 			code: 'no_card',
 			message: 'The note has no card to go deeper from yet.',
+		})
+	}
+
+	if (result.outcome === 'no_draft') {
+		throw new HttpError(409, {
+			code: 'no_draft',
+			message: 'That level has no draft to rewrite.',
 		})
 	}
 

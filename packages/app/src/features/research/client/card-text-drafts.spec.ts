@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { describe, expect, it } from 'bun:test'
-import { cardView, levelCard, levels } from '#tests/factories/card-views'
+import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
+import { cardView, jobView, levelCard, levels } from '#tests/factories/card-views'
 
 import { cardEn } from '#/lib/i18n/card-en'
 import { cardRu } from '#/lib/i18n/card-ru'
 
-import type { FailureView } from '../shared/card-view'
+import type { FailureView, JobView } from '../shared/card-view'
 import { cardLayout } from './card-panel'
 import { bannerTexts, waitTexts, type TextContext } from './card-text'
 
@@ -21,10 +21,18 @@ const key = { ...failure, engine: 'gemini' }
 
 const signedOut = { ...failure, engine: 'agent-command' }
 
-function draftBanner(redoFailure: FailureView | null, context: TextContext) {
+function draftBanner(
+	redoFailure: FailureView | null,
+	context: TextContext,
+	job: JobView | null = null,
+) {
 	const view = cardView('technology', {
 		note: { status: 'ready' },
-		levels: levels({ card: levelCard('technology', 1, { isDraft: true }), failure: redoFailure }),
+		levels: levels({
+			card: levelCard('technology', 1, { isDraft: true, redoAt: job?.runAt ?? null }),
+			failure: redoFailure,
+			job,
+		}),
 	})
 
 	const { panel } = cardLayout(view, 1)
@@ -44,6 +52,38 @@ function levelTexts(levelFailure: FailureView, context: TextContext) {
 }
 
 describe('card failure texts', () => {
+	describe('a draft with a rewrite job', () => {
+		const now = '2026-11-19T06:40:00Z'
+		const later = '2026-11-19T07:40:00Z'
+
+		beforeEach(() => {
+			jest.useFakeTimers({ now: new Date(now) })
+		})
+
+		afterEach(() => {
+			jest.useRealTimers()
+		})
+
+		it.each([
+			[
+				english,
+				'Written by the backup engine while the main one was at its limit. It is being rewritten now.',
+			],
+			[russian, 'Написан запасным движком, пока основной упёрся в лимит. Сейчас его переписывают.'],
+		] as const)('says a due or running rewrite is happening now (%#)', (context, text) => {
+			expect(draftBanner(null, context, jobView({ runAt: now }))?.text).toBe(text)
+			const running = jobView({ runAt: '2026-11-19T06:39:00Z', state: 'researching' })
+
+			expect(draftBanner(null, context, running)?.text).toBe(text)
+		})
+
+		it('shows the reset time for a future rewrite', () => {
+			expect(draftBanner(null, english, jobView({ runAt: later }))?.text).toBe(
+				'Written by the backup engine while the main one was at its limit. It is rewritten after the limit resets, around 07:40.',
+			)
+		})
+	})
+
 	it.each([
 		[
 			english,

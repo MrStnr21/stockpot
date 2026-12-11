@@ -6,14 +6,25 @@ import * as v from 'valibot'
 
 import type { Db } from '#/server/db/client'
 import { explanations } from '#/server/db/schema/explanations'
-import { notes } from '#/server/db/schema/notes'
+import { notes, type NoteStatus } from '#/server/db/schema/notes'
 import type { Priority } from '#/server/jobs/queue'
 
 import type { DeeperPayload } from './depth'
 import { activeDeeperJobs } from './pending'
 
+const deeperBody = v.strictObject({
+	now: v.optional(v.boolean(), false),
+	redo: v.optional(v.picklist([2, 3])),
+})
+
 /** The body of `POST /api/notes/:id/deeper`: `{}` waits for tonight's batch, `{ now: true }` runs at once. */
-export const deeperSchema = v.strictObject({ now: v.optional(v.boolean(), false) })
+export const deeperSchema = v.pipe(
+	deeperBody,
+	v.check(
+		({ now, redo }) => redo === undefined || now,
+		'A rewrite runs at once: send "now": true.',
+	),
+)
 
 /*
  * What a request for a deeper level did: `queued` a job, found one `pending` already, found the
@@ -28,9 +39,27 @@ export interface DeeperResult {
 	readonly depth: 2 | 3 | null
 }
 
+export type RedoOutcome = 'queued' | 'pending' | 'done' | 'no_draft' | 'not_found'
+
+export interface RedoResult {
+	readonly id: number
+	readonly outcome: RedoOutcome
+	readonly depth: 2 | 3
+}
+
 export interface DeeperQueueDependencies {
 	readonly db: Db
 	readonly enqueue: (payload: DeeperPayload, priority: Priority) => void
+}
+
+function unarchive(db: Db, noteId: number, status: NoteStatus): void {
+	// Research is the owner's way back from the archive when the note has a card to read.
+	if (status === 'archived') {
+		db.update(notes)
+			.set({ status: 'ready' })
+			.where(and(eq(notes.id, noteId), eq(notes.status, 'archived')))
+			.run()
+	}
 }
 
 /*
@@ -66,13 +95,7 @@ export function requestDeeper(
 		return { id: noteId, outcome: 'no_card', depth: null }
 	}
 
-	// Research is the owner's way back from the archive, and this note has a card to read.
-	if (note.status === 'archived') {
-		db.update(notes)
-			.set({ status: 'ready' })
-			.where(and(eq(notes.id, noteId), eq(notes.status, 'archived')))
-			.run()
-	}
+	unarchive(db, noteId, note.status)
 
 	const deepest = Math.max(...written)
 
@@ -91,6 +114,51 @@ export function requestDeeper(
 	}
 
 	enqueue(now ? { noteId, depth, now: true } : { noteId, depth }, now ? 'now' : 'batch')
+
+	return { id: noteId, outcome: 'queued', depth }
+}
+
+/**
+ * Asks to rewrite a draft at once. The server accepts any draft, regardless of the last rewrite's
+ * outcome. It checks and queues synchronously, adding a job only when none is active for the note
+ * and level.
+ */
+export function requestRedo(
+	{ db, enqueue }: DeeperQueueDependencies,
+	noteId: number,
+	depth: 2 | 3,
+): RedoResult {
+	const note = db
+		.select({ status: notes.status })
+		.from(notes)
+		.where(and(eq(notes.id, noteId), isNull(notes.deletedAt)))
+		.get()
+
+	if (note === undefined) {
+		return { id: noteId, outcome: 'not_found', depth }
+	}
+
+	const written = db
+		.select({ isDraft: explanations.isDraft })
+		.from(explanations)
+		.where(and(eq(explanations.noteId, noteId), eq(explanations.depth, depth)))
+		.all()
+
+	if (written.length === 0) {
+		return { id: noteId, outcome: 'no_draft', depth }
+	}
+
+	unarchive(db, noteId, note.status)
+
+	if (written.some(({ isDraft }) => !isDraft)) {
+		return { id: noteId, outcome: 'done', depth }
+	}
+
+	if (activeDeeperJobs(db).some((job) => job.noteId === noteId && job.depth === depth)) {
+		return { id: noteId, outcome: 'pending', depth }
+	}
+
+	enqueue({ noteId, depth, now: true }, 'now')
 
 	return { id: noteId, outcome: 'queued', depth }
 }

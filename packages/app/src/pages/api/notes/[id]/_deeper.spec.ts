@@ -206,4 +206,76 @@ describe('POST /api/notes/:id/deeper', () => {
 		expect(await answer(response)).toMatchObject([503, { error: { code: 'jobs_unavailable' } }])
 		expect(deeperRows()).toEqual([])
 	})
+
+	describe('rewriting a draft', () => {
+		const body = { now: true, redo: 2 }
+
+		it('queues a rewrite due at once and answers pending to the next request', async () => {
+			await storeCard(db, { noteId, depth: 2, isDraft: true })
+
+			expect(await answer(await send({ body }))).toEqual([
+				202,
+				{ id: noteId, outcome: 'queued', depth: 2 },
+			])
+			expect(await answer(await send({ body }))).toEqual([
+				200,
+				{ id: noteId, outcome: 'pending', depth: 2 },
+			])
+			expect(deeperRows()).toMatchObject([
+				{ status: 'queued', priority: 10, payload: { noteId, depth: 2, now: true }, runAt: start },
+			])
+		})
+
+		it('answers done when the level is finished', async () => {
+			await storeCard(db, { noteId, depth: 2 })
+
+			expect(await answer(await send({ body }))).toEqual([
+				200,
+				{ id: noteId, outcome: 'done', depth: 2 },
+			])
+			expect(deeperRows()).toEqual([])
+		})
+
+		it('answers no_draft when the level is unwritten', async () => {
+			expect(await answer(await send({ body }))).toEqual([
+				409,
+				{ error: { code: 'no_draft', message: 'That level has no draft to rewrite.' } },
+			])
+			expect(deeperRows()).toEqual([])
+		})
+
+		it('answers 404 for a deleted draft note', async () => {
+			await storeCard(db, { noteId, depth: 2, isDraft: true })
+			db.update(notes).set({ deletedAt: start }).where(eq(notes.id, noteId)).run()
+
+			const response = await send({ body })
+
+			expect(response.status).toBe(404)
+			expect(deeperRows()).toEqual([])
+		})
+
+		it('answers 503 without queueing a job or reopening an archived draft', async () => {
+			await storeCard(db, { noteId, depth: 2, isDraft: true })
+			db.update(notes).set({ status: 'archived' }).where(eq(notes.id, noteId)).run()
+			currentRunner.mockReset()
+
+			expect(await answer(await send({ body }))).toMatchObject([
+				503,
+				{ error: { code: 'jobs_unavailable' } },
+			])
+			expect(deeperRows()).toEqual([])
+			expect(db.select().from(notes).where(eq(notes.id, noteId)).get()?.status).toBe('archived')
+		})
+
+		it.each([{ redo: 2 }, { now: false, redo: 3 }, { now: true, redo: 1 }])(
+			'answers 400 invalid_body for %j',
+			async (invalid) => {
+				expect(await answer(await send({ body: invalid }))).toMatchObject([
+					400,
+					{ error: { code: 'invalid_body' } },
+				])
+				expect(deeperRows()).toEqual([])
+			},
+		)
+	})
 })

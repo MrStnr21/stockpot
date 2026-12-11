@@ -38,9 +38,11 @@ export interface LevelControl {
 	readonly dotLabel: string | null
 }
 
-/** A wait panel's button can run an action, open the category sheet or navigate to a page. */
+export type BannerButton = 'redo' | 'engineSettings'
+
+/** A card control can run an action, open the category sheet or navigate to a page. */
 export interface WaitControl {
-	readonly key: WaitButton
+	readonly key: WaitButton | BannerButton
 	readonly label: string
 	readonly variant: 'primary' | 'tonal' | 'outline'
 	readonly action: CardAction | null
@@ -122,6 +124,12 @@ const waitButtons = {
 	{ label: keyof CardMessages } & Pick<WaitControl, 'variant' | 'action' | 'href'>
 >
 
+function waitControl(key: WaitButton, strings: CardMessages): WaitControl {
+	const { label, variant, action, href } = waitButtons[key]
+
+	return { key, label: strings[label], variant, action, href }
+}
+
 export interface WaitScreen extends WaitTexts {
 	readonly steps: readonly { readonly text: string; readonly state: string }[] | null
 	readonly buttons: readonly WaitControl[]
@@ -134,16 +142,45 @@ export function waitScreen(view: CardView, panel: WaitPanel, context: ScreenCont
 		...waitTexts(view, panel, context),
 		steps:
 			panel.steps?.map((step) => ({ text: stepText(strings, step), state: step.state })) ?? null,
-		buttons: panel.buttons.map((key) => {
-			const { label, variant, action, href } = waitButtons[key]
-
-			return { key, label: strings[label], variant, action, href }
-		}),
+		buttons: panel.buttons.map((key) => waitControl(key, strings)),
 	}
 }
 
-export function bannerScreen(layout: CardLayout, context: ScreenContext): BannerTexts | null {
-	return layout.panel.kind === 'blocks' ? bannerTexts(layout.panel, context) : null
+export interface BannerScreen extends BannerTexts {
+	readonly buttons: readonly WaitControl[]
+}
+
+export function bannerScreen({ panel }: CardLayout, context: ScreenContext): BannerScreen | null {
+	if (panel.kind !== 'blocks') {
+		return null
+	}
+
+	const texts = bannerTexts(panel, context)
+
+	if (texts === null) {
+		return null
+	}
+
+	const { card, depth, redoFailure } = panel
+	const buttons: WaitControl[] = []
+
+	if (card.isDraft) {
+		if (card.redoAt === null) {
+			buttons.push({
+				key: 'redo',
+				label: context.strings.rewriteNow,
+				variant: 'tonal',
+				action: { kind: 'redo', depth },
+				href: null,
+			})
+		}
+
+		if (redoFailure?.kind === 'auth' || redoFailure?.cause === 'no_engine') {
+			buttons.push(waitControl('engineSettings', context.strings))
+		}
+	}
+
+	return { ...texts, buttons }
 }
 
 export function metaScreen(view: CardView, layout: CardLayout, context: ScreenContext): string {

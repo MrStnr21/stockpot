@@ -126,6 +126,15 @@ describe('researchNow', () => {
 			expect(enqueue).toHaveBeenCalledTimes(1)
 		})
 
+		it('sets an archived draft note back to ready and queues its rewrite', async () => {
+			const note = await createNote({ status: 'archived' })
+			await giveCard(note.id, { isDraft: true })
+
+			expect(run([note.id])).toEqual([{ id: note.id, outcome: 'queued' }])
+			expect(enqueue.mock.calls).toEqual([[{ noteId: note.id, now: true }, 'now']])
+			expect(statusOf(note.id)).toBe('ready')
+		})
+
 		it('queues a note whose only card is deeper than the first level', async () => {
 			const note = await createNote()
 			await giveCard(note.id, { depth: 2 })
