@@ -75,11 +75,14 @@ const maxAttempts = 3
 // Statuses a failed run may change: ready and read keep a draft's redo visible, archived is the owner's.
 const unfinished: NoteStatus[] = ['new', 'queued', 'researching', 'failed']
 
-function setUnfinishedStatus(db: Db, noteId: number, status: NoteStatus) {
-	db.update(notes)
-		.set({ status })
-		.where(and(eq(notes.id, noteId), inArray(notes.status, unfinished)))
-		.run()
+function setUnfinishedStatus(db: Db, noteId: number, status: NoteStatus): boolean {
+	return (
+		db
+			.update(notes)
+			.set({ status })
+			.where(and(eq(notes.id, noteId), inArray(notes.status, unfinished)))
+			.run().changes > 0
+	)
 }
 
 function learnFrom(
@@ -104,8 +107,8 @@ function queueAfterReset(deps: ResearchDependencies, payload: ResearchPayload, r
 
 /*
  * Settles the engine failures a retry cannot help with, and returns whether it did. A limit with no
- * engine left waits for its reset in a new job, so it spends no attempt; a rejected key needs the
- * owner.
+ * engine left waits for its reset in a new job, so it spends no attempt. A rejected key fails the
+ * note when writing its first card. When no note status changes, the runner records the failed job.
  */
 function settleEngineFailure(
 	deps: ResearchDependencies,
@@ -123,7 +126,10 @@ function settleEngineFailure(
 	}
 
 	if (failure.kind === 'auth') {
-		setUnfinishedStatus(db, payload.noteId, 'failed')
+		if (!setUnfinishedStatus(db, payload.noteId, 'failed')) {
+			return false
+		}
+
 		log.warn('Research failed: the engine rejected its key', {
 			noteId: payload.noteId,
 			kind: failure.kind,

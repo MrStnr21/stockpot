@@ -56,6 +56,30 @@ describe('card panel levels', () => {
 			})
 		})
 
+		it.each([false, true])(
+			'includes the redo failure on a card with isDraft=%p only for the draft',
+			(isDraft) => {
+				const card = levelCard('technology', 2, { isDraft })
+				const redoFailure = { ...failure, kind: 'auth', engine: 'gemini' } as const
+				const view = withLevels(first, { card, failure: redoFailure })
+
+				expect(cardLayout(view, 2).panel).toMatchObject({
+					kind: 'blocks',
+					redoFailure: isDraft ? redoFailure : null,
+				})
+			},
+		)
+
+		it('offers retry and Engine settings after a sign-in failure', () => {
+			const signedOut = { ...failure, kind: 'auth', engine: 'agent-command' } as const
+			const view = withLevels(first, { failure: signedOut })
+
+			expect(cardLayout(view, 2).panel).toMatchObject({
+				reason: 'levelFailed',
+				buttons: ['retryLevel', 'engineSettings'],
+			})
+		})
+
 		it.each([
 			{
 				name: 'comes tonight with Research now',

@@ -106,7 +106,15 @@ export function clockTime(
 }
 
 export function engineBadge(
-	{ state, result }: { readonly state: EngineState; readonly result: EngineTestResult | null },
+	{
+		id,
+		state,
+		result,
+	}: {
+		readonly id: EngineId
+		readonly state: EngineState
+		readonly result: EngineTestResult | null
+	},
 	context: Omit<EngineViewContext, 'now'>,
 	strings: SettingsMessages['engineState'],
 ): EngineBadge {
@@ -122,7 +130,10 @@ export function engineBadge(
 
 	const badges = {
 		working: { status: 'ready', label: strings.working },
-		key_rejected: { status: 'failed', label: strings.keyRejected },
+		key_rejected: {
+			status: 'failed',
+			label: id === 'agent-command' ? strings.signedOut : strings.keyRejected,
+		},
 		failing: { status: 'failed', label: strings.failing },
 		untested: { status: null, label: strings.untested },
 		not_set_up: { status: null, label: strings.notSetUp },
@@ -181,7 +192,7 @@ export function testResultLine(
 	}
 
 	const lines = {
-		auth: strings.auth,
+		auth: result.engine === 'agent-command' ? strings.signedOut : strings.auth,
 		timeout: strings.timeout,
 		invalid: strings.invalid,
 		error: strings.error,

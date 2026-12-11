@@ -48,9 +48,12 @@ export const cardStrings: CardStrings = {
 	levelFailedNoEngine:
 		'No engine is set up to write it. Add one in Engine settings, then try again.',
 	levelFailedAuth: 'The engine rejected its key. Check it in Engine settings, then try again.',
+	levelFailedSignIn:
+		'The agent command isn’t signed in. Sign in to it on the server, then try again.',
 	kindTimeout: 'Timeout',
 	kindInvalid: 'Answer didn’t fit',
 	kindAuth: 'Key rejected',
+	kindSignIn: 'Not signed in',
 	kindRateLimited: 'Limit reached',
 	kindError: 'Error',
 	kindNoEngine: 'No engine',
@@ -66,6 +69,10 @@ export const cardStrings: CardStrings = {
 	draftText: 'Written by the backup engine while the main one was at its limit.',
 	draftRedoText:
 		'Written by the backup engine while the main one was at its limit. It is rewritten after the limit resets, around {time}.',
+	draftKeyText:
+		'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: the main engine rejected its key. Check it in Engine settings.',
+	draftSignInText:
+		'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: the agent command isn’t signed in. Sign in to it on the server.',
 	unsureTitle: 'Not sure.',
 	unsureText: 'The engine couldn’t confirm the main facts. Read it with care, or try Deeper.',
 	unsureNoSourcesText:

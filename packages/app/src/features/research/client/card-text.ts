@@ -135,10 +135,13 @@ function failedTexts(failure: FailureView | null, depth: Depth, context: TextCon
 	}
 
 	if (!first && failure?.kind === 'auth') {
+		const signedOut = failure.engine === 'agent-command'
+		const kind = signedOut ? strings.kindSignIn : strings.kindAuth
+
 		return {
 			title,
-			text: strings.levelFailedAuth,
-			meta: `${strings.kindAuth} · ${clockTime(failure.at, context)}`,
+			text: signedOut ? strings.levelFailedSignIn : strings.levelFailedAuth,
+			meta: `${kind} · ${clockTime(failure.at, context)}`,
 		}
 	}
 
@@ -229,9 +232,16 @@ export interface BannerTexts {
 /** The banner over a draft or an unsure card. */
 export function bannerTexts(panel: BlocksPanel, context: TextContext): BannerTexts | null {
 	const { strings } = context
-	const { card, banner } = panel
+	const { card, banner, redoFailure } = panel
 
 	if (banner === 'draft') {
+		if (redoFailure?.kind === 'auth') {
+			const text =
+				redoFailure.engine === 'agent-command' ? strings.draftSignInText : strings.draftKeyText
+
+			return { title: strings.draftTitle, text }
+		}
+
 		const text =
 			card.redoAt === null
 				? strings.draftText

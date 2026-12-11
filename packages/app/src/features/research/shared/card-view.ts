@@ -116,11 +116,15 @@ const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 
 const failureCause = v.picklist(failureCauses)
 
+const failureEngine = v.nullable(v.string())
+
 const failureSchema = v.object({
 	kind: v.picklist(failureKinds),
 	cause: v.optional(v.nullable(failureCause), null),
 	attempts: count,
 	at: isoDate,
+	/** The engine whose rejection ended the job; set for `auth` only. */
+	engine: v.optional(failureEngine),
 })
 
 export type FailureView = v.InferOutput<typeof failureSchema>
@@ -130,8 +134,9 @@ const levelSchema = v.object({
 	job: v.nullable(jobSchema),
 	card: v.nullable(levelCardSchema),
 	/**
-	 * A deeper level's last job when it failed and nothing newer is queued or written; always `null`
-	 * at depth 1, whose failure is `research.failure`. Missing in a view stored before it existed.
+	 * The latest failure of an unwritten deeper level or a draft's failed redo at any depth,
+	 * unless a newer job supersedes it. An unwritten first card uses `research.failure`.
+	 * Missing in a view stored before it existed.
 	 */
 	failure: v.optional(v.nullable(failureSchema)),
 })

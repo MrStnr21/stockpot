@@ -55,3 +55,8 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - A deeper level whose engines all rejected their keys now says so in English and Russian and links
   to Engine settings. Before, its job ended as done and the level offered **Research now** again with
   no explanation ([#168](https://github.com/MrStnr21/stockpot/issues/168)).
+- A rejected key is now reported where it was hidden or misnamed: a draft whose rewrite met it says
+  so and what to fix instead of looking unchanged; it is no longer replaced by a backup engine's
+  timeout, which retried the rejected engine; the agent command is shown as not signed in, not as
+  having a rejected key, in Engine settings and on a card level; and a level's failure shows the time
+  of its latest failed run ([#170](https://github.com/MrStnr21/stockpot/issues/170)).

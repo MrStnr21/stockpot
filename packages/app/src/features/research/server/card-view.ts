@@ -226,8 +226,9 @@ export function readCardView(
 		const row = cards.get(depth)
 		const job = jobs.levels[depth - 1]
 		const card = row === undefined ? null : levelCard(row, readBlocks(noteId, row, depth), job)
+		const hasFailure = row === undefined ? depth > 1 : row.isDraft
 
-		return { depth, job, card, failure: row === undefined ? jobs.levelFailures[depth - 1] : null }
+		return { depth, job, card, failure: hasFailure ? jobs.levelFailures[depth - 1] : null }
 	})
 
 	const [one, two, three] = levels

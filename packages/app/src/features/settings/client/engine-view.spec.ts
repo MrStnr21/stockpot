@@ -37,7 +37,7 @@ const context = { locale: 'en', timeZone: 'Europe/Berlin' }
 const testedAt = '2026-11-20T08:00:00.000Z'
 
 function badge(state: EngineOverview['state']) {
-	return engineBadge({ state, result: null }, context, en.settings.engineState)
+	return engineBadge({ id: 'gemini', state, result: null }, context, en.settings.engineState)
 }
 
 function line(result: EngineTestResult) {
@@ -133,7 +133,9 @@ describe('engine view', () => {
 				resetsAt: '2026-11-20T08:00:00.000Z',
 			}
 
-			expect(engineBadge({ state: 'limited', result }, context, en.settings.engineState)).toEqual({
+			expect(
+				engineBadge({ id: 'gemini', state: 'limited', result }, context, en.settings.engineState),
+			).toEqual({
 				status: 'queued',
 				label: 'At its limit until 09:00',
 			})

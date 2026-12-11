@@ -38,7 +38,9 @@
 
 	const state = $derived(engineState(overview, slot.result))
 
-	const badge = $derived(engineBadge({ state, result: slot.result }, context, strings.engineState))
+	const badge = $derived(
+		engineBadge({ id: overview.id, state, result: slot.result }, context, strings.engineState),
+	)
 
 	const meta = $derived(engineMeta({ overview, result: slot.result }, context, strings))
 
