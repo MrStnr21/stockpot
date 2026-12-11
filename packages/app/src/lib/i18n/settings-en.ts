@@ -177,6 +177,7 @@ export const settingsEn = {
 		limited: 'At its limit',
 		limitedUntil: 'At its limit until {time}',
 		keyRejected: 'Key rejected',
+		signedOut: 'Not signed in',
 		failing: 'Failing',
 		untested: 'Not tested',
 		notSetUp: 'Not set up',
@@ -184,6 +185,7 @@ export const settingsEn = {
 	testOutcome: {
 		ok: 'Answered in {seconds} s',
 		auth: 'The provider rejected the key',
+		signedOut: 'The agent command isn’t signed in',
 		rateLimited: 'At its limit until {time}',
 		timeout: 'No answer within 15 s',
 		invalid: 'Answered, but not in the expected shape',

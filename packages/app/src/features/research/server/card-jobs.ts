@@ -6,6 +6,7 @@
  * deeper job writes the level its payload names. The worker takes running jobs first, then due queued
  * ones by priority, run time and id (server/jobs/queue.ts), so that order also counts the jobs ahead.
  */
+import { and, asc, eq, gte, isNull, or } from 'drizzle-orm'
 import * as v from 'valibot'
 
 import {
@@ -15,6 +16,7 @@ import {
 	type FailureView,
 	type JobView,
 } from '#/features/research/shared/card-view'
+import { engineRuns, jobs } from '#/server/db/schema/jobs'
 import { isNoEngineMessage } from '#/server/engines/no-engine'
 import {
 	jobsOfKinds,
@@ -96,6 +98,7 @@ export interface CardFailure {
 	readonly cause: FailureCause | null
 	readonly attempts: number
 	readonly at: string
+	readonly engine: string | null
 }
 
 /** The kind in "The engine failed: <kind>" (research/server/engine-call.ts); anything else is `error`. */
@@ -105,33 +108,62 @@ export function failureKind(lastError: string | null): FailureKind {
 	return failureKinds.find((known) => known === kind) ?? 'error'
 }
 
-function failureOf(job: JobSummary): CardFailure {
+/** A preceding attempt may have fallen back to a rejecting engine before failing on a timeout. */
+function rejectedEngine(db: Queryable, jobId: number): string | null {
+	const fromLastAttempt = or(isNull(jobs.startedAt), gte(engineRuns.startedAt, jobs.startedAt))
+
+	const run = db
+		.select({ engine: engineRuns.engine })
+		.from(engineRuns)
+		.innerJoin(jobs, eq(jobs.id, engineRuns.jobId))
+		.where(and(eq(engineRuns.jobId, jobId), eq(engineRuns.outcome, 'auth'), fromLastAttempt))
+		.orderBy(asc(engineRuns.id))
+		.limit(1)
+		.get()
+
+	return run?.engine ?? null
+}
+
+function failureTime(job: JobSummary): Date {
+	return job.finishedAt ?? job.createdAt
+}
+
+function failureOf(db: Queryable, job: JobSummary): CardFailure {
+	const kind = failureKind(job.lastError)
+
 	const failure: CardFailure = {
-		kind: failureKind(job.lastError),
+		kind,
 		cause: isNoEngineMessage(job.lastError) ? 'no_engine' : null,
 		attempts: job.attempts,
-		at: (job.finishedAt ?? job.createdAt).toISOString(),
+		at: failureTime(job).toISOString(),
+		engine: kind === 'auth' ? rejectedEngine(db, job.id) : null,
 	}
 
 	return failure satisfies FailureView
 }
 
 /**
- * The failure of the note's newest research job, or `null` when that job did not fail or there is
- * none. A rejected key ends its job as done (pipeline.ts), so an older failed job is never shown for
- * it: the card then gives the generic reason.
+ * Research jobs run one at a time per note (now.ts), so the newest job determines the failure
+ * for both a failed note and a first-level draft.
  */
 function lastFailure(db: Queryable, id: number): CardFailure | null {
 	const newest = newestJobForNote(db, 'research', id)
 
-	return newest?.status === 'failed' ? failureOf(newest) : null
+	return newest?.status === 'failed' ? failureOf(db, newest) : null
+}
+
+function failedLater(a: JobSummary, b: JobSummary): boolean {
+	const aTime = failureTime(a).getTime()
+	const bTime = failureTime(b).getTime()
+
+	return aTime === bTime ? a.id > b.id : aTime > bTime
 }
 
 /**
- * The failure of a deeper level's last job: the newest failed `deeper` job for the note and depth,
- * unless a newer job for that level exists in any status (a run that skipped the level ends done).
+ * One `now` and one batch job can wait for a deeper level at once (deeper.ts), so the failure shown is
+ * the one that finished last. A newer queued, running or done job hides it.
  */
-// oxlint-disable-next-line eslint/max-params -- The same failed rows are reused for both depths.
+// oxlint-disable-next-line eslint/max-params -- The same failed rows are reused for both deeper levels.
 function levelFailure(
 	db: Queryable,
 	failed: readonly LevelJob[],
@@ -144,29 +176,37 @@ function levelFailure(
 		if (
 			candidate.noteId === id &&
 			candidate.depth === depth &&
-			(newest === null || candidate.job.id > newest.id)
+			(newest === null || failedLater(candidate.job, newest))
 		) {
 			newest = candidate.job
 		}
 	}
 
-	return newest !== null && newestJobForNote(db, 'deeper', id, depth)?.id === newest.id
-		? failureOf(newest)
-		: null
+	if (newest === null) {
+		return null
+	}
+
+	const latestJob = newestJobForNote(db, 'deeper', id, depth)
+
+	return latestJob?.status === 'failed' ? failureOf(db, newest) : null
+}
+
+function hidesFailure(job: JobView | null): boolean {
+	return job?.state === 'researching' || job?.priority === 'now'
 }
 
 export interface NoteJobs {
 	/** The job each level waits on, level 1 first: the one the worker takes first. */
 	readonly levels: readonly [JobView | null, JobView | null, JobView | null]
-	/** Per level, the failure of its last job unless one runs or waits for now. Level 1 uses `failure`. */
-	readonly levelFailures: readonly [null, CardFailure | null, CardFailure | null]
+	/** The latest failure if applicable. Level 1 is populated only for a first-level draft. */
+	readonly levelFailures: readonly [CardFailure | null, CardFailure | null, CardFailure | null]
 	readonly failure: CardFailure | null
 }
 
 /** The note's active jobs and failures per level. */
 export function noteJobs(
 	db: Queryable,
-	{ id, failed }: { id: number; failed: boolean },
+	{ id, failed, hasFirstDraft }: { id: number; failed: boolean; hasFirstDraft?: boolean },
 	now: Date,
 ): NoteJobs {
 	const active = jobsOfKinds(db, ['research', 'deeper'], ['queued', 'running'])
@@ -193,18 +233,15 @@ export function noteJobs(
 	const levels: NoteJobs['levels'] = [view(first[0]), view(first[1]), view(first[2])]
 
 	function failureAt(depth: 2 | 3): CardFailure | null {
-		const job = levels[depth - 1]
-
-		if (job?.state === 'researching' || job?.priority === 'now') {
-			return null
-		}
-
-		return levelFailure(db, failedLevels, id, depth)
+		return hidesFailure(levels[depth - 1]) ? null : levelFailure(db, failedLevels, id, depth)
 	}
+
+	const showFirstFailure = hasFirstDraft === true && !hidesFailure(levels[0])
+	const researchFailure = failed || showFirstFailure ? lastFailure(db, id) : null
 
 	return {
 		levels,
-		levelFailures: [null, failureAt(2), failureAt(3)],
-		failure: failed ? lastFailure(db, id) : null,
+		levelFailures: [showFirstFailure ? researchFailure : null, failureAt(2), failureAt(3)],
+		failure: failed ? researchFailure : null,
 	}
 }

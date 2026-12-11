@@ -54,7 +54,7 @@ A failure the router acts on is an `EngineError` of one of four kinds:
 | Kind           | When                                                                    | What happens                                                                                                                                                                      |
 | -------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `rate_limited` | The provider's usage limit is reached; carries `resetsAt`               | The router falls back to the next engine. A card from it is marked a draft and queued to be redone by the primary engine after `resetsAt` (ENG-6); a suggestion is never a draft. |
-| `auth`         | The key or login is rejected                                            | The router falls back to the next engine, and settings show the engine as failing.                                                                                                |
+| `auth`         | The key or login is rejected                                            | The router falls back to the next engine. Settings show the key as rejected, or the agent command as not signed in.                                                               |
 | `timeout`      | No answer within the timeout; the engine stops the call or process      | The job runner retries on the same engine with backoff; after two retries the note is marked failed and can be restarted by hand.                                                 |
 | `invalid`      | The answer is not JSON or does not match the schema; carries the issues | As `timeout`. The issues name each field, such as `summary: Invalid length`, and are logged with the run.                                                                         |
 
@@ -183,7 +183,8 @@ engine gets the lower levels with the call and must not repeat them. A new level
 
 When a level's last job failed, its tab explains why, offers **Try again**, and links to Engine
 settings if no engine is configured. If the engines reject their keys, the job fails at once without
-a retry, and the tab says the engine rejected its key and links to Engine settings.
+a retry, and the tab says the engine rejected its key, or that the agent command is not signed in,
+and links to Engine settings.
 
 | Level | Purpose                             | Fields                                                                                                                        |
 | ----- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -307,6 +308,9 @@ single category, and set the fallback order.
   order. An engine that is not configured is skipped, the routed one included: the first configured
   engine on the path is then the primary. `research` has no fallback beyond that engine, because
   the OpenAI-compatible engine writes from text only and cannot search; the job waits for the reset.
+  Once the primary engine rejected its key, a later engine's other failure, such as a timeout, is
+  reported as that rejection, so the job fails at once instead of calling the rejected engine again
+  on each retry.
 - **Which engines run the idea loop.** Only Gemini runs the research loop of
   [The Gemini engine](#the-gemini-engine). The agent command and the OpenAI-compatible engines run
   a report as one call within the call's time limit, take effort from the `deep` tier alone (their
@@ -321,6 +325,8 @@ single category, and set the fallback order.
   call goes to the primary engine again. A card written after the primary engine rejected its key
   is not a draft: there is no reset to wait for. Drafts apply to cards only: a suggestion is not
   stored, so one from a fallback engine is simply shown.
+  If the redo meets a rejected key, its job fails without a retry, the draft stays, and its banner
+  says it was not rewritten and what to fix.
 - **One router per process.** [`src/instance.ts`](../packages/app/src/instance.ts) builds and shares
   the router so each engine and Gemini's usage counters exist once. Settings are read at every call.
 
@@ -636,7 +642,7 @@ limit or a login failure with an `error` object on stdout, with any exit status:
 | The command                                                         | The engine reports                                                          |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | prints `{"error":{"kind":"rate_limited","resets_at":"<ISO 8601>"}}` | `rate_limited` until `resets_at`; an hour from now when it is missing       |
-| prints `{"error":{"kind":"auth"}}`                                  | `auth`                                                                      |
+| prints `{"error":{"kind":"auth"}}`                                  | `auth`, shown as not signed in                                              |
 | exits with another status and no `error` object                     | an ordinary error with the status and the end of stderr, retried by the job |
 | exits with 0 and prints no JSON, or JSON that breaks the format     | `invalid`                                                                   |
 | does not exit within the timeout                                    | `timeout`                                                                   |

@@ -45,9 +45,11 @@ export interface CardStrings {
 	readonly levelFailedOther: string
 	readonly levelFailedNoEngine: string
 	readonly levelFailedAuth: string
+	readonly levelFailedSignIn: string
 	readonly kindTimeout: string
 	readonly kindInvalid: string
 	readonly kindAuth: string
+	readonly kindSignIn: string
 	readonly kindRateLimited: string
 	readonly kindError: string
 	readonly kindNoEngine: string
@@ -61,6 +63,8 @@ export interface CardStrings {
 	readonly draftTitle: string
 	readonly draftText: string
 	readonly draftRedoText: string
+	readonly draftKeyText: string
+	readonly draftSignInText: string
 	readonly unsureTitle: string
 	readonly unsureText: string
 	readonly unsureNoSourcesText: string

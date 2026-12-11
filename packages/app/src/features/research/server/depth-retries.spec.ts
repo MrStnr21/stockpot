@@ -158,6 +158,31 @@ describe('deeper job retries', () => {
 		expect(secondLevelFailure(note.id)).toMatchObject({ kind: 'auth', cause: null, attempts: 1 })
 	})
 
+	it('fails with a rejected key when the primary rejects and the fallback times out', async () => {
+		const note = await noteWithCard()
+		harness.gemini.failure = new EngineError({ kind: 'auth' }, 'The key was rejected')
+		harness.openAi.failure = new EngineError({ kind: 'timeout', afterMs: 1000 }, 'No answer')
+
+		await harness.deepen(note.id, 2)
+
+		expect(jobRows(harness.db)).toMatchObject([
+			{ status: 'failed', attempts: 1, lastError: 'The engine failed: auth' },
+		])
+		expect(harness.gemini.calls).toHaveLength(1)
+		expect(harness.openAi.calls).toHaveLength(1)
+		expect(secondLevelFailure(note.id)).toMatchObject({
+			kind: 'auth',
+			cause: null,
+			attempts: 1,
+			engine: null,
+		})
+
+		await advanceBy(harness.runner, 3_600_000)
+
+		expect(harness.gemini.calls).toHaveLength(1)
+		expect(harness.openAi.calls).toHaveLength(1)
+	})
+
 	it('waits for the reset when the primary is limited and the fallback rejects its key', async () => {
 		const note = await noteWithCard()
 		harness.gemini.failure = limitedUntil(inAnHour)

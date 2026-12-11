@@ -5,7 +5,8 @@
  * One note's opened card, as `GET /api/notes/:id/card` and the card pages read it: the note and its
  * category, the newest card of each depth level, the jobs that write them, and an idea's progress.
  * Four reads on one handle: the note and cards by index, plus active jobs and failed deeper jobs
- * through the queue index. Up to three more find the last job by id for a failed note or level.
+ * through the queue index. Up to three more find the newest job per level with a possible failure.
+ * An auth failure also looks up the engine that rejected the key or sign-in.
  */
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import * as v from 'valibot'
@@ -218,16 +219,23 @@ export function readCardView(
 	}
 
 	const cards = newestPerDepth(selectNoteCards(db, noteId).all())
-	const jobs = noteJobs(db, { id: noteId, failed: note.status === 'failed' }, now)
 	const first = cards.get(1)
+
+	const jobs = noteJobs(
+		db,
+		{ id: noteId, failed: note.status === 'failed', hasFirstDraft: first?.isDraft === true },
+		now,
+	)
+
 	const format = formatOf(note, first)
 
 	const levels = depths.map((depth): LevelView => {
 		const row = cards.get(depth)
 		const job = jobs.levels[depth - 1]
 		const card = row === undefined ? null : levelCard(row, readBlocks(noteId, row, depth), job)
+		const hasFailure = row === undefined ? depth > 1 : row.isDraft
 
-		return { depth, job, card, failure: row === undefined ? jobs.levelFailures[depth - 1] : null }
+		return { depth, job, card, failure: hasFailure ? jobs.levelFailures[depth - 1] : null }
 	})
 
 	const [one, two, three] = levels

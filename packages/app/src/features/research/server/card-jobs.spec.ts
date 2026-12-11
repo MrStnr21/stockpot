@@ -173,6 +173,7 @@ describe('card jobs', () => {
 			expect(noteJobs(db, { id: 1, failed: true }, now).failure).toEqual({
 				kind: 'timeout',
 				cause: null,
+				engine: null,
 				attempts: 3,
 				at: minutes(-10).toISOString(),
 			})

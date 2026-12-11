@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { describe, expect, it } from 'bun:test'
+import { cardView, levelCard, levels } from '#tests/factories/card-views'
+
+import { cardEn } from '#/lib/i18n/card-en'
+import { cardRu } from '#/lib/i18n/card-ru'
+
+import type { FailureView } from '../shared/card-view'
+import { cardLayout } from './card-panel'
+import { bannerTexts, waitTexts, type TextContext } from './card-text'
+
+const english = { strings: cardEn, locale: 'en', timeZone: 'UTC', batchTime: '06:30' }
+
+const russian = { ...english, strings: cardRu, locale: 'ru' }
+
+const failure = { kind: 'auth', cause: null, attempts: 1, at: '2026-11-19T06:41:00Z' } as const
+
+const key = { ...failure, engine: 'gemini' }
+
+const signedOut = { ...failure, engine: 'agent-command' }
+
+function draftBanner(redoFailure: FailureView | null, context: TextContext) {
+	const view = cardView('technology', {
+		note: { status: 'ready' },
+		levels: levels({ card: levelCard('technology', 1, { isDraft: true }), failure: redoFailure }),
+	})
+
+	const { panel } = cardLayout(view, 1)
+
+	return panel.kind === 'blocks' ? bannerTexts(panel, context) : null
+}
+
+function levelTexts(levelFailure: FailureView, context: TextContext) {
+	const view = cardView('technology', {
+		note: { status: 'ready' },
+		levels: levels({ card: levelCard('technology', 1) }, { failure: levelFailure }),
+	})
+
+	const { panel } = cardLayout(view, 2)
+
+	return panel.kind === 'wait' ? waitTexts(view, panel, context) : null
+}
+
+describe('card failure texts', () => {
+	it.each([
+		[
+			english,
+			key,
+			{
+				title: 'Draft.',
+				text: 'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: the main engine rejected its key. Check it in Engine settings.',
+			},
+		],
+		[
+			russian,
+			key,
+			{
+				title: 'Черновик.',
+				text: 'Написан запасным движком, пока основной упёрся в лимит. Не переписан: основной движок отклонил ключ. Проверьте его в настройках движков.',
+			},
+		],
+		[
+			english,
+			signedOut,
+			{
+				title: 'Draft.',
+				text: 'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: the agent command isn’t signed in. Sign in to it on the server.',
+			},
+		],
+		[
+			russian,
+			signedOut,
+			{
+				title: 'Черновик.',
+				text: 'Написан запасным движком, пока основной упёрся в лимит. Не переписан: агент-команда не вошла в аккаунт. Войдите в неё на сервере.',
+			},
+		],
+	] as const)('explains a failed draft rewrite (%#)', (context, redoFailure, expected) => {
+		expect(draftBanner(redoFailure, context)).toEqual(expected)
+	})
+
+	it.each([null, { ...failure, kind: 'timeout' }] as const)(
+		'keeps the regular draft banner after %p',
+		(redoFailure) => {
+			expect(draftBanner(redoFailure, english)).toEqual({
+				title: 'Draft.',
+				text: 'Written by the backup engine while the main one was at its limit.',
+			})
+		},
+	)
+
+	it.each([
+		[
+			english,
+			'The agent command isn’t signed in. Sign in to it on the server, then try again.',
+			'Not signed in · 06:41',
+		],
+		[
+			russian,
+			'Агент-команда не вошла в аккаунт. Войдите в неё на сервере и попробуйте снова.',
+			'Вход не выполнен · 06:41',
+		],
+	] as const)('explains the sign-in failure on a deeper level (%#)', (context, text, meta) => {
+		expect(levelTexts(signedOut, context)).toMatchObject({ text, meta })
+	})
+
+	it.each([key, failure])(
+		'keeps the rejected-key text when the engine is a key engine or unknown',
+		(levelFailure) => {
+			expect(levelTexts(levelFailure, english)).toMatchObject({
+				text: 'The engine rejected its key. Check it in Engine settings, then try again.',
+				meta: 'Key rejected · 06:41',
+			})
+		},
+	)
+})

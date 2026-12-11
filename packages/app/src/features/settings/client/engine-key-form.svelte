@@ -135,7 +135,11 @@
 		<p id={`${id}-hint`} class="mx-0.5 text-detail text-ink-2">{hint}</p>
 	{/if}
 	{#if showResult && result !== null}
-		{@const badge = engineBadge({ state: testState(result), result }, context, strings.engineState)}
+		{@const badge = engineBadge(
+			{ id: engine, state: testState(result), result },
+			context,
+			strings.engineState,
+		)}
 		<p class="flex flex-wrap items-center gap-2 pt-1 text-detail text-ink-2" aria-live="polite">
 			{#if badge.status === null}
 				<Badge>{badge.label}</Badge>

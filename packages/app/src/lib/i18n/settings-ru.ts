@@ -180,6 +180,7 @@ export const settingsRu: SettingsMessages = {
 		limited: 'Лимит исчерпан',
 		limitedUntil: 'Лимит до {time}',
 		keyRejected: 'Ключ отклонён',
+		signedOut: 'Вход не выполнен',
 		failing: 'Сбоит',
 		untested: 'Не проверен',
 		notSetUp: 'Не настроен',
@@ -187,6 +188,7 @@ export const settingsRu: SettingsMessages = {
 	testOutcome: {
 		ok: 'Ответил за {seconds} с',
 		auth: 'Провайдер отклонил ключ',
+		signedOut: 'Команда агента не вошла в аккаунт',
 		rateLimited: 'Лимит исчерпан до {time}',
 		timeout: 'Нет ответа за 15 с',
 		invalid: 'Ответил, но не в ожидаемом виде',

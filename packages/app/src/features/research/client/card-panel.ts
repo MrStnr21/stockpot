@@ -7,7 +7,7 @@
  * the flag and the actions. Pure, so every format in every state is checked by a spec; card-text.ts
  * turns the result into words.
  */
-import type { CardView, JobView, LevelCard } from '../shared/card-view'
+import type { CardView, FailureView, JobView, LevelCard } from '../shared/card-view'
 import { researchSteps, type ResearchStep } from './card-steps'
 
 export type Depth = 1 | 2 | 3
@@ -59,6 +59,8 @@ export interface BlocksPanel {
 	readonly card: LevelCard
 	/** A draft wins over an unsure answer. */
 	readonly banner: CardFlag | null
+	/** A draft's failed redo: its level's failure; `null` for a finished card. */
+	readonly redoFailure: FailureView | null
 }
 
 export type CardPanel = WaitPanel | BlocksPanel
@@ -228,10 +230,16 @@ function deeperLevelWait(view: CardView, depth: 2 | 3): WaitPanel {
 
 /** The panel of the picked level: its blocks once written, else why it waits. */
 export function cardPanel(view: CardView, depth: Depth): CardPanel {
-	const { card } = levelOf(view, depth)
+	const { card, failure } = levelOf(view, depth)
 
 	if (card !== null) {
-		return { kind: 'blocks', depth, card, banner: flagOf(card) }
+		return {
+			kind: 'blocks',
+			depth,
+			card,
+			banner: flagOf(card),
+			redoFailure: card.isDraft ? (failure ?? null) : null,
+		}
 	}
 
 	return depth === 1 ? firstLevelWait(view) : deeperLevelWait(view, depth)

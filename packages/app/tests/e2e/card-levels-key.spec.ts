@@ -12,7 +12,7 @@ const { origin, startServer, createOwner } = ownerServer(18)
 
 const password = faker.internet.password({ length: 16 })
 
-const command = `${which('bun') ?? 'bun'} '${import.meta.dirname}/fake-agent.ts' --reject-key`
+const command = `${which('bun') ?? 'bun'} '${import.meta.dirname}/fake-agent.ts' --signed-out`
 
 /** Opens a card on its own page once its island has hydrated. */
 async function openCard(page: Page, id: number | undefined) {
@@ -20,7 +20,7 @@ async function openCard(page: Page, id: number | undefined) {
 	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(1)
 }
 
-test.describe('a rejected key on a deeper card level', () => {
+test.describe('an agent command that is not signed in', () => {
 	let ids: Map<string, number>
 	let stopServer: (() => Promise<void>) | null = null
 
@@ -61,11 +61,17 @@ test.describe('a rejected key on a deeper card level', () => {
 			timeout: 15_000,
 		})
 		await expect(
-			page.getByText('The engine rejected its key. Check it in Engine settings, then try again.', {
-				exact: true,
-			}),
+			page.getByText(
+				'The agent command isn’t signed in. Sign in to it on the server, then try again.',
+				{
+					exact: true,
+				},
+			),
 		).toBeVisible()
 		await page.getByRole('link', { name: 'Engine settings', exact: true }).click()
 		await expect(page).toHaveURL(`${origin}/settings/engines`)
+		await expect(page.locator('article[data-engine="agent-command"]')).toContainText(
+			'Not signed in',
+		)
 	})
 })

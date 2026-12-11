@@ -10,9 +10,7 @@
 import type * as v from 'valibot'
 
 import type { FormatId } from '#/lib/format-ids'
-import type { Db } from '#/server/db/client'
 
-import { createAgentCommandEngine } from './agent-cli'
 import {
 	defaultTimeoutMs,
 	EngineError,
@@ -25,10 +23,11 @@ import {
 	type Task,
 	type Tier,
 } from './contract'
-import { createGeminiEngine } from './gemini'
+import { createEngines, type EngineSet, type EngineSetOptions } from './engine-set'
 import { NoEngineError } from './no-engine'
-import { createOpenAiCompatibleEngine } from './openai-compatible'
 import { configuredEngines, type EngineId, type EngineSettings, type Routing } from './settings'
+
+export { createEngines, type EngineSet, type EngineSetOptions } from './engine-set'
 
 /** Every row of the routing table starts on Gemini; an owner routes a category elsewhere in settings. */
 const defaultEngine = 'gemini' satisfies EngineId
@@ -95,33 +94,6 @@ export function resolveRoute(
 	return {
 		tier,
 		path: task === 'research' ? candidates.slice(0, 1) : candidates,
-	}
-}
-
-/** The engines of the process, each built once; the agent command has none when it is not set. */
-export type EngineSet = Readonly<Record<EngineId, Engine | null>>
-
-export interface EngineSetOptions {
-	readonly db: Db
-	/** Settings, read at every call so that a change applies to the next one. */
-	readonly settings: () => RouterSettings
-	/** The owner's agent command template, `config.agentCommand`. */
-	readonly agentCommand: string | null
-}
-
-/**
- * Builds each engine once, so Gemini's per-model counters, seeded from `engine_runs`, hold across
- * calls. Throws when the agent command template cannot be parsed.
- */
-export function createEngines({ db, settings, agentCommand }: EngineSetOptions): EngineSet {
-	return {
-		'agent-command':
-			agentCommand === null ? null : createAgentCommandEngine({ command: agentCommand, db }),
-		gemini: createGeminiEngine({ db, settings: () => settings().engines.gemini }),
-		'openai-compatible': createOpenAiCompatibleEngine({
-			db,
-			settings: () => settings().engines['openai-compatible'],
-		}),
 	}
 }
 
@@ -204,7 +176,7 @@ export function createRouter({
 	/*
 	 * A limited engine is remembered and skipped, without a call, until its reset. A rejected key is
 	 * not remembered, so a fixed key works on the next call. Any other failure is thrown at once, for
-	 * the job runner to retry on the same engine.
+	 * the job runner to retry on the same engine, unless `route` reports a rejected primary key instead.
 	 */
 	async function attempt<TOutput>(
 		id: EngineId,
@@ -239,7 +211,11 @@ export function createRouter({
 		}
 	}
 
-	/** Tries the path in turn, throwing the primary's failure or reporting an empty path. */
+	/**
+	 * Tries the path in turn, throwing the primary's failure or reporting an empty path.
+	 * Once the primary engine rejected its key, a later engine's other failure throws that rejection
+	 * instead: a retry would call the rejected engine again, and only the owner can fix the key.
+	 */
 	async function route<TOutput>(
 		request: RouteRequest,
 		{ timeoutMs = defaultTimeoutMs[request.task], signal, jobId, onProgress }: RouteOptions,
@@ -249,19 +225,23 @@ export function createRouter({
 		const options: RunOptions = { tier, timeoutMs, signal, jobId, onProgress }
 		let primaryFailure: EngineError | null = null
 
-		for (const id of path) {
-			// oxlint-disable-next-line no-await-in-loop -- Each engine is tried only after the one before it failed.
-			const outcome = await attempt(id, options, call)
+		try {
+			for (const id of path) {
+				// oxlint-disable-next-line no-await-in-loop -- Each engine is tried only after the one before it failed.
+				const outcome = await attempt(id, options, call)
 
-			if ('result' in outcome) {
-				const primary = primaryFailure?.failure
-				const redoAt = primary?.kind === 'rate_limited' ? primary.resetsAt : null
+				if ('result' in outcome) {
+					const primary = primaryFailure?.failure
+					const redoAt = primary?.kind === 'rate_limited' ? primary.resetsAt : null
 
-				return { result: outcome.result, redoAt }
+					return { result: outcome.result, redoAt }
+				}
+
+				// Every engine before this one failed too, so the first failure is the primary engine's.
+				primaryFailure ??= outcome.failure
 			}
-
-			// Every engine before this one failed too, so the first failure is the primary engine's.
-			primaryFailure ??= outcome.failure
+		} catch (error) {
+			throw primaryFailure?.kind === 'auth' ? primaryFailure : error
 		}
 
 		throw primaryFailure ?? new NoEngineError(request.task)
