@@ -31,9 +31,9 @@
 		"postinstall": "lefthook install"
 	},
 	"devDependencies": {
-		"@configg/bases": "^0.1.18",
+		"@configg/bases": "^0.1.20",
 		"@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
-		"lefthook": "^2.3.1",
+		"lefthook": "^2.3.2",
 		"prettier": "^3.10.2",
 		"secretlint": "^14.1.0"
 	}
