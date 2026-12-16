@@ -33,7 +33,7 @@
 		"@google/genai": "^3.7.0",
 		"@stockpot/ui": "workspace:*",
 		"@valibot/to-json-schema": "^1.8.1",
-		"astro": "^7.4.14",
+		"astro": "^7.5.1",
 		"drizzle-orm": "1.0.0-rc.6",
 		"svelte": "^5.60.2",
 		"tailwindcss": "^4.3.5",
