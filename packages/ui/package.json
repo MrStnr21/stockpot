@@ -33,7 +33,7 @@
 		"@playwright/test": "^1.65.2",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/bun": "^1.4.5",
-		"astro": "^7.4.14",
+		"astro": "^7.5.1",
 		"astrobook": "0.13.3",
 		"eslint-plugin-astro": "^3.2.3",
 		"eslint-plugin-playwright": "^2.12.2",
