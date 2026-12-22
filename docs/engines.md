@@ -244,7 +244,9 @@ An engine assembles its prompt from the call, in this order:
 4. **Category**: the owner's extra instructions for the category, appended as written.
 5. **Note**: the term, then the note as typed, its context and its link. A private note gives only
    the term.
-6. **Earlier cards**, for level 2 and 3: the note's cards at the lower levels, as JSON.
+6. **Earlier cards**, for level 2 and 3: the note's cards at the lower levels, as JSON. A
+   private note's cards are not sent, so the section says only that the reader has read them and
+   that they cover the basics.
 
 The JSON Schema goes through the provider's structured-output option (a flag, a response schema or
 a response format), not into the prompt text, and the answer is validated with the Valibot schema.
@@ -278,8 +280,8 @@ caller puts on it reaches an engine, whether the note is private or not. The tas
 note data and are sent as for any note; a category's extra instructions apply to every note in it,
 so they should not hold anything the owner would not send with each one.
 
-A deeper card of a private note therefore cannot see the lower levels and may repeat them; that is
-the price of the rule.
+A deeper card of a private note therefore cannot see the lower levels. The prompt asks it to skip the
+basics they usually cover, but it may still repeat them; that is the price of the rule.
 
 ## Routing
 

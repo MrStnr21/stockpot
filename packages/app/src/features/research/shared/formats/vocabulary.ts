@@ -105,12 +105,12 @@ export const vocabulary = {
 		1: { instructions: firstLevelInstructions, schema: card },
 		2: {
 			instructions:
-				'This is the second card about the word. The reader has read the earlier card, given below: do not repeat it. Explain the nuance: register, connotation, and how it differs from near synonyms.',
+				'This is the second card about the word. The reader has read the earlier card: do not repeat it. Explain the nuance: register, connotation, and how it differs from near synonyms.',
 			schema: nuance,
 		},
 		3: {
 			instructions:
-				'This is the third card about the word. The reader has read the earlier cards, given below: do not repeat them. Make it practice: short exercises with answers.',
+				'This is the third card about the word. The reader has read the earlier cards: do not repeat them. Make it practice: short exercises with answers.',
 			schema: practice,
 		},
 	},

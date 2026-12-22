@@ -9,7 +9,7 @@
 import type { CardInput, EngineInput, EngineNote, Redacted, SuggestInput } from './contract'
 
 // Bump this when buildPrompt's sections or a format's instructions or schema change.
-export const promptVersion = '2'
+export const promptVersion = '3'
 
 export interface PromptOptions {
 	/** Whether the engine can search and open pages. One that cannot may not cite any. */
@@ -71,9 +71,14 @@ function note({ term, text, context, url }: EngineNote) {
 	return ['# Note', ...lines.filter((line) => line !== null)].join('\n')
 }
 
-function earlierCards({ previous }: CardInput) {
+function earlierCards({ depth, previous }: CardInput) {
+	if (depth === 1) {
+		return null
+	}
+
+	// Only a private note's cards are missing here: redactPrivate keeps them on the server.
 	return previous.length === 0
-		? null
+		? "# Earlier cards\nThe reader has read this note's cards at the lower levels, but they cannot be shown to you. Assume they cover the basics: what the term is or means, the usual examples, and the best-known advantages, limits and alternatives. Do not restate those; write what a reader who knows them would still learn. Where the format builds on a choice made in them, make that choice yourself and name it."
 		: `# Earlier cards\nThe note's cards at the lower levels. Build on them and do not repeat them.\n\n${JSON.stringify(previous)}`
 }
 

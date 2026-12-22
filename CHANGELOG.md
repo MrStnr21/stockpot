@@ -81,3 +81,6 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   as finished, so a power cut right after it cannot bring them back unreported. When a cleanup step
   fails, the next start of a still empty instance tries again
   ([#149](https://github.com/MrStnr21/stockpot/issues/149)).
+- A deeper card of a private note is asked to skip the basics its reader already knows. The prompt no
+  longer refers to an earlier card that privacy keeps from the engine
+  ([#36](https://github.com/MrStnr21/stockpot/issues/36)).

@@ -88,7 +88,7 @@ export const firstLevelInstructions =
 /** Level 2, shared by every format that has no level of its own: how it works and its trade-offs. */
 export const deeperLevel = {
 	instructions:
-		'This is the second card about the term. The reader has read the earlier card, given below: build on it and do not repeat it. Explain how it works and what it trades off.',
+		'This is the second card about the term. The reader has read the earlier card: build on it and do not repeat it. Explain how it works and what it trades off.',
 	schema: v.strictObject({
 		howItWorks: text(
 			2000,
@@ -107,7 +107,7 @@ export const deeperLevel = {
 /** Level 3, shared by every format that has no level of its own: hands-on, with sources. */
 export const handsOnLevel = {
 	instructions:
-		'This is the third card about the term. The reader has read the earlier cards, given below: do not repeat them. Make it hands-on: something to try, and where to go deeper.',
+		'This is the third card about the term. The reader has read the earlier cards: do not repeat them. Make it hands-on: something to try, and where to go deeper.',
 	schema: v.strictObject({
 		steps: list(
 			text(300, 'One step.'),
