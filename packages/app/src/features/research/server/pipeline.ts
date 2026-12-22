@@ -233,6 +233,10 @@ export function createResearchJob(deps: ResearchDependencies): JobDefinition<Res
 				throw error
 			}
 		},
+		// The process stopped before the last attempt could settle the note, which still says researching.
+		outOfAttempts: ({ noteId }) => {
+			setUnfinishedStatus(deps.db, noteId, 'failed')
+		},
 	}
 }
 

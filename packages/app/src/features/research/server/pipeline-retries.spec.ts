@@ -3,6 +3,7 @@
 
 import { drainMicrotasks } from 'bun:jsc'
 import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
+import { jobRowFactory } from '#tests/factories/jobs'
 import { noteRowFactory } from '#tests/factories/notes'
 import { configuredSettingsFactory } from '#tests/factories/settings'
 import { advanceBy, advanceTo, jobRows } from '#tests/setup/jobs'
@@ -148,6 +149,26 @@ describe('research retries', () => {
 		expect(jobRows(harness.db)).toMatchObject([
 			{ status: 'failed', attempts: 3, lastError: 'The engine failed: invalid' },
 		])
+	})
+
+	it('fails the note when a restart interrupted the last attempt', async () => {
+		const { db, runner } = harness
+		const note = await noteRowFactory.transient({ db }).create({ status: 'researching' })
+
+		await runner.stop()
+		await jobRowFactory
+			.transient({ db })
+			.create({ kind: 'research', payload: { noteId: note.id }, status: 'running', attempts: 3 })
+		runner.start()
+		await advanceBy(runner, 0)
+
+		const view = readCardView(db, createProgressBoard(), { noteId: note.id, now: new Date() })
+		expect(jobRows(db)).toMatchObject([{ status: 'failed' }])
+		expect(harness.gemini.calls).toEqual([])
+		expect(view).toMatchObject({
+			note: { status: 'failed' },
+			research: { failure: { kind: 'error' } },
+		})
 	})
 
 	describe('when the engine ignores the timeout', () => {

@@ -70,6 +70,8 @@ async function execute(worker: Worker, job: JobRow) {
 
 	// Only a run that restarts interrupted gets here: it ran out of attempts without failing.
 	if (job.attempts > maxAttempts) {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: enqueue stored this payload for this kind.
+		handler.outOfAttempts?.(job.payload as never)
 		failWithoutRunning(worker.db, job, {
 			error: job.lastError ?? 'Out of attempts',
 			reason: 'Out of attempts after an interrupted run',
