@@ -9,8 +9,12 @@ import type { Source } from '../shared/formats'
 
 const cardText = v.string()
 
-// A citation by position, such as " [2]" or " [2, 6]", with the space before it.
-const sourceNumbers = /\s*\[[1-9]\d?(?:\s*[,–-]\s*[1-9]\d?)*\]/gu
+/*
+ * A citation by position, with the space before it: one number between words (" [2] "), or one or more
+ * where a phrase ends (" [2, 6]."). An index such as `items[1].price` or a range in mid-sentence stays.
+ */
+const sourceNumbers =
+	/\s+\[[1-9]\d?\](?=\s)|\s*\[[1-9]\d?(?:\s*[,–-]\s*[1-9]\d?)*\](?=$|\s*\[|[.,;:!?)»]+(?:\s|$))/gu
 
 /**
  * The card without the numbers an engine cites its sources by. The list is shown without numbers, and

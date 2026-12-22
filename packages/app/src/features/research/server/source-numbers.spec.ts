@@ -9,14 +9,14 @@ import { withoutSourceNumbers } from './source-numbers'
 describe('withoutSourceNumbers', () => {
 	it('removes numbers that cite sources by position, at any depth', () => {
 		const card = reportCardFactory.build({
-			summary: 'Reads receipts [1], then compares prices.',
+			summary: 'Grocy [4] reads receipts [1], then compares prices.',
 			existing: [{ name: 'Grocy', note: 'Keeps a price history. [4, 5]' }],
 			risks: ['Package sizes differ. [1][2–3]'],
 		})
 
 		expect(withoutSourceNumbers(card)).toEqual({
 			...card,
-			summary: 'Reads receipts, then compares prices.',
+			summary: 'Grocy reads receipts, then compares prices.',
 			existing: [{ name: 'Grocy', note: 'Keeps a price history.' }],
 			risks: ['Package sizes differ.'],
 		})
@@ -25,7 +25,7 @@ describe('withoutSourceNumbers', () => {
 	it('keeps other brackets, a text that is only a number, and the sources as they are', () => {
 		const card = reportCardFactory.build({
 			summary: 'Spaced practice [2022] works [sic].',
-			risks: ['[1]'],
+			risks: ['[1]', 'Clamp scores to [1, 10] before ranking.', 'Reads items[1].price only.'],
 			sources: [{ title: 'Receipts [1]', url: 'https://example.com/?page=[1]' }],
 		})
 
