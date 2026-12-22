@@ -52,6 +52,18 @@ describe('handleMcp', () => {
 			})
 		})
 
+		it('tells an agent to write cards itself unless it is asked to queue them', async () => {
+			const guidance: unknown = expect.stringMatching(
+				/go deeper.*write its next card with card_save.*research_queue only when asked/u,
+			)
+
+			const response = await handleMcp(request('server/discover'), ports)
+
+			expect(JSON.parse(response.body ?? 'null')).toMatchObject({
+				result: { instructions: guidance },
+			})
+		})
+
 		it('lists and calls tools without a prior discovery request', async () => {
 			const list = await handleMcp(request('tools/list'), ports)
 			const tools: unknown = expect.any(Array)
