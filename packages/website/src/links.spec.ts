@@ -29,8 +29,8 @@ describe('resolveLink', () => {
 
 	it.each(['../../../outside.md', '/%2e%2e/outside.md', '//example.com/path'])(
 		'rejects an ambiguous or outside path %s',
-		(href) => {
-			expect(resolveLink('docs/install/docker.md', href, 'html')).rejects.toThrow(href)
+		async (href) => {
+			await expect(resolveLink('docs/install/docker.md', href, 'html')).rejects.toThrow(href)
 		},
 	)
 })

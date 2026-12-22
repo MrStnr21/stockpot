@@ -255,7 +255,7 @@ describe('POST /api/erase', () => {
 
 		expect([result.status, await result.json()]).toEqual([200, { erased: true, residue: [] }])
 		expect([await file(directory).exists(), savedData()]).toEqual([false, [0, 0]])
-		expect(reader?.read()).rejects.toThrow('The data export was interrupted.')
+		await expect(reader?.read()).rejects.toThrow('The data export was interrupted.')
 		const session = await checkSession()
 		expect([session.status, jar.sent.get('stockpot_session')?.value]).toEqual([401, ''])
 	})

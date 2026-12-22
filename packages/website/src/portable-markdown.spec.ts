@@ -47,12 +47,14 @@ describe('portableMarkdown', () => {
 		expect(await portableMarkdown('docs/install/docker.md', md)).toBe(md)
 	})
 
-	it('rejects a relative image', () => {
-		expect(portableMarkdown('docs/faq.md', '![Example](image.png)')).rejects.toThrow('image.png')
+	it('rejects a relative image', async () => {
+		await expect(portableMarkdown('docs/faq.md', '![Example](image.png)')).rejects.toThrow(
+			'image.png',
+		)
 	})
 
-	it('fails when the parsed URL cannot be located verbatim', () => {
-		expect(portableMarkdown('docs/faq.md', String.raw`[Example](a\(b\).md)`)).rejects.toThrow(
+	it('fails when the parsed URL cannot be located verbatim', async () => {
+		await expect(portableMarkdown('docs/faq.md', String.raw`[Example](a\(b\).md)`)).rejects.toThrow(
 			'cannot locate the Markdown destination',
 		)
 	})

@@ -126,7 +126,7 @@ describe('checkSources', () => {
 			},
 		})
 
-		expect(checked).rejects.toBe(reason)
+		await expect(checked).rejects.toBe(reason)
 	})
 
 	it('rejects an already stopped job even without links to check', async () => {
@@ -138,6 +138,6 @@ describe('checkSources', () => {
 			open: async () => opened,
 		})
 
-		expect(checked).rejects.toBe(reason)
+		await expect(checked).rejects.toBe(reason)
 	})
 })

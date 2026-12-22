@@ -222,7 +222,7 @@ describe('openLink', () => {
 			await started.promise
 			controller.abort(reason)
 
-			expect(outcome).rejects.toBe(reason)
+			await expect(outcome).rejects.toBe(reason)
 		})
 	})
 })

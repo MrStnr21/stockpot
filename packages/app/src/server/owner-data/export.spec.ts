@@ -122,7 +122,7 @@ describe('createDataExport', () => {
 		await reader.read()
 		await download.abort()
 
-		expect(reader.read()).rejects.toThrow('The data export was interrupted.')
+		await expect(reader.read()).rejects.toThrow('The data export was interrupted.')
 		expect(snapshots()).toEqual([])
 	})
 
@@ -135,7 +135,9 @@ describe('createDataExport', () => {
 			jest.advanceTimersByTime(15 * 60 * 1000)
 			await download.finished
 
-			expect(download.body.getReader().read()).rejects.toThrow('The data export was interrupted.')
+			await expect(download.body.getReader().read()).rejects.toThrow(
+				'The data export was interrupted.',
+			)
 			expect(snapshots()).toEqual([])
 		} finally {
 			jest.useRealTimers()
@@ -153,7 +155,7 @@ describe('createDataExport', () => {
 			const download = await createDataExport({ db, dataDir })
 			const downloadBody = new Response(download.body).text()
 
-			expect(downloadBody).rejects.toThrow('The data export was interrupted.')
+			await expect(downloadBody).rejects.toThrow('The data export was interrupted.')
 			await download.finished
 
 			expect(snapshots()).toEqual([])
@@ -172,7 +174,7 @@ describe('createDataExport', () => {
 
 		const restoring = createDataExport({ db, dataDir })
 
-		expect(restoring).rejects.toThrow('Copy interrupted')
+		await expect(restoring).rejects.toThrow('Copy interrupted')
 		await restoring.catch(() => null)
 		expect(snapshots()).toEqual([])
 	})

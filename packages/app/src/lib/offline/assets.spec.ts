@@ -35,7 +35,7 @@ describe('the precached assets', () => {
 
 			const installing = installAssets(harness.env())
 
-			expect(installing).rejects.toThrow('/_astro/app.css answered 404')
+			await expect(installing).rejects.toThrow('/_astro/app.css answered 404')
 		})
 	})
 
