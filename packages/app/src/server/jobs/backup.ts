@@ -7,6 +7,7 @@ import { sql } from 'drizzle-orm'
 
 import type { Db } from '#/server/db/client'
 import { log } from '#/server/log'
+import { isEraseUnfinished } from '#/server/owner-data/erase'
 
 import type { JobDefinition, ScheduledRun } from './types'
 
@@ -85,6 +86,13 @@ export function createBackupJob(dependencies: BackupDependencies): JobDefinition
 		kind: 'daily-backup',
 		async run({ day }, { signal }) {
 			signal.throwIfAborted()
+
+			// The copy would carry the erase marker, and a start on it would remove every later backup.
+			if (isEraseUnfinished(dependencies.db)) {
+				log.info('Skipped the backup of an erased database', { day })
+
+				return
+			}
 
 			const kept = await backUp(dependencies, day)
 

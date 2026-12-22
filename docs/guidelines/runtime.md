@@ -15,7 +15,8 @@ that also runs in the browser.
 
 - **Files:** read with `file(path).text()`, `.json()` or `.bytes()`; check and remove with
   `.exists()`, `.stat()` and `.delete()`; write with `write(path, data)`, and copy with
-  `write(destination, file(source))`. Do not import `node:fs` or `node:fs/promises`.
+  `write(destination, file(source))`. Do not import `node:fs` or `node:fs/promises`,
+  except as listed under [Node exceptions](#node-exceptions).
 - **Directories and shell work:** list files with `Glob`; create, move and remove directories with
   Bun Shell, such as `` $`mkdir -p ${directory}` ``.
 - **Environment and arguments:** import `env` and `argv` from `bun` rather than reading
@@ -45,6 +46,8 @@ Use a Node API only where Bun has no equivalent:
 - `node:path` and `node:os` are allowed everywhere outside browser code;
 - `node:fs`, `node:module` and `node:url` in `tools/lint/tsrs-lint.ts`, which passes them to the
   binary lookup of tsrs;
+- `open` from `node:fs/promises` in `src/server/owner-data/erase.ts`, which flushes a directory to
+  disk after files in it were removed;
 - `process.exit`, and `process.execve` in `tools/lint/tsrs-lint.ts`, which replaces the process
   with the tsrs binary so oxlint keeps its standard streams;
 - `process.kill` with a negative process id in `src/server/engines/agent-process.ts`, which signals

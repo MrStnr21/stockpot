@@ -47,6 +47,8 @@ export const cardStrings: CardStrings = {
 	levelFailedOther: 'The engine couldn’t write it. Check the engine in Settings if this repeats.',
 	levelFailedNoEngine:
 		'No engine is set up to write it. Add one in Engine settings, then try again.',
+	levelFailedNoCategory:
+		'There is no category to write it in. Add one under Categories in Settings, then try again.',
 	levelFailedAuth: 'The engine rejected its key. Check it in Engine settings, then try again.',
 	levelFailedSignIn:
 		'The agent command isn’t signed in. Sign in to it on the server, then try again.',
@@ -57,6 +59,7 @@ export const cardStrings: CardStrings = {
 	kindRateLimited: 'Limit reached',
 	kindError: 'Error',
 	kindNoEngine: 'No engine',
+	kindNoCategory: 'No category',
 	retriesOne: '1 retry',
 	retriesOther: '{count} retries',
 	levelTonightTitle: '{level} comes tonight',
@@ -73,6 +76,8 @@ export const cardStrings: CardStrings = {
 		'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: the main engine rejected its key. Check it in Engine settings.',
 	draftSignInText:
 		'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: the agent command isn’t signed in. Sign in to it on the server.',
+	draftNoCategoryText:
+		'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: there is no category left. Add one under Categories in Settings.',
 	draftRewritingText:
 		'Written by the backup engine while the main one was at its limit. It is being rewritten now.',
 	unsureTitle: 'Not sure.',

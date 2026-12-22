@@ -8,5 +8,12 @@ export const agentCommandGuideUrl =
 /** Where the owner makes a Gemini key. */
 export const geminiKeyUrl = 'https://aistudio.google.com/apikey'
 
+/** How to set up the Telegram bot: its token and allowed users come only from the server's environment. */
+export const telegramGuideUrl =
+	'https://github.com/MrStnr21/stockpot/blob/main/docs/install/telegram.md'
+
+/** How to connect an MCP client with a device token. */
+export const mcpGuideUrl = 'https://github.com/MrStnr21/stockpot/blob/main/docs/install/mcp.md'
+
 /** The Shortcut's install link: `null` until CAP-5 (#32) publishes the Shortcut and its token hand-off. */
 export const shortcutInstallUrl: string | null = null

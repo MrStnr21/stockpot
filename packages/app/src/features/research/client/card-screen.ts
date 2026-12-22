@@ -9,15 +9,14 @@ import type { CardMessages } from '#/lib/i18n/card-en'
 
 import type { CardSource, CardView } from '../shared/card-view'
 import type { CardAction } from './card-actions'
+import { bannerTexts, type BannerTexts } from './card-banner'
 import type { CardLayout, LevelTab, WaitButton, WaitPanel } from './card-panel'
 import { stepText } from './card-steps'
 import {
-	bannerTexts,
 	counted,
 	levelName,
 	metaLine,
 	waitTexts,
-	type BannerTexts,
 	type TextContext,
 	type WaitTexts,
 } from './card-text'

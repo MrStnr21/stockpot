@@ -8,8 +8,9 @@ import { cardEn } from '#/lib/i18n/card-en'
 import { cardRu } from '#/lib/i18n/card-ru'
 
 import type { FailureView, JobView } from '../shared/card-view'
+import { bannerTexts } from './card-banner'
 import { cardLayout } from './card-panel'
-import { bannerTexts, waitTexts, type TextContext } from './card-text'
+import { waitTexts, type TextContext } from './card-text'
 
 const english = { strings: cardEn, locale: 'en', timeZone: 'UTC', batchTime: '06:30' }
 
@@ -119,6 +120,21 @@ describe('card failure texts', () => {
 		],
 	] as const)('explains a failed draft rewrite (%#)', (context, redoFailure, expected) => {
 		expect(draftBanner(redoFailure, context)).toEqual(expected)
+	})
+
+	it.each([
+		[
+			english,
+			'Written by the backup engine while the main one was at its limit. It wasn’t rewritten: there is no category left. Add one under Categories in Settings.',
+		],
+		[
+			russian,
+			'Написан запасным движком, пока основной упёрся в лимит. Не переписан: не осталось ни одной категории. Добавьте её в настройках, в разделе «Категории».',
+		],
+	] as const)('says that a draft has no category to be rewritten in (%#)', (context, text) => {
+		const noCategory = { ...failure, kind: 'error', cause: 'no_category' } as const
+
+		expect(draftBanner(noCategory, context)?.text).toBe(text)
 	})
 
 	it.each([null, { ...failure, kind: 'timeout' }] as const)(
