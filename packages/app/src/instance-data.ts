@@ -23,10 +23,10 @@ import { currentRunner, stopRunner } from '#/server/jobs/runner'
 import type { Runner } from '#/server/jobs/types'
 import { log } from '#/server/log'
 import {
-	clearErasePending,
 	compactDatabase,
 	eraseDatabase,
 	eraseFiles,
+	settleEraseMarker,
 	type EraseResidue,
 } from '#/server/owner-data/erase'
 import { markErased } from '#/server/owner-data/erasure'
@@ -194,9 +194,7 @@ async function eraseWhileClosed(auth: Auth, state: EraseState) {
 
 		residue.push(...compactDatabase(db, path, join(dataDir, dataFiles.wal)))
 		// A marker left behind only makes the next start repeat the steps above.
-		await finishStep('clear erase marker', path, () => {
-			clearErasePending(db)
-		})
+		settleEraseMarker(db, path, residue)
 	} catch {
 		log.error('Could not complete the data erase', { path })
 	}
