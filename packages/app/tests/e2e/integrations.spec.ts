@@ -25,6 +25,7 @@ test.describe('settings integrations', () => {
 
 			const telegram = page.getByRole('article', { name: 'Telegram bot' })
 			const mcp = page.getByRole('article', { name: 'MCP server' })
+			const quickAction = page.getByRole('article', { name: 'Mac Quick Action' })
 
 			await expect(telegram).toContainText('Not set up')
 			await expect(telegram.getByRole('link', { name: 'How to set it up' })).toHaveAttribute(
@@ -35,6 +36,11 @@ test.describe('settings integrations', () => {
 			await expect(mcp.getByRole('link', { name: 'How to set it up' })).toHaveAttribute(
 				'href',
 				/\/docs\/install\/mcp\.md$/u,
+			)
+			await expect(quickAction).toContainText('Needs a device token')
+			await expect(quickAction.getByRole('link', { name: 'How to set it up' })).toHaveAttribute(
+				'href',
+				/\/docs\/install\/mac-quick-action\.md$/u,
 			)
 			await expect(page.getByRole('article', { name: 'Notion' })).toContainText('Not available yet')
 		} finally {
@@ -59,6 +65,7 @@ test.describe('settings integrations', () => {
 
 			const telegram = page.getByRole('article', { name: 'Telegram bot' })
 			const mcp = page.getByRole('article', { name: 'MCP server' })
+			const quickAction = page.getByRole('article', { name: 'Mac Quick Action' })
 
 			await expect(telegram).toContainText('Configured')
 			await attach(page, '390-configured')
@@ -71,6 +78,7 @@ test.describe('settings integrations', () => {
 			expect(created.status()).toBe(201)
 			await page.reload()
 			await expect(mcp).toContainText('Available')
+			await expect(quickAction).toContainText('Available')
 
 			const integrations = await page.content()
 

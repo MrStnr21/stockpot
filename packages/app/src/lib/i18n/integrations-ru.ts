@@ -11,7 +11,7 @@ export const integrationsRu: SettingsMessages['integrations'] = {
 	notAvailable: 'Пока недоступно',
 	howToSetUp: 'Как настроить',
 	telegramStatus: { off: 'Не настроен', setup: 'Режим настройки', configured: 'Настроен' },
-	mcpNeedsToken: 'Нужен токен устройства',
+	needsToken: 'Нужен токен устройства',
 	mcpAvailable: 'Доступен',
 	notion: 'Notion',
 	notionText: 'Добавляет английские карточки на вашу страницу фраз, под заголовок их сложности.',
@@ -21,5 +21,6 @@ export const integrationsRu: SettingsMessages['integrations'] = {
 	mcpText:
 		'Даёт MCP-клиенту на вашем Mac читать заметки и записывать карточки, по токену устройства.',
 	quickAction: 'Быстрое действие на Mac',
+	quickActionAvailable: 'Доступно',
 	quickActionText: 'Выделите текст в любом приложении на Mac и нажмите сочетание клавиш.',
 }

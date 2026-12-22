@@ -40,6 +40,9 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - **Settings › Integrations** says whether the Telegram bot is configured and whether an MCP client
   can connect, and links to the setup guide of each
   ([#161](https://github.com/MrStnr21/stockpot/issues/161)).
+- A Mac Quick Action that saves the selected text in any app as a note, from a hotkey or the
+  Services menu, with its setup guide linked from **Settings › Integrations**
+  ([#68](https://github.com/MrStnr21/stockpot/issues/68)).
 
 ### Fixed
 

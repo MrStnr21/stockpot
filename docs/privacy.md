@@ -9,7 +9,9 @@
 - The database stores the owner’s password hash, hashed session and device tokens, browser records,
   and Web Push subscription endpoints and encryption keys. Engine API keys and the VAPID private key
   are stored in plaintext. Settings responses show only whether engine keys are set. For iPhone
-  device pairing and revocation, see [Capture from your iPhone](install/shortcut.md). See
+  device pairing and revocation, see [Capture from your iPhone](install/shortcut.md). The Mac Quick
+  Action keeps its token in the Mac's login keychain; see
+  [Capture on a Mac](install/mac-quick-action.md#privacy-and-removal). See
   [Keys and secrets](security.md#keys-and-secrets) and
   [how to protect the data directory](configure.md#environment-variables).
 - The server keeps the [latest 14 nightly database backups](install/restore.md#the-daily-backup) in

@@ -48,6 +48,12 @@ const sources: PageSource[] = [
 		description: 'Pair an iPhone and capture from the share sheet, Siri, or the Action button.',
 	},
 	{
+		path: 'docs/install/mac-quick-action.md',
+		group: 'Install',
+		label: 'Mac Quick Action',
+		description: 'Select text in any Mac app and save it as a note with a hotkey.',
+	},
+	{
 		path: 'docs/install/telegram.md',
 		group: 'Install',
 		label: 'Telegram bot',

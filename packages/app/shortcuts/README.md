@@ -1,6 +1,6 @@
-# Build and publish Add to stockpot
+# Build and publish the Shortcut and the Quick Action
 
-From the repository root, regenerate the unsigned plist and check its structure.
+From the repository root, regenerate the plists of both and check their structure.
 
 ```sh
 bun run -F @stockpot/app shortcut:build
@@ -11,6 +11,21 @@ The build writes [`add-to-stockpot.shortcut.plist`](add-to-stockpot.shortcut.pli
 `plutil -lint` on macOS. Commit the rebuilt plist with changes to the definition. The structure
 spec compares the committed plist with a fresh render and checks that the default **Setup code**
 is empty.
+
+## Save to stockpot
+
+The build also writes the Mac Quick Action, `Save to stockpot.workflow`, from
+[`quick-action.ts`](quick-action.ts) and the script it runs,
+[`save-to-stockpot.sh`](save-to-stockpot.sh). Edit those files rather than the workflow, and commit
+the rebuilt workflow with them. It needs no signing: owners copy it from the repository, as the
+[Mac guide](../../../docs/install/mac-quick-action.md) describes.
+
+The specs run the script against the real notes route, with stand-ins for the keychain and the
+notification. Reading the selection needs macOS, so those cases are skipped on other systems. After
+a change, follow the guide on a Mac with a test instance: press the hotkey in a few apps, then try
+an offline run and a revoked device.
+
+## Add to stockpot
 
 The release maintainer signs the plist on a Mac signed in to iCloud, with access to Apple's
 signing service. Run this from the repository root after the plist is committed.

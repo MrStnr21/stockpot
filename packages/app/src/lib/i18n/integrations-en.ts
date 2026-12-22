@@ -9,7 +9,7 @@ export const integrationsEn = {
 	notAvailable: 'Not available yet',
 	howToSetUp: 'How to set it up',
 	telegramStatus: { off: 'Not set up', setup: 'Setup mode', configured: 'Configured' },
-	mcpNeedsToken: 'Needs a device token',
+	needsToken: 'Needs a device token',
 	mcpAvailable: 'Available',
 	notion: 'Notion',
 	notionText: 'Adds English cards to your phrase page, under the heading for their difficulty.',
@@ -18,5 +18,6 @@ export const integrationsEn = {
 	mcp: 'MCP server',
 	mcpText: 'Lets an MCP client on your Mac read notes and write cards back, with a device token.',
 	quickAction: 'Mac Quick Action',
+	quickActionAvailable: 'Available',
 	quickActionText: 'Select text in any app on the Mac and press a hotkey to save it.',
 } as const
