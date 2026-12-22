@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { formatHints, isFormatId } from '#/lib/format-ids'
+import { categoryHint } from '#/lib/format-ids'
 import { normalizeTerm } from '#/lib/normalize'
 import type { Db } from '#/server/db/client'
 import { categories } from '#/server/db/schema/notes'
@@ -249,7 +249,7 @@ export function createSuggester({
 			const choices = rows.map(({ id, name, format }) => ({
 				id: String(id),
 				name,
-				hint: isFormatId(format) ? formatHints[format] : null,
+				hint: categoryHint(name, format),
 			}))
 
 			const answer = await cachedAnswer({

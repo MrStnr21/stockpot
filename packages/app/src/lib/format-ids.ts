@@ -30,3 +30,15 @@ export const formatHints: Record<FormatId, string> = {
 export function isFormatId(value: string): value is FormatId {
 	return formatIds.some((id) => id === value)
 }
+
+/**
+ * How a suggestion's prompt describes a category. Only the built-in Other takes what fits nowhere
+ * else: a category the owner adds is a `brief` by default, and it has a subject of its own.
+ */
+export function categoryHint(name: string, format: string): string | null {
+	if (name === 'Other' && format === 'brief') {
+		return 'anything that fits no other category, or a term you do not recognize'
+	}
+
+	return isFormatId(format) ? formatHints[format] : null
+}
