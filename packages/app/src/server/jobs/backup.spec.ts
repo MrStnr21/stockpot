@@ -9,8 +9,9 @@ import { noteRowFactory } from '#tests/factories/notes'
 import { createTestDb, migrationsFolder, type TestDb } from '#tests/setup/db'
 
 import { openDatabase } from '#/server/db/client'
-import { notes } from '#/server/db/schema/notes'
+import { categories, notes } from '#/server/db/schema/notes'
 import { log, type Logger } from '#/server/log'
+import { erasePending } from '#/server/owner-data/erase'
 
 import { createBackupJob } from './backup'
 
@@ -67,6 +68,17 @@ describe('createBackupJob', () => {
 		info.mockRestore()
 		sqlite.close()
 		await $`rm -rf ${directory}`
+	})
+
+	it('skips an erased database until it is set up again, as the copy would carry the marker', async () => {
+		sqlite.run(`PRAGMA user_version = ${erasePending}`)
+		db.delete(categories).run()
+		await backUp('2026-11-24')
+		expect(await file(join(backups, 'stockpot-2026-11-24.db')).exists()).toBe(false)
+
+		await noteRowFactory.transient({ db }).create()
+		await backUp('2026-11-24')
+		expect(await file(join(backups, 'stockpot-2026-11-24.db')).exists()).toBe(true)
 	})
 
 	describe('a restore from the backup', () => {

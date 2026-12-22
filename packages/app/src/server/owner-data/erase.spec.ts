@@ -210,6 +210,8 @@ describe('erase data', () => {
 			const { db, sqlite } = store
 			await noteRowFactory.transient({ db }).createList(20)
 			eraseDatabase(db, path)
+			// The morning job writes a digest without notes even before setup.
+			await digestRowFactory.transient({ db }).create()
 			expect(sqlite.query('PRAGMA freelist_count').get()).not.toEqual({ freelist_count: 0 })
 
 			const recovery = await finishInterruptedErase(db, dataDir)

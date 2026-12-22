@@ -9,6 +9,7 @@ import { sql } from 'drizzle-orm'
 
 import type { Db } from '#/server/db/client'
 import { owner } from '#/server/db/schema/auth'
+import { digests } from '#/server/db/schema/digests'
 import { log } from '#/server/log'
 
 import { dataFiles, eraseTables, exportedTables, searchTable } from './inventory'
@@ -23,7 +24,12 @@ export function clearErasePending(db: Db): void {
 	db.run(sql`PRAGMA user_version = 0`)
 }
 
-const contentTables = [owner, ...Object.values(exportedTables).map(({ table }) => table)]
+/* A digest row alone is not content: the morning job also writes one without notes before setup, and
+ * a digest with notes has rows in the other tables. */
+const contentTables = [
+	owner,
+	...Object.values(exportedTables).flatMap(({ table }) => (table === digests ? [] : [table])),
+]
 
 function hasContent(db: Db) {
 	return contentTables.some((table) => db.all(sql`SELECT 1 FROM ${table} LIMIT 1`).length > 0)
@@ -55,6 +61,15 @@ export function eraseDatabase(db: Db, path: string): void {
 			log.error('Could not restore secure_delete after erase', { path })
 		}
 	}
+}
+
+function hasErasePending(db: Db) {
+	return db.get<{ user_version: number }>(sql`PRAGMA user_version`)?.user_version === erasePending
+}
+
+/** True from the delete until a start finishes the erase, or until someone sets the instance up. */
+export function isEraseUnfinished(db: Db): boolean {
+	return hasErasePending(db) && !hasContent(db)
 }
 
 async function removeCopy(path: string, recursive = false) {
@@ -206,9 +221,7 @@ export async function finishInterruptedErase(db: Db, dataDir: string): Promise<E
 	let content: boolean
 
 	try {
-		const marker = db.get<{ user_version: number }>(sql`PRAGMA user_version`)?.user_version
-
-		if (marker !== erasePending) {
+		if (!hasErasePending(db)) {
 			return { status: 'none', residue: [] }
 		}
 

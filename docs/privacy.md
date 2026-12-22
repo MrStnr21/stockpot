@@ -117,11 +117,12 @@ it finishes the erase first. If it is killed or loses power, the next start fini
 reports it before the new setup code, along with anything it could not remove. Until that start,
 the backups and the old content stay on disk, so start stockpot again after an interrupted delete.
 
-The server treats the delete as finished only after it has flushed the removals to disk. If a cleanup
-step failed, the next start tries again, but only while the instance is still empty: once you set it
-up, a start deletes nothing, so remove leftover copies yourself. The flush relies on the file system
-and the drive: a network or virtual disk that reports data as saved too early can still bring a
-removed copy back after a power cut. Removed files are not overwritten, so recovery tools may find
-their contents until the disk reuses the space.
+The server treats the delete as finished only after it has flushed the removals to disk. If a
+cleanup step failed, the next start tries again, but only while the instance is still empty: once
+you set it up, a start deletes nothing, so remove leftover copies yourself. The nightly backup is
+skipped while an empty instance waits for that start. The flush relies on the file system and the
+drive: a network or virtual disk that reports data as saved too early can still bring a removed copy
+back after a power cut. Removed files are not overwritten, so recovery tools may find their contents
+until the disk reuses the space.
 
 Each stockpot instance is [self-hosted by its owner](principles.md#out-of-scope-for-v01).
