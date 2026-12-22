@@ -66,7 +66,8 @@ export function ownerServer(offset: number): OwnerServer {
 		const created = await $`mktemp -d`.text()
 		const directory = created.trim()
 
-		const server = spawn(['bun', './dist/server/entry.mjs'], {
+		// Bun would otherwise add a developer's `.env`, such as a real bot token, to the test server.
+		const server = spawn(['bun', '--no-env-file', './dist/server/entry.mjs'], {
 			cwd: dirname(configFile),
 			env: {
 				...environment,
