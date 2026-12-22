@@ -29,6 +29,7 @@ import {
 import { progressReporter, type ProgressBoard } from './ideas'
 import { checkSources } from './links'
 import { save } from './save'
+import { withoutSourceNumbers } from './source-numbers'
 
 export interface ResearchPayload {
 	noteId: number
@@ -171,7 +172,11 @@ async function research(
 				: undefined
 
 		const result = await callRouter(deps.router, { ...task, onProgress }, context)
-		const card = await checkSources(result.output, { open: deps.openLink, signal: context.signal })
+
+		const answer =
+			task.input.task === 'research' ? withoutSourceNumbers(result.output) : result.output
+
+		const card = await checkSources(answer, { open: deps.openLink, signal: context.signal })
 		context.signal.throwIfAborted()
 
 		const kept = card.sources.length

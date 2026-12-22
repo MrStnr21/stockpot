@@ -52,6 +52,8 @@ export interface FakeEngine {
 	/** The cards it answered with, in order. */
 	readonly answers: LearnedCard[]
 	sources?: Source[]
+	/** Fields its reports take instead of the factory's. */
+	report: { readonly summary?: string }
 	failure: Error | null
 	/** Runs inside each call, before it answers, with the options the router passed. */
 	during: (options: RunOptions) => void | Promise<void>
@@ -65,6 +67,7 @@ function fakeEngine(id: EngineId) {
 	const state: FakeEngine = {
 		calls: [],
 		answers: [],
+		report: {},
 		failure: null,
 		during: () => {
 			// A spec sets this to look at the database while the call is in flight.
@@ -107,7 +110,7 @@ function fakeEngine(id: EngineId) {
 
 			const answer =
 				input.output.id === 'report'
-					? reportCardFactory.build(params)
+					? reportCardFactory.build({ ...params, ...state.report })
 					: briefCardFactory.build(params)
 
 			state.answers.push(answer)
