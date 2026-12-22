@@ -37,6 +37,9 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   ([#62](https://github.com/MrStnr21/stockpot/issues/62)).
 - JSON data export, password-confirmed deletion from Settings, and a privacy guide
   ([#63](https://github.com/MrStnr21/stockpot/issues/63)).
+- **Settings › Integrations** says whether the Telegram bot is configured and whether an MCP client
+  can connect, and links to the setup guide of each
+  ([#161](https://github.com/MrStnr21/stockpot/issues/161)).
 
 ### Fixed
 
@@ -64,3 +67,14 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   **Rewrite now**, and its banner links to Engine settings when an engine rejected its key. Before,
   a first card's draft waited for the next night and a deeper level's draft stayed for good
   ([#172](https://github.com/MrStnr21/stockpot/issues/172)).
+- The Telegram bot now saves a forward whose origin type it does not know, without an origin label.
+  Before, it dropped the message without a reply
+  ([#160](https://github.com/MrStnr21/stockpot/issues/160)).
+- A deeper level asked for, or due to be rewritten, when no category is left now says so in English
+  and Russian and can be asked for again once there is one. Before, its job ended as done and the
+  card offered the same button with no explanation
+  ([#174](https://github.com/MrStnr21/stockpot/issues/174)).
+- **Delete everything** now flushes the removal of backups and other copies to disk before it counts
+  as finished, so a power cut right after it cannot bring them back unreported. When a cleanup step
+  fails, the next start of a still empty instance tries again
+  ([#149](https://github.com/MrStnr21/stockpot/issues/149)).

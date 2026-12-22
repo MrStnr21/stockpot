@@ -61,6 +61,31 @@ describe('waitTexts', () => {
 		expect(texts(view, 2, { strings, locale })).toEqual(expected)
 	})
 
+	it.each([
+		{
+			locale: 'en',
+			strings: cardEn,
+			expected: {
+				title: 'Couldn’t write this level',
+				text: 'There is no category to write it in. Add one under Categories in Settings, then try again.',
+				meta: 'No category · 06:41',
+			},
+		},
+		{
+			locale: 'ru',
+			strings: cardRu,
+			expected: {
+				title: 'Не удалось написать этот уровень',
+				text: 'Не осталось ни одной категории. Добавьте её в настройках, в разделе «Категории», и попробуйте снова.',
+				meta: 'Нет категории · 06:41',
+			},
+		},
+	])('explains the missing category for a level in $locale', ({ strings, locale, expected }) => {
+		const view = withLevel({ failure: { ...error, cause: 'no_category' } })
+
+		expect(texts(view, 2, { strings, locale })).toEqual(expected)
+	})
+
 	it('describes a timeout with the retries and time', () => {
 		const view = withLevel({ failure: { ...error, kind: 'timeout', attempts: 3 } })
 

@@ -54,6 +54,23 @@ describe('Telegram bot', () => {
 				},
 			],
 			[
+				'a stranger forwarding from an unknown origin type that names the owner',
+				{
+					update_id: droppedUpdateId,
+					message: {
+						...messageFactory.build({ from: { id: secondUserId }, chat: { id: secondUserId } }),
+						forward_origin: { type: 'future_origin', sender_user: { id: ownerId } },
+					},
+				},
+			],
+			[
+				'a channel forward without its channel',
+				{
+					update_id: droppedUpdateId,
+					message: { ...messageFactory.build(), forward_origin: { type: 'channel' } },
+				},
+			],
+			[
 				'a stranger pressing a button',
 				callbackFactory.build({
 					update_id: droppedUpdateId,
@@ -143,6 +160,30 @@ describe('Telegram bot', () => {
 			expect(lines.join('')).not.toMatch(
 				/12345|note to ignore|example\.test|TEST-not-a-real-token/u,
 			)
+		})
+	})
+
+	describe('forwards', () => {
+		it.each([
+			['a known', { type: 'hidden_user' }, 'Forwarded from a person'],
+			[
+				'an unknown',
+				{ type: 'future_origin', sender_user: { id: secondUserId }, chat: { title: 'Claimed' } },
+				null,
+			],
+		])('saves an owner forward with %s origin type', async (_label, forward_origin, context) => {
+			const message = messageFactory.build()
+
+			const bot = botHarness([
+				{ updates: [{ update_id: 5, message: { ...message, forward_origin } }] },
+			])
+
+			await bot.run()
+
+			expect(bot.captures).toMatchObject([
+				{ updateId: 5, userId: ownerId, note: { text: message.text, context, url: null } },
+			])
+			expect(bot.sends).toMatchObject([{ chat_id: ownerId, text: 'Saved.' }])
 		})
 	})
 

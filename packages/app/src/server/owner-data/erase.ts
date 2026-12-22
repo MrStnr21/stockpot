@@ -2,25 +2,34 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import { $, Glob } from 'bun'
+// Bun has no API of its own to flush a directory.
+import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sql } from 'drizzle-orm'
 
 import type { Db } from '#/server/db/client'
 import { owner } from '#/server/db/schema/auth'
+import { digests } from '#/server/db/schema/digests'
 import { log } from '#/server/log'
 
 import { dataFiles, eraseTables, exportedTables, searchTable } from './inventory'
 
 /* "ERAS" in the database header's user_version, which nothing else uses. The delete transaction sets
  * it, so it is on disk exactly when the rows are gone, and it is cleared once the copies and freed
- * pages are gone too. A process killed in between leaves it for the next start to finish. */
+ * pages are gone from the disk too. A process killed in between, or a step that failed, leaves it for
+ * the next start to finish. */
 export const erasePending = 0x45_52_41_53
 
 export function clearErasePending(db: Db): void {
 	db.run(sql`PRAGMA user_version = 0`)
 }
 
-const contentTables = [owner, ...Object.values(exportedTables).map(({ table }) => table)]
+/* A digest row alone is not content: the morning job also writes one without notes before setup, and
+ * a digest with notes has rows in the other tables. */
+const contentTables = [
+	owner,
+	...Object.values(exportedTables).flatMap(({ table }) => (table === digests ? [] : [table])),
+]
 
 function hasContent(db: Db) {
 	return contentTables.some((table) => db.all(sql`SELECT 1 FROM ${table} LIMIT 1`).length > 0)
@@ -52,6 +61,15 @@ export function eraseDatabase(db: Db, path: string): void {
 			log.error('Could not restore secure_delete after erase', { path })
 		}
 	}
+}
+
+function hasErasePending(db: Db) {
+	return db.get<{ user_version: number }>(sql`PRAGMA user_version`)?.user_version === erasePending
+}
+
+/** True from the delete until a start finishes the erase, or until someone sets the instance up. */
+export function isEraseUnfinished(db: Db): boolean {
+	return hasErasePending(db) && !hasContent(db)
 }
 
 async function removeCopy(path: string, recursive = false) {
@@ -101,16 +119,47 @@ async function removeCopies(copies: Promise<void>[]) {
 	}
 }
 
+async function flushDirectory(path: string) {
+	try {
+		await using directory = await open(path, 'r')
+
+		await directory.sync()
+	} catch (error) {
+		// Without a backup directory there is no removal in it to flush.
+		if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+			return
+		}
+
+		log.error('Could not flush erased data copies to disk', { path })
+		throw new Error('Could not flush erased data copies to disk', { cause: error })
+	}
+}
+
+/**
+ * Removes the data copies and flushes the directories that listed them. Until then a power cut can
+ * bring a removed copy back. The flush runs even when nothing was left to remove, as a killed process
+ * may have removed the copies without flushing them.
+ */
 export async function eraseFiles(dataDir: string): Promise<void> {
-	await removeCopies([
-		eraseBackups(join(dataDir, dataFiles.backupsDirectory)),
-		removeCopy(join(dataDir, dataFiles.preMigration)),
-		removeCopy(join(dataDir, dataFiles.exportsDirectory), true),
-	])
+	const backups = join(dataDir, dataFiles.backupsDirectory)
+
+	try {
+		await removeCopies([
+			eraseBackups(backups),
+			removeCopy(join(dataDir, dataFiles.preMigration)),
+			removeCopy(join(dataDir, dataFiles.exportsDirectory), true),
+		])
+	} finally {
+		await removeCopies([flushDirectory(backups), flushDirectory(dataDir)])
+	}
 }
 
 export type EraseResidue = 'files' | 'database' | 'wal'
 
+/**
+ * Releases the freed pages and empties the WAL. Runs after `eraseFiles`: on macOS fsync leaves the
+ * removals in the drive's cache, and the checkpoint of the VACUUM, a full fsync there, flushes them.
+ */
 export function compactDatabase(db: Db, path: string, walPath: string): EraseResidue[] {
 	const residue: EraseResidue[] = []
 
@@ -151,19 +200,28 @@ function clearMarker(db: Db, path: string) {
 	}
 }
 
+/** Clears the marker only when no step left residue; otherwise the next start repeats the steps. */
+export function settleEraseMarker(db: Db, path: string, residue: readonly EraseResidue[]): void {
+	if (residue.length > 0) {
+		log.warn('Kept the erase marker, as the erase is incomplete', { path, residue })
+
+		return
+	}
+
+	clearMarker(db, path)
+}
+
 /**
  * Finishes an erase whose delete committed in a process that then stopped: removes the copies,
- * compacts the database and clears the marker. Runs at startup before anything writes, and never
- * throws, so the server still starts; each step logs its own failure.
+ * compacts the database and, once all of that succeeded, clears the marker. Runs at startup before
+ * anything writes, and never throws, so the server still starts; each step logs its own failure.
  */
 export async function finishInterruptedErase(db: Db, dataDir: string): Promise<EraseRecovery> {
 	const path = join(dataDir, 'stockpot.db')
 	let content: boolean
 
 	try {
-		const marker = db.get<{ user_version: number }>(sql`PRAGMA user_version`)?.user_version
-
-		if (marker !== erasePending) {
+		if (!hasErasePending(db)) {
 			return { status: 'none', residue: [] }
 		}
 
@@ -199,7 +257,7 @@ export async function finishInterruptedErase(db: Db, dataDir: string): Promise<E
 	}
 
 	residue.push(...compacted)
-	clearMarker(db, path)
+	settleEraseMarker(db, path, residue)
 
 	return { status: 'finished', residue }
 }
