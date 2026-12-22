@@ -18,8 +18,7 @@ tasks:
 | `research` | Writes a long report on an idea, searching widely                   | 15 min          |
 
 The timeouts are starting values; [Measured](#measured) has the latencies seen so far. A suggestion
-that misses its [budget](principles.md#performance-budgets) is dropped, and capture falls back to
-history only.
+that misses its timeout is dropped, and capture is left with what history gives.
 
 ### Input
 
@@ -470,8 +469,8 @@ Observed on 2026-11-19, not recorded: 20 suggestions on gemini-3.1-flash-lite wi
 thinking, run one at a time by `tests/recordings/gemini.ts latency` with a 30 s timeout, on the
 free tier. 16 answered, 3 timed out and 1 got 503 ("high demand"). Of the 16 answers, p50 was 3.1 s,
 p95 19.0 s and the fastest 1.5 s; none came within 1.5 s and 7 within the 3 s suggestion timeout.
-The budget (p95 under 1.5 s) is not met on the free tier; when a suggestion misses it, capture
-falls back to history only.
+The budget (p95 under 1.5 s) is not met on the free tier; when a suggestion misses the timeout,
+capture is left with what history gives.
 
 ### The first eval on a free key
 
@@ -741,7 +740,7 @@ login errors.
   instead of `brief`.
 - **Suggestions miss their budget and their timeout.** The runs allowed a suggestion 60 s in order
   to time it. The fastest took 4.7 s, so the product's 3 s timeout would have dropped all 8. Keep
-  `suggest` on another engine; with the agent command alone, capture falls back to history.
+  `suggest` on another engine; with the agent command alone, capture has only history.
 - **The answered `language` was wrong for 2 of 8 suggestions:** `ru`, the card language, for the
   English notes "though" and "local LLM runners". The eval has no check for this field, so the pass
   rates do not show it.
@@ -766,14 +765,15 @@ bun run eval -- --engine agent-command --notes <second file> --language ru \
 ### Agent usage per ten notes
 
 The agent reported its tokens for every call of the same runs. The last column multiplies the mean
-by ten; it is an estimate, not a run of ten notes.
+by ten; it is an estimate, not a run of ten notes. Web calls are the agent's web search tool calls: of
+all 39, 30 were searches, 2 opened or searched a page and 7 did not say.
 
-| Call              | Calls | Mean input tokens (cached) | Mean output tokens | Mean searches | Input / output for ten |
-| ----------------- | ----- | -------------------------- | ------------------ | ------------- | ---------------------- |
-| Suggestion        | 8     | 13,682 (4,512)             | 43                 | 0             | 137 k / 0.4 k          |
-| Card, level 1     | 5     | 45,304 (24,137)            | 444                | 1.4           | 453 k / 4.4 k          |
-| Card, level 2     | 4     | 67,894 (46,491)            | 644                | 2             | 679 k / 6.4 k          |
-| `report`, level 1 | 3     | 409,791 (339,427)          | 3,873              | 8             | 4.1 M / 38.7 k         |
+| Call              | Calls | Mean input tokens (cached) | Mean output tokens | Mean web calls | Input / output for ten |
+| ----------------- | ----- | -------------------------- | ------------------ | -------------- | ---------------------- |
+| Suggestion        | 8     | 13,682 (4,512)             | 43                 | 0              | 137 k / 0.4 k          |
+| Card, level 1     | 5     | 45,304 (24,137)            | 444                | 1.4            | 453 k / 4.4 k          |
+| Card, level 2     | 4     | 67,894 (46,491)            | 644                | 2              | 679 k / 6.4 k          |
+| `report`, level 1 | 3     | 409,791 (339,427)          | 3,873              | 8              | 4.1 M / 38.7 k         |
 
 - **Ten notes with a suggestion and a first card** come to about 590 k input and 4.9 k output
   tokens; ten ideas, with a suggestion and a report, to about 4.2 M and 39 k. The input counts
