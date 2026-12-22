@@ -64,6 +64,6 @@ describe('checkLinks', () => {
 			fetch: async () => new Response(null),
 		})
 
-		expect(result).rejects.toBe(reason)
+		await expect(result).rejects.toBe(reason)
 	})
 })

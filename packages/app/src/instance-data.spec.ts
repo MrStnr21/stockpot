@@ -55,7 +55,7 @@ describe('importInstanceData', () => {
 		const before = await download(target.db)
 		const restoring = importInstanceData(document)
 
-		expect(restoring).rejects.toMatchObject({ name: 'ImportError', code })
+		await expect(restoring).rejects.toMatchObject({ name: 'ImportError', code })
 		await restoring.catch(() => null)
 
 		expect(await download(target.db)).toBe(before)

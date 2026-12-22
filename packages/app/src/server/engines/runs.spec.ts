@@ -87,7 +87,7 @@ describe('runs', () => {
 			})
 			await ready.catch(() => null)
 
-			expect(ready).rejects.toThrow()
+			await expect(ready).rejects.toThrow()
 			expect(call).not.toHaveBeenCalled()
 		})
 

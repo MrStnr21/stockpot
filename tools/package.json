@@ -18,12 +18,12 @@
 	"devDependencies": {
 		"@configg/bases": "^0.1.18",
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
-		"@oxlint/plugins": "~1.96.0",
-		"@types/bun": "^1.4.5",
+		"@oxlint/plugins": "~1.98.0",
+		"@types/bun": "^1.5.0",
 		"eslint-plugin-astro": "^3.2.3",
 		"eslint-plugin-svelte": "^3.24.1",
-		"oxlint": "~1.96.0",
-		"prettier": "^3.10.2",
+		"oxlint": "~1.98.0",
+		"prettier": "^3.10.3",
 		"tsrs": "^7.1.0-rc.3",
 		"typescript": "^6.0.3"
 	}
