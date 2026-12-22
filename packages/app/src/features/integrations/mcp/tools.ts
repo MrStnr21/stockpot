@@ -19,7 +19,7 @@ import {
 } from './tool'
 import type { RpcArguments } from './transport'
 
-export const instructions = `Use the tools to read notes, save the next research card, mark notes, or queue research. ${savedData}`
+export const instructions = `Use the tools to read notes, save the next research card, mark notes, or queue research. When asked to research notes or go deeper, read each one with note_get and write its next card with card_save. Use research_queue only when asked to queue the work for stockpot's own engine. ${savedData}`
 
 const positiveId = v.pipe(
 	v.number(),
