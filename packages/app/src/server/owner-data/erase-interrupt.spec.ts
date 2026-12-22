@@ -12,7 +12,7 @@ import type { EraseStage } from '#tests/setup/erase-stage'
 import { openDatabase } from '#/server/db/client'
 import { log } from '#/server/log'
 
-import { finishInterruptedErase } from './erase'
+import { erasePending, finishInterruptedErase } from './erase'
 import { dataFiles } from './inventory'
 
 const stageProcess = join(import.meta.dir, '../../../tests/setup/erase-stage.ts')
@@ -118,6 +118,39 @@ describe('finishInterruptedErase after a killed erase', () => {
 
 		expect(await recover()).toEqual(finished)
 		expect(await leftBehind()).toEqual([false, false, false])
+	})
+
+	it('keeps the marker until a start flushes the removed copies to disk', async () => {
+		await killAt('committed')
+
+		const logged = spyOn(log, 'error').mockImplementation(() => {
+			// The flush fails on purpose.
+		})
+
+		spyOn(log, 'warn').mockImplementation(() => {
+			// The kept marker is reported on purpose.
+		})
+
+		try {
+			// The copies can still be removed, but the directory cannot be opened to flush it.
+			await $`chmod 300 ${dataDir}`.quiet()
+
+			expect(await recover()).toEqual({
+				recovery: { status: 'finished', residue: ['files'] },
+				marker: { user_version: erasePending },
+				notes: { count: 0 },
+			})
+			expect(logged.mock.calls).toEqual([
+				['Could not flush erased data copies to disk', { path: dataDir }],
+			])
+		} finally {
+			await $`chmod 700 ${dataDir}`.quiet()
+			logged.mockRestore()
+			spyOn(log, 'warn').mockRestore()
+		}
+
+		expect(await leftBehind()).toEqual([false, false, false])
+		expect(await recover()).toEqual(finished)
 	})
 
 	it('clears the marker when killed after VACUUM', async () => {

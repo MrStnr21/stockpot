@@ -20,6 +20,7 @@ import type { Db } from '#/server/db/client'
 import { explanations } from '#/server/db/schema/explanations'
 import { categories, notes, terms } from '#/server/db/schema/notes'
 import { EngineError, redactPrivate, type JsonValue } from '#/server/engines/contract'
+import { NoCategoryError } from '#/server/jobs/no-category'
 import type { JobContext, JobDefinition } from '#/server/jobs/types'
 import { log } from '#/server/log'
 
@@ -106,7 +107,8 @@ function earlierCards(levels: ReturnType<typeof readLevels>, depth: number): Jso
 /**
  * Reads what the engine needs for level `depth` of a note, or returns `null` when there is nothing
  * to do: the note is gone, deleted or archived, a level below is missing, the level is already
- * written, or the note is private and has no term to send. Nothing is written.
+ * written, or the note is private and has no term to send. Throws `NoCategoryError` when a level is
+ * due and no category is left, so the job fails and the card says why. Nothing is written.
  */
 export function assembleLevel(
 	db: Db,
@@ -129,10 +131,6 @@ export function assembleLevel(
 
 			const { note, term, category } = subject
 
-			if (category === null) {
-				return null
-			}
-
 			const levels = readLevels(tx, noteId, depth)
 			const previous = earlierCards(levels, depth)
 			const first = levels.findLast((row) => row.depth === 1)
@@ -144,6 +142,10 @@ export function assembleLevel(
 			// A draft is replaced by its redo, a finished level is kept.
 			if (levels.some((row) => row.depth === depth && !row.isDraft)) {
 				return null
+			}
+
+			if (category === null) {
+				throw new NoCategoryError()
 			}
 
 			if (note.isPrivate && term === null) {

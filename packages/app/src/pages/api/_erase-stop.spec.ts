@@ -20,6 +20,7 @@ import { notes } from '#/server/db/schema/notes'
 import { route, type RouteContext } from '#/server/http'
 import { currentRunner, startRunner, stopRunner } from '#/server/jobs/runner'
 import { log } from '#/server/log'
+import { erasePending } from '#/server/owner-data/erase'
 import * as erasure from '#/server/owner-data/erasure'
 import { requestGate } from '#/server/owner-data/gate'
 import type { ResolverContext } from '#/server/policy'
@@ -147,6 +148,19 @@ describe('POST /api/erase while the server stops', () => {
 
 		await expectError(response, 503, 'stopping')
 		expect([saved(), currentRunner()]).toEqual([untouched, undefined])
+	})
+
+	it('leaves the marker for the next start when the removals could not be flushed', async () => {
+		// The copies can still be removed, but the directory cannot be opened to flush it.
+		await $`chmod 300 ${dataDir}`.quiet()
+		const response = await erase()
+		await $`chmod 700 ${dataDir}`.quiet()
+
+		expect([response.status, await response.json()]).toEqual([
+			200,
+			{ erased: true, residue: ['files'] },
+		])
+		expect(saved()).toEqual({ owner: 0, notes: 0, marker: { user_version: erasePending } })
 	})
 
 	it('waits for an erase past its delete to clear the marker and answer', async () => {

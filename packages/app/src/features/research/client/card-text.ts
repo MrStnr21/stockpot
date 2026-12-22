@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * The words an opened card says about its state: level names, wait panels, banners and the meta line.
- * Times are shown in the instance's time zone. `{count}`, `{time}`, `{level}`, `{engine}` and
- * `{language}` are filled in.
+ * The words an opened card says about its state: level names, wait panels and the meta line
+ * (card-banner.ts has the banners). Times are shown in the instance's time zone. `{count}`,
+ * `{time}`, `{level}`, `{engine}` and `{language}` are filled in.
  */
 import type { CardView, FailureView, LevelCard, LevelSet } from '../shared/card-view'
 import type { BlocksPanel, Depth, WaitPanel } from './card-panel'
@@ -27,7 +27,7 @@ export function counted(one: string, other: string, count: number): string {
 	return (count === 1 ? one : other).replaceAll('{count}', String(count))
 }
 
-function fill(text: string, values: Readonly<Record<string, string>>): string {
+export function fill(text: string, values: Readonly<Record<string, string>>): string {
 	return Object.entries(values).reduce(
 		(filled, [key, value]) => filled.replaceAll(`{${key}}`, value),
 		text,
@@ -134,6 +134,14 @@ function failedTexts(failure: FailureView | null, depth: Depth, context: TextCon
 		}
 	}
 
+	if (failure?.cause === 'no_category') {
+		return {
+			title,
+			text: strings.levelFailedNoCategory,
+			meta: `${strings.kindNoCategory} · ${clockTime(failure.at, context)}`,
+		}
+	}
+
 	if (!first && failure?.kind === 'auth') {
 		const signedOut = failure.engine === 'agent-command'
 		const kind = signedOut ? strings.kindSignIn : strings.kindAuth
@@ -222,45 +230,6 @@ export function waitTexts(view: CardView, panel: WaitPanel, context: TextContext
 			return { title: level, text: null, meta: null }
 		}
 	}
-}
-
-export interface BannerTexts {
-	readonly title: string
-	readonly text: string
-}
-
-/** The banner over a draft or an unsure card. */
-export function bannerTexts(panel: BlocksPanel, context: TextContext): BannerTexts | null {
-	const { strings } = context
-	const { card, banner, redoFailure } = panel
-
-	if (banner === 'draft') {
-		if (redoFailure?.kind === 'auth') {
-			const text =
-				redoFailure.engine === 'agent-command' ? strings.draftSignInText : strings.draftKeyText
-
-			return { title: strings.draftTitle, text }
-		}
-
-		let text = strings.draftText
-
-		if (card.redoAt !== null) {
-			text =
-				Date.parse(card.redoAt) > Date.now()
-					? fill(strings.draftRedoText, { time: clockTime(card.redoAt, context) })
-					: strings.draftRewritingText
-		}
-
-		return { title: strings.draftTitle, text }
-	}
-
-	if (banner === 'unsure') {
-		const text = card.sources.length === 0 ? strings.unsureNoSourcesText : strings.unsureText
-
-		return { title: strings.unsureTitle, text }
-	}
-
-	return null
 }
 
 function bylineKey(view: CardView, card: LevelCard, depth: Depth): keyof CardStrings {
