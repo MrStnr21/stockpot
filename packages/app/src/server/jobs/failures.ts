@@ -11,6 +11,7 @@ import { EngineError, EngineRedirectError } from '#/server/engines/contract'
 import { NoEngineError } from '#/server/engines/no-engine'
 import { log } from '#/server/log'
 
+import { NoCategoryError } from './no-category'
 import { failJob, retryJob, type JobRow } from './queue'
 
 const firstRetryDelay = 30_000
@@ -32,7 +33,7 @@ function safeFailure(error: Error | undefined, timedOutError: Error) {
 	let retry = true
 
 	try {
-		if (error instanceof NoEngineError) {
+		if (error instanceof NoEngineError || error instanceof NoCategoryError) {
 			retry = false
 
 			return { reason: error.message, retry }
@@ -81,8 +82,8 @@ export interface FailedAttempt {
 }
 
 /**
- * Queues the job again after a delay, or fails it when no engine can take the call, an engine
- * rejected its key, or attempts run out.
+ * Queues the job again after a delay, or fails it when no engine can take the call, no
+ * category is left, an engine rejected its key, or attempts run out.
  */
 export function recordFailedAttempt(
 	db: Db,

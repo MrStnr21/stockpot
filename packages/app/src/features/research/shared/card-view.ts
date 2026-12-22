@@ -37,7 +37,7 @@ export const failureKinds = ['timeout', 'invalid', 'auth', 'rate_limited', 'erro
 
 export type FailureKind = (typeof failureKinds)[number]
 
-export const failureCauses = ['no_engine'] as const
+export const failureCauses = ['no_engine', 'no_category'] as const
 
 export type FailureCause = (typeof failureCauses)[number]
 

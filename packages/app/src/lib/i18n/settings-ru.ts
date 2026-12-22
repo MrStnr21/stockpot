@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { integrationsRu } from './integrations-ru'
 import type { SettingsMessages } from './settings-en'
 
 /** The settings pages' strings, in Russian: mounted as `settings` in `ru.ts`. Counts use `Label: {count}`. */
@@ -256,21 +257,7 @@ export const settingsRu: SettingsMessages = {
 		copyAndInstall: 'Скопировать и установить',
 		copyFailed: 'Не удалось скопировать. Выделите код настройки и скопируйте его',
 	},
-	integrations: {
-		title: 'Интеграции',
-		intro: 'Все необязательны. Каждая появится в одной из следующих версий.',
-		none: 'Пока нет',
-		notAvailable: 'Пока недоступно',
-		notion: 'Notion',
-		notionText: 'Добавляет английские карточки на вашу страницу фраз, под заголовок их сложности.',
-		telegram: 'Бот в Telegram',
-		telegramText: 'Перешлите сообщение своему боту — и оно станет заметкой со ссылкой.',
-		mcp: 'Сервер MCP',
-		mcpText:
-			'Даёт MCP-клиенту на вашем Mac читать заметки и записывать карточки, по токену устройства.',
-		quickAction: 'Быстрое действие на Mac',
-		quickActionText: 'Выделите текст в любом приложении на Mac и нажмите сочетание клавиш.',
-	},
+	integrations: integrationsRu,
 	app: {
 		interfaceLanguage: 'Язык интерфейса',
 		interfaceLanguageValue: '{language} · как в браузере',

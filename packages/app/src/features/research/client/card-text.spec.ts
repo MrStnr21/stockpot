@@ -8,16 +8,10 @@ import { cardStrings } from '#tests/setup/card-strings'
 import { cardRu } from '#/lib/i18n/card-ru'
 
 import type { CardView } from '../shared/card-view'
+import { bannerTexts } from './card-banner'
 import { cardLayout, type BlocksPanel, type Depth, type WaitPanel } from './card-panel'
 import { stepText } from './card-steps'
-import {
-	bannerTexts,
-	engineName,
-	levelName,
-	metaLine,
-	waitTexts,
-	type TextContext,
-} from './card-text'
+import { engineName, levelName, metaLine, waitTexts, type TextContext } from './card-text'
 
 const context: TextContext = {
 	strings: cardStrings,
