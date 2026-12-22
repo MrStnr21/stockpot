@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     SPDX-FileCopyrightText: 2026 The stockpot authors -->
+<plist version="1.0">
+	<dict>
+		<key>CFBundleIdentifier</key>
+		<string>io.github.mrstnr21.stockpot.save</string>
+		<key>CFBundleName</key>
+		<string>Save to stockpot</string>
+		<key>CFBundleShortVersionString</key>
+		<string>1.0</string>
+		<key>NSServices</key>
+		<array>
+			<dict>
+				<key>NSMenuItem</key>
+				<dict>
+					<key>default</key>
+					<string>Save to stockpot</string>
+				</dict>
+				<key>NSMessage</key>
+				<string>runWorkflowAsService</string>
+				<key>NSSendTypes</key>
+				<array>
+					<string>public.utf8-plain-text</string>
+				</array>
+			</dict>
+		</array>
+	</dict>
+</plist>

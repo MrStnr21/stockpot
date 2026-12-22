@@ -15,5 +15,9 @@ export const telegramGuideUrl =
 /** How to connect an MCP client with a device token. */
 export const mcpGuideUrl = 'https://github.com/MrStnr21/stockpot/blob/main/docs/install/mcp.md'
 
+/** How to install the Mac Quick Action and pair it with a device token. */
+export const quickActionGuideUrl =
+	'https://github.com/MrStnr21/stockpot/blob/main/docs/install/mac-quick-action.md'
+
 /** The Shortcut's install link: `null` until CAP-5 (#32) publishes the Shortcut and its token hand-off. */
 export const shortcutInstallUrl: string | null = null

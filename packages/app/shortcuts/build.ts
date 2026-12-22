@@ -5,12 +5,19 @@ import { $, write } from 'bun'
 import { platform } from 'node:os'
 
 import { definition } from './definition'
+import { quickAction } from './quick-action'
 import { render } from './render'
 
-const destination = `${import.meta.dir}/add-to-stockpot.shortcut.plist`
+const plists = { 'add-to-stockpot.shortcut.plist': definition, ...quickAction }
 
-await write(destination, render(definition))
+await Promise.all(
+	Object.entries(plists).map(async ([path, root]) => {
+		const destination = `${import.meta.dir}/${path}`
 
-if (platform() === 'darwin') {
-	await $`plutil -lint ${destination}`
-}
+		await write(destination, render(root))
+
+		if (platform() === 'darwin') {
+			await $`plutil -lint ${destination}`
+		}
+	}),
+)

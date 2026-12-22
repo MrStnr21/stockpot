@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later
+     SPDX-FileCopyrightText: 2026 The stockpot authors -->
+<plist version="1.0">
+	<dict>
+		<key>AMApplicationBuild</key>
+		<string>346</string>
+		<key>AMApplicationVersion</key>
+		<string>2.3</string>
+		<key>AMDocumentVersion</key>
+		<string>2</string>
+		<key>actions</key>
+		<array>
+			<dict>
+				<key>action</key>
+				<dict>
+					<key>AMAccepts</key>
+					<dict>
+						<key>Container</key>
+						<string>List</string>
+						<key>Optional</key>
+						<true/>
+						<key>Types</key>
+						<array>
+							<string>com.apple.cocoa.string</string>
+						</array>
+					</dict>
+					<key>AMActionVersion</key>
+					<string>2.0.3</string>
+					<key>AMApplication</key>
+					<array>
+						<string>Automator</string>
+					</array>
+					<key>AMParameterProperties</key>
+					<dict>
+						<key>COMMAND_STRING</key>
+						<dict>
+						</dict>
+						<key>CheckedForUserDefaultShell</key>
+						<dict>
+						</dict>
+						<key>inputMethod</key>
+						<dict>
+						</dict>
+						<key>shell</key>
+						<dict>
+						</dict>
+						<key>source</key>
+						<dict>
+						</dict>
+					</dict>
+					<key>AMProvides</key>
+					<dict>
+						<key>Container</key>
+						<string>List</string>
+						<key>Types</key>
+						<array>
+							<string>com.apple.cocoa.string</string>
+						</array>
+					</dict>
+					<key>ActionBundlePath</key>
+					<string>/System/Library/Automator/Run Shell Script.action</string>
+					<key>ActionName</key>
+					<string>Run Shell Script</string>
+					<key>ActionParameters</key>
+					<dict>
+						<key>COMMAND_STRING</key>
+						<string># SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 The stockpot authors
+
+# Saves the text on standard input as a note. The Quick Action runs this copy; edit
+# packages/app/shortcuts/save-to-stockpot.sh and rebuild instead of changing it in Automator.
+
+service='stockpot Quick Action'
+
+# Messages never hold the captured text or the token: arguments are visible to other processes.
+notify() {
+	osascript -e 'on run {heading, message}' \
+		-e 'display notification message with title heading' \
+		-e 'end run' "$1" "$2" &gt;/dev/null 2&gt;&amp;1
+}
+
+# Automator shows an alert for a failed action, which still appears when notifications are off.
+fail() {
+	notify "$1" "$2"
+	printf '%s. %s\n' "$1" "$2" &gt;&amp;2
+	exit 1
+}
+
+pair='Pair it with a new device token from Settings › Devices.'
+
+# The Keychain item's account is the server address and its password is the device token.
+origin=$(security find-generic-password -s "$service" 2&gt;/dev/null |
+	sed -n 's/^ *"acct"&lt;blob&gt;="\(.*\)"$/\1/p')
+
+token=$(security find-generic-password -s "$service" -a "$origin" -w 2&gt;/dev/null)
+
+if [ -z "$origin" ] || [ -z "$token" ]; then
+	fail 'This Mac is not paired' "$pair"
+fi
+
+# Plain HTTP would show the token to the network, so it is only for a server on this Mac.
+if ! printf '%s\n' "$origin" |
+	grep -Eqx 'https://([A-Za-z0-9._-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?|http://(localhost|127\.0\.0\.1|\[::1\])(:[0-9]{1,5})?'; then
+	fail 'The server address is not valid' 'Use its https address without a path.'
+fi
+
+if ! printf '%s\n' "$token" | grep -Eqx 'sp1_[A-Za-z0-9_-]+'; then
+	fail 'The device token is not valid' "$pair"
+fi
+
+# The note's limits in packages/app/src/features/notes/schemas.ts, counted in UTF-16 units.
+body=$(osascript -l JavaScript -e "$(
+	cat &lt;&lt;'JAVASCRIPT'
+ObjC.import('Foundation')
+
+function run() {
+	const data = $.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile
+	const input = $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding)
+	const content = input.js.trim()
+	const text = content.slice(0, 1000).replace(/[\uD800-\uDBFF]$/, '')
+	const context = content.slice(text.length).trim()
+
+	if (text === '') {
+		return 'empty'
+	}
+
+	return context.length &gt; 4000 ? 'long' : JSON.stringify({ text, context, source: 'shortcut' })
+}
+JAVASCRIPT
+)" 2&gt;/dev/null)
+
+case "$body" in
+'{'*) ;;
+empty) fail 'Not saved' 'Select some text first.' ;;
+long) fail 'Not saved' 'Too long for one note. Select up to 5,000 characters.' ;;
+*) fail 'Not saved' 'The selection could not be read.' ;;
+esac
+
+# The token and the note go to curl through file descriptors, never through its arguments.
+status=$(printf '%s' "$body" | curl --disable --silent --output /dev/null \
+	--write-out '%{http_code}' --connect-timeout 5 --max-time 15 \
+	--header 'Content-Type: application/json' --header @/dev/fd/3 \
+	--data-binary @- "$origin/api/notes" 3&lt;&lt;HEADER
+Authorization: Bearer $token
+HEADER
+)
+
+case "$status" in
+201) notify 'Saved to stockpot' 'Find it on the Notes tab.' ;;
+200) notify 'Saved to stockpot' 'Added to the note you saved earlier.' ;;
+401) fail 'This Mac is signed out' "$pair" ;;
+000) fail 'Can’t reach your server' 'The text may not be saved. Check the connection and try again.' ;;
+429) fail 'Not saved' 'Too many requests. Try again in a minute.' ;;
+*) fail 'Not saved' "The server answered with status $status." ;;
+esac
+</string>
+						<key>CheckedForUserDefaultShell</key>
+						<true/>
+						<key>inputMethod</key>
+						<integer>0</integer>
+						<key>shell</key>
+						<string>/bin/bash</string>
+						<key>source</key>
+						<string></string>
+					</dict>
+					<key>BundleIdentifier</key>
+					<string>com.apple.RunShellScript</string>
+					<key>CFBundleVersion</key>
+					<string>2.0.3</string>
+					<key>CanShowSelectedItemsWhenRun</key>
+					<false/>
+					<key>CanShowWhenRun</key>
+					<true/>
+					<key>Category</key>
+					<array>
+						<string>AMCategoryUtilities</string>
+					</array>
+					<key>Class Name</key>
+					<string>RunShellScriptAction</string>
+					<key>InputUUID</key>
+					<string>6C1B1C5E-6C0B-4A53-8B0B-3A8E5A0F7D01</string>
+					<key>Keywords</key>
+					<array>
+						<string>Shell</string>
+						<string>Script</string>
+						<string>Command</string>
+						<string>Run</string>
+						<string>Unix</string>
+					</array>
+					<key>OutputUUID</key>
+					<string>6C1B1C5E-6C0B-4A53-8B0B-3A8E5A0F7D02</string>
+					<key>UUID</key>
+					<string>6C1B1C5E-6C0B-4A53-8B0B-3A8E5A0F7D03</string>
+					<key>UnlocalizedApplications</key>
+					<array>
+						<string>Automator</string>
+					</array>
+					<key>arguments</key>
+					<dict>
+					</dict>
+					<key>isViewVisible</key>
+					<true/>
+				</dict>
+				<key>isViewVisible</key>
+				<true/>
+			</dict>
+		</array>
+		<key>connectors</key>
+		<dict>
+		</dict>
+		<key>workflowMetaData</key>
+		<dict>
+			<key>serviceInputTypeIdentifier</key>
+			<string>com.apple.Automator.text</string>
+			<key>serviceOutputTypeIdentifier</key>
+			<string>com.apple.Automator.nothing</string>
+			<key>serviceProcessesInput</key>
+			<integer>0</integer>
+			<key>workflowTypeIdentifier</key>
+			<string>com.apple.Automator.servicesMenu</string>
+		</dict>
+	</dict>
+</plist>
