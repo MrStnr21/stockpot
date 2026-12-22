@@ -59,6 +59,7 @@ describe('buildPrompt', () => {
 
 		it('says that the earlier cards are withheld, without their content', () => {
 			expect(prompt).toContain('they cannot be shown to you')
+			expect(prompt).not.toContain('given below')
 			expect(prompt).not.toContain(JSON.stringify(card.previous))
 		})
 	})

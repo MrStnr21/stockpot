@@ -76,9 +76,9 @@ function earlierCards({ depth, previous }: CardInput) {
 		return null
 	}
 
-	// A private note's cards stay on the server, so the format's "given below" needs correcting.
+	// Only a private note's cards are missing here: redactPrivate keeps them on the server.
 	return previous.length === 0
-		? "# Earlier cards\nThe reader has read this note's cards at the lower levels, but they cannot be shown to you. Assume they cover the basics: what the term is or means, the usual examples, and the best-known advantages, limits and alternatives. Do not restate those; write what a reader who knows them would still learn."
+		? "# Earlier cards\nThe reader has read this note's cards at the lower levels, but they cannot be shown to you. Assume they cover the basics: what the term is or means, the usual examples, and the best-known advantages, limits and alternatives. Do not restate those; write what a reader who knows them would still learn. Where the format builds on a choice made in them, make that choice yourself and name it."
 		: `# Earlier cards\nThe note's cards at the lower levels. Build on them and do not repeat them.\n\n${JSON.stringify(previous)}`
 }
 

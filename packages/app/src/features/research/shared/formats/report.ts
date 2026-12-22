@@ -96,12 +96,12 @@ export const report = {
 		},
 		2: {
 			instructions:
-				'This is the second report on the idea. The reader has read the first one, given below: do not repeat it. Pick the most promising approach and test its feasibility: how it would be built, what is still unknown and how much work it is.',
+				'This is the second report on the idea. The reader has read the first one: do not repeat it. Pick the most promising approach and test its feasibility: how it would be built, what is still unknown and how much work it is.',
 			schema: feasibility,
 		},
 		3: {
 			instructions:
-				'This is the third report on the idea. The reader has read the earlier ones, given below: do not repeat them. Turn the chosen approach into a build plan: a prototype first, then milestones and the tools to use.',
+				'This is the third report on the idea. The reader has read the earlier ones: do not repeat them. Turn the chosen approach into a build plan: a prototype first, then milestones and the tools to use.',
 			schema: buildPlan,
 		},
 	},
