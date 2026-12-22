@@ -13,12 +13,14 @@ spec compares the committed plist with a fresh render and checks that the defaul
 is empty.
 
 The release maintainer signs the plist on a Mac signed in to iCloud, with access to Apple's
-signing service. Run this from the repository root after the plist is committed.
+signing service. Run this from the repository root after the plist is committed. `shortcuts sign` rejects
+an input file without the `.shortcut` extension, so the commands sign a renamed copy.
 
 ```sh
 artifact_dir=$(mktemp -d)
+cp packages/app/shortcuts/add-to-stockpot.shortcut.plist "$artifact_dir/unsigned.shortcut"
 shortcuts sign --mode anyone \
-  --input packages/app/shortcuts/add-to-stockpot.shortcut.plist \
+  --input "$artifact_dir/unsigned.shortcut" \
   --output "$artifact_dir/add-to-stockpot.shortcut"
 open "$artifact_dir/add-to-stockpot.shortcut"
 ```
