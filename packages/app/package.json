@@ -28,7 +28,7 @@
 	},
 	"dependencies": {
 		"@astrojs/node": "^11.1.15",
-		"@astrojs/svelte": "^9.1.6",
+		"@astrojs/svelte": "^9.1.7",
 		"@block65/webcrypto-web-push": "2.0.0",
 		"@google/genai": "^3.9.0",
 		"@stockpot/ui": "workspace:*",

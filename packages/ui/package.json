@@ -27,7 +27,7 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
-		"@astrojs/svelte": "^9.1.6",
+		"@astrojs/svelte": "^9.1.7",
 		"@configg/bases": "^0.1.18",
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
 		"@playwright/test": "^1.65.2",
