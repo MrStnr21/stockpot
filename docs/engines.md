@@ -17,8 +17,9 @@ tasks:
 | `explain`  | Writes a card in a category's format, at a depth level              | 3 min           |
 | `research` | Writes a long report on an idea, searching widely                   | 15 min          |
 
-The timeouts are starting values: ENG-7 measures them. A suggestion that misses its
-[budget](principles.md#performance-budgets) is dropped, and capture falls back to history only.
+The timeouts are starting values; [Measured](#measured) has the latencies seen so far. A suggestion
+that misses its [budget](principles.md#performance-budgets) is dropped, and capture falls back to
+history only.
 
 ### Input
 
@@ -692,3 +693,91 @@ fi
 cat "$errors" >&2
 exit "$status"
 ```
+
+## Measured
+
+What ENG-7 ([#20](https://github.com/MrStnr21/stockpot/issues/20)) has measured so far. The samples are
+small, so these are early readings, not limits to rely on. **Unmeasured** means that there is no
+measurement to report.
+
+| Measure                          | Agent command, 2026-12-22                     | Gemini free tier, 2026-11-19                                   | GLM, OpenAI-compatible |
+| -------------------------------- | --------------------------------------------- | -------------------------------------------------------------- | ---------------------- |
+| Suggestion latency               | p50 6.4 s, p95 9.3 s (n = 8)                  | p50 3.1 s, p95 19.0 s ([n = 16](#suggestion-latency))          | Unmeasured             |
+| `vocabulary` card, level 1 / 2   | 8.7 s / 11.1 s (n = 1 each)                   | Unmeasured: [every call failed](#the-first-eval-on-a-free-key) | Unmeasured             |
+| `technology` card, level 1 / 2   | 12.6 s / 26.2 s (n = 1 each)                  | See the note below / unmeasured                                | Unmeasured             |
+| `comparison` card, level 1 / 2   | 29.4 s / 37.9 s (n = 1 each)                  | See the note below / unmeasured                                | Unmeasured             |
+| `concept` card, level 1 / 2      | 17.9 s / 24.2 s (n = 1 each)                  | See the note below / unmeasured                                | Unmeasured             |
+| `brief` card, level 1            | 23.3 s (n = 1)                                | See the note below                                             | Unmeasured             |
+| All cards, levels 1 and 2        | p50 23.3 s, slowest 37.9 s (n = 9)            | Unmeasured                                                     | Unmeasured             |
+| `report`, level 1                | p50 1.7 min, slowest 2.2 min (n = 3)          | [46 s](#the-first-eval-on-a-free-key) (n = 1)                  | Unmeasured             |
+| Usage per ten notes              | [Estimated below](#agent-usage-per-ten-notes) | Unmeasured                                                     | Unmeasured             |
+| Limits shown in the console      | Not applicable                                | Unmeasured: the owner reads them in AI Studio                  | Unmeasured             |
+| Concurrency the provider accepts | Not applicable: stockpot runs one at a time   | Unmeasured                                                     | Unmeasured             |
+
+Percentiles are nearest-rank, as the eval computes them: with 8 suggestions, p95 is simply the
+slowest one. The Gemini column repeats the sections it links to and was not measured again; for its
+other card formats only a range was kept, 11–18 s at p50 per format on Gemini 2.5 Flash.
+
+### The agent command eval
+
+Two runs on 2026-12-22, 16:06–16:16 UTC, made 20 calls on commit `de6b14c`. The agent was Codex
+CLI 0.172.0 on a subscription login with the model `gpt-6.2-sol`, at low reasoning effort for `fast`,
+medium for `standard` and high for `deep`. Its script allowed web search only and gave the agent no
+shell, plugins, MCP servers or memories; it also removed the string lengths and the `format`
+keywords the agent rejects from the schema. All 20 calls answered: no timeouts, usage limits or
+login errors.
+
+| Check      | Passed   | Check         | Passed |
+| ---------- | -------- | ------------- | ------ |
+| `schema`   | 20 of 20 | `oneSentence` | 2 of 2 |
+| `category` | 6 of 8   | `private`     | 3 of 3 |
+| `filler`   | 12 of 12 | `senses`      | 1 of 1 |
+| `links`    | 9 of 9   | `uncertain`   | 1 of 1 |
+| `repeats`  | 4 of 4   |               |        |
+
+- **`category` misses its threshold:** 75% against the 80% in the
+  [rubric](../packages/app/evals/rubric.md#thresholds). "local LLM runners" got `technology` before
+  `comparison`, and the invented "Ketterman–Ross scheduling" got `technology`, then `concept`,
+  instead of `brief`.
+- **Suggestions miss their budget and their timeout.** The runs allowed a suggestion 60 s in order
+  to time it. The fastest took 4.7 s, so the product's 3 s timeout would have dropped all 8. Keep
+  `suggest` on another engine; with the agent command alone, capture falls back to history.
+- **The answered `language` was wrong for 2 of 8 suggestions:** `ru`, the card language, for the
+  English notes "though" and "local LLM runners". The eval has no check for this field, so the pass
+  rates do not show it.
+- **Quality is not scored.** Accurate, Clear, Right sense and Builds on in the score sheet are
+  pending: a person has to fill them in. The automatic checks do not say whether a card is true.
+- **It is not the full set.** The runs used 8 of the 27 public notes, each once, with Russian cards
+  and no local notes, so they do not accept an engine by the rubric.
+
+To repeat it, copy the lines with these ids from
+[`notes.jsonl`](../packages/app/evals/notes.jsonl) into two files outside the repository, set
+`STOCKPOT_AGENT_COMMAND` as in the [example](#example), and run from the repository root:
+
+```sh
+# though, bun, local-llm-runners, index-fund: 12 calls
+bun run eval -- --engine agent-command --notes <first file> --language ru \
+  --suggest-timeout 60000 --limit 12 --deeper --out <folder>
+# flashcards-app, digest-app, grocery-price-tracker, ketterman-ross: 8 calls
+bun run eval -- --engine agent-command --notes <second file> --language ru \
+  --suggest-timeout 60000 --limit 8 --out <folder>
+```
+
+### Agent usage per ten notes
+
+The agent reported its tokens for every call of the same runs. The last column multiplies the mean
+by ten; it is an estimate, not a run of ten notes.
+
+| Call              | Calls | Mean input tokens (cached) | Mean output tokens | Mean searches | Input / output for ten |
+| ----------------- | ----- | -------------------------- | ------------------ | ------------- | ---------------------- |
+| Suggestion        | 8     | 13,682 (4,512)             | 43                 | 0             | 137 k / 0.4 k          |
+| Card, level 1     | 5     | 45,304 (24,137)            | 444                | 1.4           | 453 k / 4.4 k          |
+| Card, level 2     | 4     | 67,894 (46,491)            | 644                | 2             | 679 k / 6.4 k          |
+| `report`, level 1 | 3     | 409,791 (339,427)          | 3,873              | 8             | 4.1 M / 38.7 k         |
+
+- **Ten notes with a suggestion and a first card** come to about 590 k input and 4.9 k output
+  tokens; ten ideas, with a suggestion and a report, to about 4.2 M and 39 k. The input counts
+  include the agent's own instructions: the shortest call already took 13.7 k.
+- **The share of a plan's quota is unmeasured.** Over the two runs the account's 5-hour window went
+  from 31% to 51% used and its weekly window from 68% to 71%, but other work shared the account, so
+  the difference cannot be attributed to the eval.
