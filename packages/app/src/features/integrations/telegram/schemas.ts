@@ -45,6 +45,18 @@ const forwardOrigin = v.variant('type', [
 	}),
 ])
 
+const knownOriginTypes = forwardOrigin.options.map(({ entries }) => entries.type.literal)
+
+const newOriginType = v.pipe(v.string(), v.notValues(knownOriginTypes))
+
+// The origin only labels a note. A type Telegram adds later is ignored, so its forward still saves.
+const unknownOrigin = v.pipe(
+	v.object({ type: newOriginType }),
+	v.transform((): undefined => {
+		// Read as a message without an origin.
+	}),
+)
+
 export const messageSchema = v.object({
 	message_id: positiveInteger,
 	from: v.optional(user),
@@ -54,7 +66,7 @@ export const messageSchema = v.object({
 	caption: v.optional(v.string()),
 	caption_entities: v.optional(v.array(entity)),
 	media_group_id: v.optional(v.string()),
-	forward_origin: v.optional(forwardOrigin),
+	forward_origin: v.optional(v.union([forwardOrigin, unknownOrigin])),
 	is_automatic_forward: v.optional(v.boolean()),
 	via_bot: v.optional(v.unknown()),
 })
