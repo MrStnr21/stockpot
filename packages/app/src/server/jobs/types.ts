@@ -30,6 +30,12 @@ export interface JobDefinition<Payload> {
 	timeout?: number
 	/** The payload is stored as JSON, so it holds plain data: no dates, maps or class instances. */
 	run: (payload: Payload, context: JobContext) => Promise<void>
+	/**
+	 * Called instead of `run` when a restart interrupted the job's last attempt, just before the job is
+	 * marked failed, so a feature can settle what that attempt left behind. It may be called again
+	 * after a crash.
+	 */
+	outOfAttempts?: (payload: Payload) => void
 }
 
 /** The payload of a scheduled job: the local date its run belongs to, such as '2026-11-18'. */

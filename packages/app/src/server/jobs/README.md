@@ -51,7 +51,8 @@ runner.enqueue(researchJob, { noteId }, { priority: 'now' })
   otherwise; research runs up to 15) counts as a failed attempt and is retried the same way.
 - **Restarts.** Jobs that were `running` when the process stopped go back to the queue on the next
   start. Their attempt stays counted, so a job that crashes the process every time still runs out
-  of attempts.
+  of attempts. It then fails without another run, after the definition's `outOfAttempts`, if it has
+  one: the research job marks its note `failed` there.
 
 ### The handler contract
 
