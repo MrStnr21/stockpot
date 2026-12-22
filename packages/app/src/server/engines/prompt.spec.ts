@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'bun:test'
 import {
 	cardInputFactory,
+	firstCardInput,
 	privateNoteFactory,
 	suggestInputFactory,
 } from '#tests/factories/engine-input'
@@ -48,13 +49,25 @@ describe('buildPrompt', () => {
 	})
 
 	describe('for a private note', () => {
-		const input = redactPrivate(cardInputFactory.build({ note: privateNoteFactory.build() }))
-		const prompt = buildPrompt(input, searching)
+		const card = cardInputFactory.build({ note: privateNoteFactory.build() })
+		const prompt = buildPrompt(redactPrivate(card), searching)
 
 		it('gives only the term', () => {
-			expect(prompt).toEndWith(`# Note\nTerm: ${input.note.term}`)
+			expect(prompt).toContain(`# Note\nTerm: ${card.note.term}\n\n# Earlier cards`)
 			expect(prompt).not.toContain('As typed:')
-			expect(prompt).not.toContain('# Earlier cards')
+		})
+
+		it('says that the earlier cards are withheld, without their content', () => {
+			expect(prompt).toContain('they cannot be shown to you')
+			expect(prompt).not.toContain(JSON.stringify(card.previous))
+		})
+	})
+
+	describe('for a first card', () => {
+		it('names no earlier cards', () => {
+			const input = redactPrivate(firstCardInput())
+
+			expect(buildPrompt(input, searching)).toEndWith(`Link: ${input.note.url}`)
 		})
 	})
 
