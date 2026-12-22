@@ -37,6 +37,9 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   ([#62](https://github.com/MrStnr21/stockpot/issues/62)).
 - JSON data export, password-confirmed deletion from Settings, and a privacy guide
   ([#63](https://github.com/MrStnr21/stockpot/issues/63)).
+- **Settings › Integrations** says whether the Telegram bot is configured and whether an MCP client
+  can connect, and links to the setup guide of each
+  ([#161](https://github.com/MrStnr21/stockpot/issues/161)).
 
 ### Fixed
 

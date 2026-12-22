@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { integrationsEn } from './integrations-en'
+
 /** The settings pages' strings, in English (the DES-5 board copy): mounted as `settings` in `en.ts`. */
 export const settingsEn = {
 	sections: {
@@ -251,20 +253,7 @@ export const settingsEn = {
 		copyAndInstall: 'Copy and install',
 		copyFailed: 'Could not copy. Select the setup code and copy it',
 	},
-	integrations: {
-		title: 'Integrations',
-		intro: 'All optional. Each arrives in a later version.',
-		none: 'None yet',
-		notAvailable: 'Not available yet',
-		notion: 'Notion',
-		notionText: 'Adds English cards to your phrase page, under the heading for their difficulty.',
-		telegram: 'Telegram bot',
-		telegramText: 'Forward a message to your own bot and it becomes a note, with its link.',
-		mcp: 'MCP server',
-		mcpText: 'Lets an MCP client on your Mac read notes and write cards back, with a device token.',
-		quickAction: 'Mac Quick Action',
-		quickActionText: 'Select text in any app on the Mac and press a hotkey to save it.',
-	},
+	integrations: integrationsEn,
 	app: {
 		interfaceLanguage: 'Interface language',
 		interfaceLanguageValue: '{language} · follows your browser',
