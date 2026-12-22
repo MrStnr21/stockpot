@@ -269,7 +269,7 @@ describe('erase data', () => {
 				expect([
 					await file(join(elsewhere, 'stockpot-2026-01-01.db')).exists(),
 					eraseMarker(),
-				]).toEqual([true, { user_version: 0 }])
+				]).toEqual([true, { user_version: erasePending }])
 			} finally {
 				logged.mockRestore()
 			}

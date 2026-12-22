@@ -74,3 +74,7 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   and Russian and can be asked for again once there is one. Before, its job ended as done and the
   card offered the same button with no explanation
   ([#174](https://github.com/MrStnr21/stockpot/issues/174)).
+- **Delete everything** now flushes the removal of backups and other copies to disk before it counts
+  as finished, so a power cut right after it cannot bring them back unreported. When a cleanup step
+  fails, the next start of a still empty instance tries again
+  ([#149](https://github.com/MrStnr21/stockpot/issues/149)).

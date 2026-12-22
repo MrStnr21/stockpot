@@ -103,16 +103,25 @@ engine providers cannot be recalled. Downloaded exports, copies kept elsewhere, 
 logs and `damaged-*` restore folders stay where they are.
 
 If cleanup is incomplete, the confirmation names the affected files by type. For **files**, check
-the logged paths and remove the leftover copies. For the **database**, older deleted content may
-remain in free pages. Free disk space and run **Delete everything** again after setup, or delete
-the database file while the service is stopped and before storing anything new. For the **database
-journal**, the log names the WAL file. SQLite normally removes it when the last connection closes
-on restart.
+the logged paths and remove the leftover copies. The same message appears when the copies were
+removed but the server could not confirm that the removal is on disk; the log then says that it
+could not flush them, and a power cut could bring them back. For the **database**, older deleted
+content may remain in free pages. Free disk space and run **Delete everything** again after setup,
+or delete the database file while the service is stopped and before storing anything new. For the
+**database journal**, the log names the WAL file. SQLite normally removes it when the last
+connection closes on restart.
 
 On a large database, Delete everything takes several seconds (about 12 seconds for 780 MB). The
 server may stop responding while it deletes the data. If stockpot is asked to stop during that time,
 it finishes the erase first. If it is killed or loses power, the next start finishes it: the log
 reports it before the new setup code, along with anything it could not remove. Until that start,
 the backups and the old content stay on disk, so start stockpot again after an interrupted delete.
+
+The server treats the delete as finished only after it has flushed the removals to disk. If a cleanup
+step failed, the next start tries again, but only while the instance is still empty: once you set it
+up, a start deletes nothing, so remove leftover copies yourself. The flush relies on the file system
+and the drive: a network or virtual disk that reports data as saved too early can still bring a
+removed copy back after a power cut. Removed files are not overwritten, so recovery tools may find
+their contents until the disk reuses the space.
 
 Each stockpot instance is [self-hosted by its owner](principles.md#out-of-scope-for-v01).
