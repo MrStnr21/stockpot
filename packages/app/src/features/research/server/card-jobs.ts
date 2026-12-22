@@ -18,6 +18,7 @@ import {
 } from '#/features/research/shared/card-view'
 import { engineRuns, jobs } from '#/server/db/schema/jobs'
 import { isNoEngineMessage } from '#/server/engines/no-engine'
+import { isNoCategoryMessage } from '#/server/jobs/no-category'
 import {
 	jobsOfKinds,
 	newestJobForNote,
@@ -128,12 +129,20 @@ function failureTime(job: JobSummary): Date {
 	return job.finishedAt ?? job.createdAt
 }
 
+function failureCause(lastError: string | null): FailureCause | null {
+	if (isNoEngineMessage(lastError)) {
+		return 'no_engine'
+	}
+
+	return isNoCategoryMessage(lastError) ? 'no_category' : null
+}
+
 function failureOf(db: Queryable, job: JobSummary): CardFailure {
 	const kind = failureKind(job.lastError)
 
 	const failure: CardFailure = {
 		kind,
-		cause: isNoEngineMessage(job.lastError) ? 'no_engine' : null,
+		cause: failureCause(job.lastError),
 		attempts: job.attempts,
 		at: failureTime(job).toISOString(),
 		engine: kind === 'auth' ? rejectedEngine(db, job.id) : null,

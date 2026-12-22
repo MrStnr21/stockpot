@@ -70,3 +70,7 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - The Telegram bot now saves a forward whose origin type it does not know, without an origin label.
   Before, it dropped the message without a reply
   ([#160](https://github.com/MrStnr21/stockpot/issues/160)).
+- A deeper level asked for, or due to be rewritten, when no category is left now says so in English
+  and Russian and can be asked for again once there is one. Before, its job ended as done and the
+  card offered the same button with no explanation
+  ([#174](https://github.com/MrStnr21/stockpot/issues/174)).

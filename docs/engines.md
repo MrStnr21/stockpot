@@ -184,7 +184,8 @@ engine gets the lower levels with the call and must not repeat them. A new level
 When a level's last job failed, its tab explains why, offers **Try again**, and links to Engine
 settings if no engine is configured. If the engines reject their keys, the job fails at once without
 a retry, and the tab says the engine rejected its key, or that the agent command is not signed in,
-and links to Engine settings.
+and links to Engine settings. If every category was deleted, the job fails at once as well, and the
+tab says to add one.
 
 | Level | Purpose                             | Fields                                                                                                                        |
 | ----- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -329,7 +330,8 @@ single category, and set the fallback order.
   says it was not rewritten and what to fix. A draft that nothing is set to rewrite, such as one
   whose rewrite failed, offers **Rewrite now**: level 1 through Research now, a deeper level through
   `POST /api/notes/:id/deeper` with `{ "now": true, "redo": 2 }` or `3`. Its banner links to Engine
-  settings when the rewrite met a rejected key or found no engine.
+  settings when the rewrite met a rejected key or found no engine. A deeper level's draft whose
+  rewrite found no category says so instead.
 - **One router per process.** [`src/instance.ts`](../packages/app/src/instance.ts) builds and shares
   the router so each engine and Gemini's usage counters exist once. Settings are read at every call.
 
