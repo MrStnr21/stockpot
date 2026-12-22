@@ -138,10 +138,12 @@ Every change is reviewed against the [engineering principles](docs/principles.md
 Expect questions about measurements for anything on a budgeted path.
 
 Answer every review comment: fix what is valid, and explain what you decline. After each update,
-rerun the checks the change affects. A pull request is merged only when its head commit has the
-three `ci.yml` jobs green and the `review/independent` status, every review thread is resolved, and
-every comment has an answer; the `main` ruleset enforces all but the last. The status records an
-independent review of that one commit, so a new push needs a new review.
+rerun the checks the change affects. A pull request is merged only when an independent review has
+covered its exact head commit, the three required `ci.yml` checks (`Check, test and build`,
+`End-to-end tests` and `Secret scan / gitleaks`) are green on that commit, every review thread is
+resolved, and every comment has an answer. A new push needs a new review. The `main` ruleset
+enforces the three checks, the resolved threads and the squash merge; the independent review and the
+answers are project rules that it does not check. Do not bypass the ruleset or the project rules.
 
 ## Releasing
 
