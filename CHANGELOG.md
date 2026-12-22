@@ -64,3 +64,6 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   **Rewrite now**, and its banner links to Engine settings when an engine rejected its key. Before,
   a first card's draft waited for the next night and a deeper level's draft stayed for good
   ([#172](https://github.com/MrStnr21/stockpot/issues/172)).
+- The Telegram bot now saves a forward whose origin type it does not know, without an origin label.
+  Before, it dropped the message without a reply
+  ([#160](https://github.com/MrStnr21/stockpot/issues/160)).
