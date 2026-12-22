@@ -70,11 +70,15 @@ long) fail 'Not saved' 'Too long for one note. Select up to 5,000 characters.' ;
 *) fail 'Not saved' 'The selection could not be read.' ;;
 esac
 
+# A proxy would read plain HTTP, so a server on this Mac is always reached directly.
+case "$origin" in
+http:*) set -- --noproxy '*' ;;
+*) set -- ;;
+esac
+
 # The token and the note go to curl through file descriptors, never through its arguments.
-# A proxy would read them in plain HTTP, so a server on this Mac is always reached directly.
-status=$(printf '%s' "$body" | curl --disable --silent --output /dev/null \
+status=$(printf '%s' "$body" | curl --disable "$@" --silent --output /dev/null \
 	--write-out '%{http_code}' --connect-timeout 5 --max-time 15 \
-	--noproxy "localhost,127.0.0.1,::1,${no_proxy:-$NO_PROXY}" \
 	--header 'Content-Type: application/json' --header @/dev/fd/3 \
 	--data-binary @- "$origin/api/notes" 3<<HEADER
 Authorization: Bearer $token
