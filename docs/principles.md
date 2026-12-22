@@ -48,6 +48,15 @@ and after and puts both figures in the pull request.
 The budgets start as targets. When a measurement shows that one is wrong, change it here in the
 same pull request as the measurement, and say where the number came from.
 
+The agent command measurements of 2026-12-22 ([Measured](engines.md#measured)) changed no budget:
+
+- cards had a p50 of 23.3 s (n = 9) and the slowest idea report took 2.2 min (n = 3), both within
+  budget;
+- suggestions had a p95 of 9.3 s (n = 8) and miss theirs, which stays: `suggest` can be routed to a
+  faster engine;
+- the nightly queue was not run. The agent command takes one call at a time, so ten ideas at the
+  mean report time of 1.8 min would need about 18 min, over the budget.
+
 ## Story format
 
 Every story is a GitHub issue with a title in the form `[ID] Imperative summary`. The ID names the
