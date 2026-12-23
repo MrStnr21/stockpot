@@ -8,10 +8,6 @@ export const agentCommandGuideUrl =
 /** Where the owner makes a Gemini key. */
 export const geminiKeyUrl = 'https://aistudio.google.com/apikey'
 
-/** How to set up the Telegram bot: its token and allowed users come only from the server's environment. */
-export const telegramGuideUrl =
-	'https://github.com/MrStnr21/stockpot/blob/main/docs/install/telegram.md'
-
 /** How to install the Mac Quick Action and pair it with a device token. */
 export const quickActionGuideUrl =
 	'https://github.com/MrStnr21/stockpot/blob/main/docs/install/mac-quick-action.md'

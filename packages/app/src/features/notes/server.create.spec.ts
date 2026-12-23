@@ -43,12 +43,11 @@ describe('createNote', () => {
 		])
 	})
 
-	it.each(['shortcut', 'telegram'] as const)('stores a %s capture', async (source) => {
+	it('stores a shortcut capture', async () => {
 		const { id: categoryId } = await categoryRowFactory.transient({ db }).create()
-		const capture = v.parse(newNoteSchema, newNoteFactory.build({ categoryId, private: true }))
-		const { note } = createNote(db, { ...capture, source })
-		expect(note).toMatchObject({ categoryId, source, private: true })
-		expect(storedNotes()).toMatchObject([{ source }])
+		const saved = { categoryId, source: 'shortcut', private: true } as const
+		expect(create(saved).note).toMatchObject(saved)
+		expect(storedNotes()).toMatchObject([{ source: 'shortcut' }])
 		expect(db.select().from(terms).all()).toMatchObject([{ categoryId }])
 	})
 

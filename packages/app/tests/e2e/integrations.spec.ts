@@ -11,26 +11,16 @@ const { origin, startServer, createOwner } = ownerServer(20)
 
 const { open } = settingsPages(origin)
 
-const botToken = '123456:TEST-not-a-real-token-000000000000'
-
-const allowedUser = '987654321012'
-
 test.describe('settings integrations', () => {
-	test('links the guides and says that nothing is set up', async ({ page }) => {
+	test('links the guides and says what needs a device token', async ({ page }) => {
 		const server = await startServer(test.info().config.configFile ?? '')
 
 		try {
 			await createOwner(page, server.code, faker.internet.password({ length: 16 }))
 			await open(page, '/settings/integrations')
 
-			const telegram = page.getByRole('article', { name: 'Telegram bot' })
 			const quickAction = page.getByRole('article', { name: 'Mac Quick Action' })
 
-			await expect(telegram).toContainText('Not set up')
-			await expect(telegram.getByRole('link', { name: 'How to set it up' })).toHaveAttribute(
-				'href',
-				/\/docs\/install\/telegram\.md$/u,
-			)
 			await expect(quickAction).toContainText('Needs a device token')
 			await expect(quickAction.getByRole('link', { name: 'How to set it up' })).toHaveAttribute(
 				'href',
@@ -41,26 +31,15 @@ test.describe('settings integrations', () => {
 		}
 	})
 
-	test('shows a configured bot and a paired Mac without revealing the environment', async ({
-		page,
-	}) => {
-		const server = await startServer(test.info().config.configFile ?? '', {
-			STOCKPOT_TELEGRAM_BOT_TOKEN: botToken,
-			STOCKPOT_TELEGRAM_ALLOWED_USERS: allowedUser,
-			// A closed port: the bot's polls fail without reaching Telegram.
-			HTTPS_PROXY: 'http://127.0.0.1:9',
-		})
+	test('shows what a paired device can connect', async ({ page }) => {
+		const server = await startServer(test.info().config.configFile ?? '')
 
 		try {
 			await createOwner(page, server.code, faker.internet.password({ length: 16 }))
 			await page.setViewportSize({ width: 390, height: 844 })
 			await open(page, '/settings/integrations')
 
-			const telegram = page.getByRole('article', { name: 'Telegram bot' })
 			const quickAction = page.getByRole('article', { name: 'Mac Quick Action' })
-
-			await expect(telegram).toContainText('Configured')
-			await attach(page, '390-configured')
 
 			const created = await page.request.post(`${origin}/api/devices`, {
 				headers: { origin },
@@ -70,18 +49,7 @@ test.describe('settings integrations', () => {
 			expect(created.status()).toBe(201)
 			await page.reload()
 			await expect(quickAction).toContainText('Available')
-
-			const integrations = await page.content()
-
-			await open(page, '/settings')
-			await expect(
-				page.getByRole('main').getByRole('link', { name: /Integrations/u }),
-			).toContainText('Telegram bot')
-
-			const html = integrations + (await page.content())
-
-			expect(html).not.toContain(botToken)
-			expect(html).not.toContain(allowedUser)
+			await attach(page, '390-available')
 		} finally {
 			await server.stop()
 		}

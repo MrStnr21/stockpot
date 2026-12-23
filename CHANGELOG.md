@@ -37,12 +37,15 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   ([#62](https://github.com/MrStnr21/stockpot/issues/62)).
 - JSON data export, password-confirmed deletion from Settings, and a privacy guide
   ([#63](https://github.com/MrStnr21/stockpot/issues/63)).
-- **Settings › Integrations** says whether the Telegram bot is configured, and links to its setup
-  guide
-  ([#161](https://github.com/MrStnr21/stockpot/issues/161)).
 - A Mac Quick Action that saves the selected text in any app as a note, from a hotkey or the
   Services menu, with its setup guide linked from **Settings › Integrations**
   ([#68](https://github.com/MrStnr21/stockpot/issues/68)).
+
+### Removed
+
+- The Telegram bot, its setup guide and its environment variables. Notes it saved stay as they are,
+  and leftover `STOCKPOT_TELEGRAM_*` variables are ignored, so you can delete them and revoke the
+  token in BotFather ([#207](https://github.com/MrStnr21/stockpot/issues/207)).
 
 ### Fixed
 
@@ -74,9 +77,6 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   **Rewrite now**, and its banner links to Engine settings when an engine rejected its key. Before,
   a first card's draft waited for the next night and a deeper level's draft stayed for good
   ([#172](https://github.com/MrStnr21/stockpot/issues/172)).
-- The Telegram bot now saves a forward whose origin type it does not know, without an origin label.
-  Before, it dropped the message without a reply
-  ([#160](https://github.com/MrStnr21/stockpot/issues/160)).
 - A deeper level asked for, or due to be rewritten, when no category is left now says so in English
   and Russian and can be asked for again once there is one. Before, its job ended as done and the
   card offered the same button with no explanation
