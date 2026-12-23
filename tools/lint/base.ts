@@ -58,6 +58,8 @@ const importRules = {
 
 const sharedRules = {
 	...importRules,
+	// The preset turns the string check off, but `prefer-template` does not report `text += ''`.
+	'eslint/no-implicit-coercion': ['warn', { string: true }],
 	// Bun's APIs come from an import, so isomorphic code can be kept free of them by import rules.
 	'eslint/no-restricted-globals': [
 		'error',
