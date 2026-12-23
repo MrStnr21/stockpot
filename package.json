@@ -35,7 +35,7 @@
 		"@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
 		"lefthook": "^2.3.3",
 		"prettier": "^3.10.3",
-		"secretlint": "^14.1.0"
+		"secretlint": "^15.0.1"
 	},
 	"overrides": {
 		"css-select": "^7.0.0"
