@@ -76,7 +76,7 @@ export function createMiddleware({
 	const retryAfter = createRateLimiter()
 
 	return async (context, next) => {
-		const { locals, routePattern } = context
+		const { locals } = context
 
 		locals.owner = null
 
@@ -85,24 +85,13 @@ export function createMiddleware({
 			return next()
 		}
 
-		function secure(response: Response, isPrivate: boolean) {
-			const secured = withSecurityHeaders(response, { publicOrigin, isPrivate })
-
-			// Auth, the erase gate and rate limits can answer before the MCP handler.
-			if (routePattern === '/api/mcp') {
-				secured.headers.set('cache-control', 'no-store')
-			}
-
-			return secured
-		}
-
 		if (isCrossSite(context.request, publicOrigin)) {
-			return secure(
+			return withSecurityHeaders(
 				jsonError(403, {
 					code: 'cross_site',
 					message: 'Requests from another site are refused.',
 				}),
-				false,
+				{ publicOrigin, isPrivate: false },
 			)
 		}
 
@@ -110,7 +99,7 @@ export function createMiddleware({
 
 		// Probes can read during an erase without going through auth and rotating a session.
 		if (pathname === '/healthz' || pathname === '/metrics') {
-			return secure(await next(), false)
+			return withSecurityHeaders(await next(), { publicOrigin, isPrivate: false })
 		}
 
 		const leave = gate?.enter()
@@ -120,7 +109,7 @@ export function createMiddleware({
 
 			response.headers.set('retry-after', '5')
 
-			return secure(response, true)
+			return withSecurityHeaders(response, { publicOrigin, isPrivate: true })
 		}
 
 		const api = pathname.startsWith('/api/')
@@ -154,7 +143,7 @@ export function createMiddleware({
 			leave?.()
 		}
 
-		return secure(response, locals.owner !== null)
+		return withSecurityHeaders(response, { publicOrigin, isPrivate: locals.owner !== null })
 	}
 }
 

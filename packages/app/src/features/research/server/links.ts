@@ -23,7 +23,7 @@ interface CheckSourcesOptions {
 	readonly signal: AbortSignal
 }
 
-export function isGroundingRedirect(address: string): boolean {
+function isGroundingRedirect(address: string): boolean {
 	const url = URL.parse(address)
 
 	return (

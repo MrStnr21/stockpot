@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * Device tokens (D5): every client other than the web app, such as a Shortcut, an MCP client or the
- * iOS app, signs in with a named token of its own, sent as `Authorization: Bearer <token>`. Only the
+ * Device tokens (D5): every client other than the web app, such as a Shortcut, a Mac Quick Action or
+ * the iOS app, signs in with a named token of its own, sent as `Authorization: Bearer <token>`. Only the
  * token's hash is stored, so the token is shown once, in the answer that creates it. Revoking a device
  * deletes its row, and its token stops working on the next request.
  */

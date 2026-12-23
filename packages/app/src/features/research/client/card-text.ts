@@ -77,6 +77,7 @@ export function engineName(strings: CardStrings, engine: string): string {
 		['gemini', strings.engineGemini],
 		['agent-command', strings.engineAgentCommand],
 		['openai-compatible', strings.engineOpenAiCompatible],
+		// Cards written over the MCP endpoint, since removed, keep their stored engine id.
 		['mcp', strings.engineMcp],
 	])
 

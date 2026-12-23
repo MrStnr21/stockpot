@@ -234,8 +234,15 @@ export async function readForm<TSchema extends v.GenericSchema>(
 	return v.safeParse(schema, Object.fromEntries(new URLSearchParams(text)))
 }
 
-/** Reads JSON as text for callers that handle their own parse errors. */
-export async function readText(request: Request, maxBytes = defaultBodyLimit): Promise<string> {
+/**
+ * Reads a JSON body: 415 unless it is sent as JSON, 413 past `maxBytes`, 400 when it is not JSON or
+ * does not match the schema, with one issue per field.
+ */
+export async function readJson<TSchema extends v.GenericSchema>(
+	request: Request,
+	schema: TSchema,
+	maxBytes = defaultBodyLimit,
+): Promise<v.InferOutput<TSchema>> {
 	if (!isJsonBody(request)) {
 		throw new HttpError(415, {
 			code: 'unsupported_media_type',
@@ -247,19 +254,7 @@ export async function readText(request: Request, maxBytes = defaultBodyLimit): P
 		throw tooLarge(maxBytes)
 	}
 
-	return readCapped(request, maxBytes)
-}
-
-/**
- * Reads a JSON body: 415 unless it is sent as JSON, 413 past `maxBytes`, 400 when it is not JSON or
- * does not match the schema, with one issue per field.
- */
-export async function readJson<TSchema extends v.GenericSchema>(
-	request: Request,
-	schema: TSchema,
-	maxBytes = defaultBodyLimit,
-): Promise<v.InferOutput<TSchema>> {
-	const text = await readText(request, maxBytes)
+	const text = await readCapped(request, maxBytes)
 	const parsed = v.safeParse(v.pipe(v.string(), v.parseJson()), text)
 
 	if (!parsed.success) {

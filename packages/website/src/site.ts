@@ -60,12 +60,6 @@ const sources: PageSource[] = [
 		description: 'Set up a bot to save messages, links, and channel posts as notes.',
 	},
 	{
-		path: 'docs/install/mcp.md',
-		group: 'Install',
-		label: 'MCP agents',
-		description: 'Connect an MCP client to read notes, write cards, and queue research.',
-	},
-	{
 		path: 'docs/install/restore.md',
 		group: 'Install',
 		label: 'Back up and restore',

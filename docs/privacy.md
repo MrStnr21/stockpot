@@ -53,12 +53,6 @@ passwords. The service worker caches app assets in `assets-*` and the last succe
   access depends on your environment. See [outbound requests](security.md#outbound-requests).
 - The server contacts source sites to check card links. It leaves Gemini's grounding redirect links
   unchecked. The app's content security policy blocks remote images.
-- An MCP client receives the note data you ask it to read using a device token. For private notes,
-  it receives only the term as note content, along with metadata such as the date, category and
-  available card depths. Private note text, context, URLs and existing cards stay on the server.
-  Your client may pass received data to a model. When saving a card over MCP, stockpot contacts
-  source sites to check links and drops grounding redirects before the check.
-  See [connect an agent over MCP](install/mcp.md).
 - Telegram already has the messages you send or forward to your bot. Stockpot sends fixed replies
   such as save acknowledgements, the sender's own Telegram user ID in setup mode, and category
   names on buttons and in **Saved as** replies. Requests also carry the identifiers needed for
@@ -85,8 +79,8 @@ without job IDs. The export excludes the account, sessions, browsers, devices, p
 and keys, queued jobs, the search index and migration history. Telegram capture records are also
 excluded and are removed by **Delete everything**. Keep the download private.
 For restoring an instance, use the [database backup and restore guide](install/restore.md).
-Cards written over MCP carry `engine: "mcp"` in the export. New notes saved by the Telegram bot
-carry `source: "telegram"`.
+Cards written through the MCP endpoint, which has been removed, keep `engine: "mcp"` in the export.
+New notes saved by the Telegram bot carry `source: "telegram"`.
 
 ## Delete everything
 

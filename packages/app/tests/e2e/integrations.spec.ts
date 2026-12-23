@@ -24,18 +24,12 @@ test.describe('settings integrations', () => {
 			await open(page, '/settings/integrations')
 
 			const telegram = page.getByRole('article', { name: 'Telegram bot' })
-			const mcp = page.getByRole('article', { name: 'MCP server' })
 			const quickAction = page.getByRole('article', { name: 'Mac Quick Action' })
 
 			await expect(telegram).toContainText('Not set up')
 			await expect(telegram.getByRole('link', { name: 'How to set it up' })).toHaveAttribute(
 				'href',
 				/\/docs\/install\/telegram\.md$/u,
-			)
-			await expect(mcp).toContainText('Needs a device token')
-			await expect(mcp.getByRole('link', { name: 'How to set it up' })).toHaveAttribute(
-				'href',
-				/\/docs\/install\/mcp\.md$/u,
 			)
 			await expect(quickAction).toContainText('Needs a device token')
 			await expect(quickAction.getByRole('link', { name: 'How to set it up' })).toHaveAttribute(
@@ -47,7 +41,7 @@ test.describe('settings integrations', () => {
 		}
 	})
 
-	test('shows a configured bot and an MCP server without revealing the environment', async ({
+	test('shows a configured bot and a paired Mac without revealing the environment', async ({
 		page,
 	}) => {
 		const server = await startServer(test.info().config.configFile ?? '', {
@@ -63,7 +57,6 @@ test.describe('settings integrations', () => {
 			await open(page, '/settings/integrations')
 
 			const telegram = page.getByRole('article', { name: 'Telegram bot' })
-			const mcp = page.getByRole('article', { name: 'MCP server' })
 			const quickAction = page.getByRole('article', { name: 'Mac Quick Action' })
 
 			await expect(telegram).toContainText('Configured')
@@ -71,12 +64,11 @@ test.describe('settings integrations', () => {
 
 			const created = await page.request.post(`${origin}/api/devices`, {
 				headers: { origin },
-				data: { name: 'MCP' },
+				data: { name: 'Mac' },
 			})
 
 			expect(created.status()).toBe(201)
 			await page.reload()
-			await expect(mcp).toContainText('Available')
 			await expect(quickAction).toContainText('Available')
 
 			const integrations = await page.content()

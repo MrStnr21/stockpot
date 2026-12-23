@@ -34,7 +34,7 @@ export const browsers = sqliteTable('browsers', {
 	lastSeenAt: integer('last_seen_at', { mode: 'timestamp_ms' }).notNull(),
 })
 
-/** Clients other than the web app (a Shortcut, an MCP client), each with a token revoked alone. */
+/** Clients other than the web app (a Shortcut, a Mac Quick Action), each with a token revoked alone. */
 export const devices = sqliteTable('devices', {
 	id: integer('id').primaryKey(),
 	name: text('name').notNull(),
