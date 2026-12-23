@@ -74,17 +74,14 @@ export interface LevelTab {
 	readonly state: LevelState
 }
 
-export type ActionKey = 'got' | 'deeper' | 'keep' | 'notion' | 'delete'
+export type ActionKey = 'got' | 'deeper' | 'keep' | 'delete'
 
 export interface ActionView {
 	readonly key: ActionKey
 	readonly disabled: boolean
-	/** Kept, or already in Notion. */
+	/** Whether the note is kept. */
 	readonly pressed: boolean
 }
-
-/** Whether the card offers ➕ Notion: off until the integration exists (INT-3). */
-export type NotionState = 'off' | 'add' | 'in'
 
 export interface CardLayout {
 	readonly panel: CardPanel
@@ -250,24 +247,17 @@ export function shownDepth(view: CardView, picked: Depth): Depth {
 	return levelState(view, 1) === 'ready' || levelState(view, 1) === 'researching' ? picked : 1
 }
 
-function cardActions(view: CardView, notion: NotionState): ActionView[] {
-	const actions: ActionView[] = [
+function cardActions(view: CardView): ActionView[] {
+	return [
 		{ key: 'got', disabled: view.note.status !== 'ready', pressed: false },
 		{ key: 'deeper', disabled: view.levels[2].card !== null, pressed: false },
 		{ key: 'keep', disabled: false, pressed: view.note.isKept },
+		{ key: 'delete', disabled: false, pressed: false },
 	]
-
-	if (notion !== 'off') {
-		actions.push({ key: 'notion', disabled: false, pressed: notion === 'in' })
-	}
-
-	actions.push({ key: 'delete', disabled: false, pressed: false })
-
-	return actions
 }
 
 /** Everything the opened card draws for the picked level, apart from its texts. */
-export function cardLayout(view: CardView, picked: Depth, notion: NotionState = 'off'): CardLayout {
+export function cardLayout(view: CardView, picked: Depth): CardLayout {
 	const depth = shownDepth(view, picked)
 	const panel = cardPanel(view, depth)
 	const first = levelState(view, 1)
@@ -279,6 +269,6 @@ export function cardLayout(view: CardView, picked: Depth, notion: NotionState = 
 		levels: hasSwitch
 			? depths.map((level) => ({ depth: level, state: levelState(view, level) }))
 			: null,
-		actions: panel.kind === 'blocks' ? cardActions(view, notion) : null,
+		actions: panel.kind === 'blocks' ? cardActions(view) : null,
 	}
 }

@@ -40,10 +40,8 @@
 
 	const busy = $derived(!controller.canAct)
 
-	function run(action: CardAction | null) {
-		if (action !== null) {
-			controller.run(action).catch(() => null)
-		}
+	function run(action: CardAction) {
+		controller.run(action).catch(() => null)
 	}
 </script>
 

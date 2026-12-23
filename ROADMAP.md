@@ -38,7 +38,7 @@ the server core:
   stockpot: a Docker image, the documentation site, an internet-safe instance and the v0.1.0
   release.
 - **[M10 Integrations](https://github.com/MrStnr21/stockpot/milestone/11):** after v0.1, an MCP
-  server, a Telegram bot, export to Notion and capture on the Mac.
+  server, a Telegram bot and capture on the Mac.
 - **[M11 iOS app](https://github.com/MrStnr21/stockpot/milestone/12):** a native capture client
   with the share sheet, Siri, widgets and an offline queue, in its own repository.
 

@@ -30,8 +30,6 @@ export const cardEn = {
 	deeper: 'Deeper',
 	keep: 'Keep',
 	kept: 'Kept',
-	notion: 'Notion',
-	inNotion: 'In Notion',
 	delete: 'Delete',
 	researchNow: 'Research now',
 	tryAgain: 'Try again',
