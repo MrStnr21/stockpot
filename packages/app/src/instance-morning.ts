@@ -8,7 +8,7 @@ import {
 	researchedNowNoteIds,
 } from '#/features/research/server/pending'
 import { readDigestLimit, readTimeZone } from '#/features/settings/server'
-import { cardMinutes, digestNotifier, weeklyNotifier } from '#/instance-push'
+import { cardMinutes, digestNotifier } from '#/instance-push'
 import type { Db } from '#/server/db/client'
 import { instanceDb } from '#/server/db/instance'
 import type { JobDefinition, ScheduledRun } from '#/server/jobs/types'
@@ -35,7 +35,6 @@ export async function instanceMorningDigestJob(): Promise<JobDefinition<Schedule
 			researchedNow: () => researchedNowNoteIds(db),
 			minutesOf: cardMinutes(db),
 			notify: digestNotifier(),
-			notifyWeekly: weeklyNotifier(),
 		}),
 	)
 

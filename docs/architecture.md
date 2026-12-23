@@ -56,7 +56,7 @@ src/
 │   ├── notes/          the notes list, filters, search, multi-select
 │   ├── categories/     categories and the card format each one uses
 │   ├── research/       research jobs, card formats, link checks, depth levels
-│   ├── digest/         the nightly batch, Today, carry-over, archive, weekly summary
+│   ├── digest/         the nightly batch, Today, carry-over, archive
 │   ├── push/           Web Push subscriptions and sending
 │   ├── settings/       runtime settings stored in the database
 │   └── integrations/   the MCP endpoint (INT-1), the Telegram bot (INT-2) and later outside services

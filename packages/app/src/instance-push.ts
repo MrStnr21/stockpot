@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import type { DigestNotice } from '#/features/digest/server/push'
-import type { WeeklyNotice } from '#/features/digest/server/weekly'
-import { digestMessage, readyMessage, weeklyMessage } from '#/features/push/server/messages'
+import { digestMessage, readyMessage } from '#/features/push/server/messages'
 import { createPushSender, type PushSender } from '#/features/push/server/send'
 import { readCardView } from '#/features/research/server/card-view'
 import type { ReadyNote } from '#/features/research/server/engine-call'
@@ -83,14 +82,6 @@ export function digestNotifier(): (notice: DigestNotice) => Promise<void> {
 		const sender = await instancePushSender()
 
 		await sender.send((locale) => digestMessage(notice, locale))
-	}
-}
-
-export function weeklyNotifier(): (notice: WeeklyNotice) => Promise<void> {
-	return async (notice) => {
-		const sender = await instancePushSender()
-
-		await sender.send((locale) => weeklyMessage(notice, locale))
 	}
 }
 
