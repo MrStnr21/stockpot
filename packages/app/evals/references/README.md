@@ -7,7 +7,7 @@ unchanged. The approved cards become the target for the research improvements in
 | File                         | What it holds                                                                   |
 | ---------------------------- | ------------------------------------------------------------------------------- |
 | [`cards.md`](cards.md)       | Ten candidate reference cards, two per format, each with sources and must-holds |
-| [`baseline.md`](baseline.md) | What stockpot answered to the same notes, word for word                         |
+| [`baseline.md`](baseline.md) | What stockpot answered to the same notes                                        |
 | [`notes.jsonl`](notes.jsonl) | The twelve notes: ten with a reference and two vocabulary controls              |
 
 ## Approval checklist
@@ -16,7 +16,7 @@ To compare, read [Rust](cards.md#rust) next to [what stockpot writes](baseline.m
 five; the first option in each is the recommended one.
 
 1. **Length of the first card.** Today it is 133–255 words.
-   - **A.** As drafted: 355–428 words, about two minutes (the idea reports: 593 and 665, down from 913 and 1,075).
+   - **A.** As drafted: 360–428 words, about two minutes (the idea reports: 657 and 665, down from 913 and 1,075).
    - **B.** Half of that: keep the mechanism, one example and the costs; leave the rest to a deeper card.
 2. **The cards.** For each: _yes_, _no_, or _what to change_.
    - [ ] [Rust](cards.md#rust)
@@ -41,7 +41,9 @@ A reply such as "1A, 2 all yes except RAG: shorter, 3A, 4 yes, 5 Gemini Flash" i
 ## Rubric
 
 For each card, a person scores the seven rows 0, 1 or 2 against its reference. This adds to the
-[eval rubric](../rubric.md), which still applies.
+[eval rubric](../rubric.md), which still applies, with one open point: its `oneSentence` check covers the
+`summary` field, and most references open with two or three sentences. If RES-6 adopts that, it changes the check in
+the same pull request.
 
 | Criterion         | 0                                     | 1                                         | 2                                                                 |
 | ----------------- | ------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------- |
@@ -102,15 +104,15 @@ have dropped 14 of the 16. Words leave out the sense, aliases and sources.
 thing works and a worked example; much of the missing depth exists, but only in a second card the reader has to
 ask for.
 
-| Notes                      | What the first card lacks against the reference                                                                                                                                                            | Where it comes from                                                                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Rust, SQLite WAL           | The mechanism: ownership and the checkpoint appear only inside an analogy. No code or worked example. Costs take a sentence or two                                                                         | `technology` level 1 has a one-sentence summary, an analogy and 500 characters of relevance, and no field for the rest |
-| Mixture of experts, RAG    | An explanation before the comparison. RAG never lists its steps, gives no example and omits permissions and injected instructions. Mixture of experts leaves the misreading about topic experts to level 2 | The AI category always uses `comparison`: 280 characters for the idea, then a table                                    |
-| PostgreSQL or SQLite       | A worked situation and what would change the answer. It adds MariaDB, which the note did not ask about                                                                                                     | `comparison` sets one subject against alternatives; a two-way choice has no subject                                    |
-| Local LLM runners          | A comparison of the runners: the table sets running locally against cloud chatbots and hosted APIs. The runners themselves get one sentence. No memory sizing                                              | The same: a field of products has no single subject                                                                    |
-| Goodhart's law             | A real case and what to do about it. Its two sources are an encyclopedia and a marketing site                                                                                                              | `concept` level 1 has no field for either, and does not ask for primary sources                                        |
-| Idempotency                | The server's side: saving the key together with the effect, a reused key, overlapping retries. Otherwise the closest to its reference                                                                      | As above                                                                                                               |
-| Flashcards, grocery prices | A recommended approach, which waits for level 2, and a link from each claim to its source. About 1.6 times as long as the reference                                                                        | `report` level 1 has no recommendation; sources are one list of up to 10 with nothing pointing into it                 |
+| Notes                      | What the first card lacks against the reference                                                                                                                                                                              | Where it comes from                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Rust, SQLite WAL           | The mechanism: ownership appears only inside an analogy, and the log and its checkpoint get half a sentence. No code or worked example. Costs take a sentence or two                                                         | `technology` level 1 has a one-sentence summary, an analogy and 500 characters of relevance, and no field for the rest                  |
+| Mixture of experts, RAG    | An explanation before the comparison. RAG never lists its steps, gives no example and omits permissions and injected instructions. Mixture of experts leaves the misreading about topic experts to level 2                   | The AI category always uses `comparison`: 280 characters for the idea, then a table                                                     |
+| PostgreSQL or SQLite       | A worked situation. What would change the answer gets one clause. It adds MariaDB, which the note did not ask about                                                                                                          | `comparison` sets one subject against alternatives; a two-way choice has no subject                                                     |
+| Local LLM runners          | A comparison of the runners: the table sets them, as a group, against cloud chatbots, hosted APIs and vLLM. LM Studio, Ollama and llama.cpp get one sentence between them. It quotes 16 GB of RAM but no way to size a model | The same: a field of products has no single subject                                                                                     |
+| Goodhart's law             | A real case and what to do about it. Its two sources are an encyclopedia and a marketing site                                                                                                                                | `concept` level 1 asks for "one concrete example", not a real case; it has no field for what to do and does not ask for primary sources |
+| Idempotency                | The server's side: saving the key together with the effect, a reused key, overlapping retries. Otherwise the closest to its reference                                                                                        | No field for how it works, which waits for level 2                                                                                      |
+| Flashcards, grocery prices | A recommended approach, which waits for level 2, and a link from each claim to its source. About 1.4 and 1.6 times as long as the references                                                                                 | `report` level 1 has no recommendation; sources are one list of up to 10 with nothing pointing into it                                  |
 
 **Where the baseline was better.** On both ideas it found closer competitors than the first draft of the
 reference, which was then corrected. Its level-2 cards on Rust, Goodhart's law and mixture of experts explain more

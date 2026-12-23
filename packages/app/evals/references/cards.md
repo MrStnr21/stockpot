@@ -8,7 +8,7 @@ and added.
 
 Every card ends with **Must hold**: the points a generated card has to get across to match the
 reference. The wording, order and headings are free. Text marked _Judgement_ is a recommendation, not
-a sourced fact. The code samples were run; what they print is what is shown.
+a sourced fact. The Rust sample was compiled to get its error, and the SQLite and idempotency examples were run.
 
 - Technology: [Rust](#rust), [SQLite WAL](#sqlite-wal)
 - AI: [Mixture of experts](#mixture-of-experts), [RAG](#rag)
@@ -29,8 +29,9 @@ collector and leave safety to the programmer. Rust moves the work into the compi
 
 **How it works.** Every value has one owner and is freed when the owner goes out of scope [1]. Code may
 borrow a value either through one mutable reference or through any number of read-only ones, never both
-at once [2]. That one rule removes use-after-free, and it removes data races too: two threads cannot
-hold write access to the same value.
+at once [2]. A reference may also never
+outlive its value. Together these rules remove use-after-free and data races: no code can reach a freed
+value, and two threads cannot change the same value unprotected.
 
 **Example.** This does not compile, because the thread now owns the list:
 
@@ -62,7 +63,8 @@ first: share it with `Arc`, copy it, or wait for the thread.
 - Slow compilation tops the productivity complaints in the project's own survey; debugging support and
   async code come up as well [5].
 - Ownership has to be learned, and designs with shared mutable graphs need rethinking.
-- The guarantee has edges: `unsafe` blocks can break it, and leaking memory is still possible [6].
+- The guarantee has edges: a mistake in an `unsafe` block can break it [7], and leaking memory is still
+  possible [6].
   Logic bugs are untouched.
 
 **When to choose it.** _Judgement:_ a proxy, a database engine, a command-line tool, an embedded target,
@@ -77,6 +79,7 @@ waits for a database, Go, TypeScript or C# usually ships sooner.
 4. [Rust in Android: move fast and fix things](https://blog.google/security/rust-in-android-move-fast-fix-things/), Google, 2025
 5. [2024 State of Rust survey](https://blog.rust-lang.org/2025/02/13/2024-State-Of-Rust-Survey-results/), Rust project
 6. [Reference cycles can leak memory](https://doc.rust-lang.org/book/ch15-06-reference-cycles.html), The Rust Book
+7. [Unsafe Rust](https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html), The Rust Book
 
 **Must hold:** safety without a garbage collector · ownership and borrowing explained, not just named ·
 a concrete example · a reason teams give, with evidence · at least two real costs · when not to pick it.
@@ -157,14 +160,14 @@ grow together. MoE separates them:
 Figures from the models' papers [1][2]; the share is computed from them.
 
 **How it works.** In a transformer, the feed-forward block is replaced with several experts and a small
-_router_. The router scores the experts for each token, the best one or two run, and their outputs are
+_router_. The router scores the experts for each token, the best few run, and their outputs are
 combined. In Mixtral each layer has 8 experts and picks 2, separately for every token and layer [1]. The
 router is trained with the rest of the network, and training has to push it to spread the load, or a
 few experts receive almost everything [3].
 
 **A common misreading.** Experts are not a "maths expert" and a "law expert". Researchers who looked
-found specialization in kinds of tokens, such as punctuation or proper nouns, and no expert per language
-[3]. Nor is MoE several chatbots voting: it is one model.
+found specialization in kinds of tokens, such as punctuation or proper nouns, mostly in encoders and less in
+decoders, and no expert per language [3]. Nor is MoE several chatbots voting: it is one model.
 
 **Example.** You want to run Mixtral on your own machine. It computes like a 13 B model but must be
 _stored_ like a 47 B one: at 4 bits per weight that is about 23.5 GB for the weights alone. "8x7B" tells
@@ -272,7 +275,7 @@ machine, not traffic.
 
 **Example.** A recipe app for a family: one container, a few writes a minute. With SQLite the whole
 installation is one container and one file to back up. With PostgreSQL it is two containers, a password,
-a health check and a dump-and-restore every major version, for concurrency nobody uses. Now let 40
+a health check and a data migration (`pg_upgrade` or dump and restore) every major version, for concurrency nobody uses. Now let 40
 warehouse scanners write all day through three app servers, and PostgreSQL is the only one of the two
 that fits.
 
@@ -358,7 +361,7 @@ for a number, they find ways to move the number that do not move the thing it st
 **Where it comes from.** Charles Goodhart, an adviser to the Bank of England, wrote about monetary policy:
 "Any observed statistical regularity will tend to collapse once pressure is placed upon it for control
 purposes" [1]. The short version above comes from Marilyn Strathern's 1997 paper on auditing universities
-[2][3], where she credits Keith Hoskin for the link to Goodhart.
+[2][3].
 
 **How it works.** A measure is a _proxy_: tickets closed stand for problems solved. The link holds while
 nobody leans on it. Pressure on the proxy pays for every way of raising it, and the cheapest is often
@@ -371,8 +374,7 @@ four mechanisms [1]. Cheating is not required: pick only the top scorers and you
   its regulator fined the bank $35 million in 2016 for these sales practices [4]. Accounts per customer
   had stopped measuring customer interest.
 - **Software.** Reward test coverage and you get tests that run the code and assert nothing. The DORA
-  guide warns that a goal such as "every application must deploy several times a day by year's end"
-  invites teams to game the metric [5].
+  guide warns that a goal such as "Every application must deploy multiple times per day by year's end" invites teams to game the metric [5].
 - **AI.** Models tuned hard against a learned reward score keep gaining on the score while real quality
   falls; researchers have measured the curve [6].
 
@@ -495,6 +497,11 @@ The last column is _judgement_. Quizlet is missing because its pages could not b
 **A gap worth testing.** _Judgement:_ keep the learner's own sentence, the one where the word was met, instead
 of a generated example, and put the card into the Anki collection they already have.
 
+**Example.** The learner reads "She was reluctant to sign the lease" and marks _reluctant_. The card asks:
+"She was \_\_\_ to sign the lease (не хотела, сомневалась)". The answer is _reluctant_, with a note: "reluctant
+**to do** something, not _reluctant for_". It took two taps, and the sentence is one the learner remembers. A
+generated card would ask about a sentence they have never seen.
+
 **Ways to build it**
 
 | Approach                                  | Main trade-off                                                                                            |
@@ -555,8 +562,7 @@ open questions named.
 > Note: "a self-hosted tracker of grocery prices from receipts".
 
 **In short.** You photograph receipts, a server at home reads the lines, and you see what each product cost
-over time and per shop. Reading the receipt is the visible problem; knowing that `MLK SKM 1L` and `Milk
-1.5% 1 l` are the same product is the hard one. _Recommendation:_ self-hosted projects for exactly this exist, so run one on
+over time and per shop. Reading the receipt is the visible problem; knowing that `MLK 1.5% 1L` and `Milk semi-skimmed 1 l` are the same product is the hard one. _Recommendation:_ self-hosted projects for exactly this exist, so run one on
 your own receipts first and build only what it gets wrong.
 
 **What exists**

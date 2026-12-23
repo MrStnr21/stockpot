@@ -2,8 +2,8 @@
 
 What stockpot answers today to the notes in [`notes.jsonl`](notes.jsonl), as recorded by the eval runner on
 2026-12-23 (UTC) at commit `8e693f2`, prompt version 3. How it was run, what it does and does not show, and the gaps
-are in the [README](README.md#baseline). The answers are unedited except that `[vendor]` replaces a model
-vendor's name in four places. They are raw output, not checked facts: do not cite them.
+are in the [README](README.md#baseline). The answers are unedited, except that `[vendor]` replaces a
+model vendor's name in three places and one source's title and link are withheld in `rag`. They are raw output, not checked facts: do not cite them.
 
 Level 1 is what a reader gets first. Level 2 is shown for the four notes it was run for; a reader gets
 it only by asking for a deeper card.
