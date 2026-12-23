@@ -46,6 +46,10 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 
 ### Fixed
 
+- A new note now enters the next morning digest and its push ahead of unread cards already shown.
+  Before, a full digest of unread private or expiring cards came back unchanged. Today also catches
+  up by itself after it opened a stored copy because the server was slow
+  ([#201](https://github.com/MrStnr21/stockpot/issues/201)).
 - A failed background job, such as a research card, now writes a log line with its kind, id and a
   reason that is safe to print, including the redirect reason of an OpenAI-compatible engine
   ([#145](https://github.com/MrStnr21/stockpot/issues/145)).

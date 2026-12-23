@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { todayApi, todayBrowser, todayItemFactory, todayView } from '#tests/setup/today-controller'
 
-import type { TodayItem } from '../shared/today'
+import type { TodayItem, TodayView } from '../shared/today'
 import type { TodayApi, TodayResult } from './today-api'
 import { TodayController } from './today-controller.svelte'
 
@@ -176,6 +176,41 @@ describe('TodayController', () => {
 			browser.setVisibility('visible')
 			expect(controller.state.offline).toBe(false)
 			expect(opened).not.toHaveBeenCalled()
+			unmount()
+		})
+
+		it('replaces a stored copy with the server’s digest once it answers, then marks that opened', async () => {
+			const browser = todayBrowser()
+			browser.document.documentElement.dataset.connection = 'offline'
+			const read = Promise.withResolvers<TodayResult<TodayView>>()
+			const marked = Promise.withResolvers<number>()
+
+			const opened = mock<TodayApi['opened']>(async (digestId) => {
+				marked.resolve(digestId)
+
+				return { kind: 'ok', value: null }
+			})
+
+			const next = todayItemFactory.build()
+
+			const morning = {
+				...todayView([next]),
+				digest: { id: 43, day: '2026-11-20', isOpened: false },
+			}
+
+			const controller = new TodayController(
+				todayView([item]),
+				todayApi({ opened, today: async () => read.promise }),
+			)
+
+			const unmount = controller.mount(browser)
+			expect(controller.state.offline).toBe(true)
+			read.resolve({ kind: 'ok', value: morning })
+
+			expect(await marked.promise).toBe(43)
+			expect(controller.state.openItems).toEqual([next])
+			expect(controller.state.offline).toBe(false)
+			expect(browser.document.documentElement.dataset.connection).toBeUndefined()
 			unmount()
 		})
 

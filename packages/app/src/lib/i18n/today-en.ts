@@ -42,8 +42,7 @@ export const todayEn = {
 	undoNote: 'Undo {title}',
 	tomorrowTitle: '{count} more wait for tomorrow',
 	tomorrowWithTerms: '{count} more wait for tomorrow: {terms}.',
-	tomorrowRule:
-		'The limit is {limit} a day. Tomorrow repeats go first, then what is about to leave.',
+	tomorrowRule: 'The limit is {limit} a day. Tomorrow repeats go first, then new notes.',
 	readMore: 'Read them now',
 	allReadTitle: 'All read',
 	allReadCards: {

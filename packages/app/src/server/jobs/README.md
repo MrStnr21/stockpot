@@ -82,7 +82,8 @@ batch jobs. Deeper jobs (the next depth level of a card) that were queued for th
 first that night, because their run time is earlier than the research jobs'.
 
 At `digest.time` (08:30 by default), the morning digest selects up to `digest.limit` cards: repeats,
-private cards, cards about to leave, then the rest. It writes the day's digest once and leaves the
+then cards not shown before, then unread ones carried over. Within the last two, private cards come
+first, then cards about to leave. It writes the day's digest once and leaves the
 remaining cards for tomorrow. It runs at `now` priority so the batch's remaining research does not
 delay it.
 

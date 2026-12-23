@@ -19,7 +19,8 @@ export interface TodayBrowser {
 interface TodayLifecycle {
 	readonly view: () => TodayView
 	readonly offline: (offline: boolean) => void
-	readonly refresh: () => Promise<void>
+	/** Whether the server answered with its current view. */
+	readonly refresh: () => Promise<boolean>
 	readonly opened: TodayApi['opened']
 	readonly onOpened: (digestId: number) => void
 	readonly signIn: () => void
@@ -35,7 +36,7 @@ export function mountToday(browser: TodayBrowser, lifecycle: TodayLifecycle): ()
 		return page.documentElement.dataset.connection === 'offline'
 	}
 
-	const storedCopy = offlineAttribute()
+	let storedCopy = offlineAttribute()
 	let attempts = 0
 	let canOpen = !storedCopy
 	let openingDigest: number | null = null
@@ -80,21 +81,48 @@ export function mountToday(browser: TodayBrowser, lifecycle: TodayLifecycle): ()
 		return page.visibilityState === 'visible'
 	}
 
+	/* The worker shows a stored copy when the server is only slow, and no `online` event follows: the
+	 * first answer is what replaces the old digest and lifts the offline state. */
+	async function refresh() {
+		if (!browser.navigator.onLine || !(await lifecycle.refresh())) {
+			return
+		}
+
+		delete page.documentElement.dataset.connection
+		syncOffline()
+
+		if (storedCopy) {
+			storedCopy = false
+			canOpen = true
+
+			if (visible()) {
+				await markOpened()
+			}
+		}
+	}
+
 	function onVisibilityChange() {
-		if (!syncOffline() && visible()) {
-			markOpened().catch(() => null)
-			lifecycle.refresh().catch(() => null)
+		const offline = syncOffline()
+
+		if (visible()) {
+			if (!offline) {
+				markOpened().catch(() => null)
+			}
+
+			refresh().catch(() => null)
 		}
 	}
 
 	function onPageShow(event: PageTransitionEvent) {
-		if (event.persisted && !syncOffline()) {
-			lifecycle.refresh().catch(() => null)
+		if (event.persisted) {
+			syncOffline()
+			refresh().catch(() => null)
 		}
 	}
 
 	function onConnectionChange() {
 		syncOffline()
+		refresh().catch(() => null)
 	}
 
 	page.addEventListener('visibilitychange', onVisibilityChange, options)
@@ -104,6 +132,10 @@ export function mountToday(browser: TodayBrowser, lifecycle: TodayLifecycle): ()
 
 	if (!syncOffline() && visible()) {
 		markOpened().catch(() => null)
+	}
+
+	if (storedCopy) {
+		refresh().catch(() => null)
 	}
 
 	return () => {
