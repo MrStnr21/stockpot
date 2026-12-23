@@ -19,7 +19,6 @@ Read it on the [documentation site](https://mrstnr21.github.io/stockpot/), or he
 - [Capture from your iPhone with Shortcuts](docs/install/shortcut.md)
 - [Capture on a Mac with a Quick Action](docs/install/mac-quick-action.md)
 - [Capture from Telegram](docs/install/telegram.md)
-- [Connect an agent over MCP](docs/install/mcp.md)
 - [Back up and restore the database](docs/install/restore.md)
 - [Configure stockpot](docs/configure.md)
 - [Engines](docs/engines.md)

@@ -21,7 +21,6 @@ import { toPublicNote, type NoteRow, type PublicNote, type Queries } from './ser
 
 export {
 	bulkChangeSchema,
-	encodeCursor,
 	newNoteSchema,
 	noteChangeSchema,
 	noteIdSchema,
@@ -32,8 +31,6 @@ export {
 	type NoteChange,
 	type NotesQuery,
 } from './schemas'
-
-export { getAgentNote, listAgentNotes, type AgentNote, type AgentNoteQuery } from './server/agent'
 
 export { getNote, listNotes, selectNotes, type ListedNote, type NotesPage } from './server/list'
 

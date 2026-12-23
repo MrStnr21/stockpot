@@ -59,7 +59,7 @@ src/
 │   ├── digest/         the nightly batch, Today, carry-over, archive
 │   ├── push/           Web Push subscriptions and sending
 │   ├── settings/       runtime settings stored in the database
-│   └── integrations/   the MCP endpoint (INT-1), the Telegram bot (INT-2) and later outside services
+│   └── integrations/   the Telegram bot (INT-2) and later outside services
 ├── server/         Shared server capabilities, no product logic:
 │   ├── db/             Drizzle schema, migrations and the SQLite connection
 │   ├── jobs/           the job runner and daily schedules
@@ -189,10 +189,9 @@ time to run, attempts, status and the last error. One worker takes jobs in prior
 for the call. Jobs that were running when the process stopped go back to the queue on the next start.
 Daily schedules, such as the nightly batch and the morning digest, fire in the time zone from settings.
 
-Request handlers enqueue model work and return. The MCP `card_save` tool checks source links in
-the request with a shared 15-second deadline, outside the database transaction. Anything
-that only works with a single process, such as the worker lock or an engine's usage counters, stays
-behind a small interface so it could move to a shared store if that ever became necessary.
+Request handlers enqueue model work and return. Anything that only works with a single process, such
+as the worker lock or an engine's usage counters, stays behind a small interface so it could move to
+a shared store if that ever became necessary.
 
 ## Recording decisions
 

@@ -37,8 +37,8 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   ([#62](https://github.com/MrStnr21/stockpot/issues/62)).
 - JSON data export, password-confirmed deletion from Settings, and a privacy guide
   ([#63](https://github.com/MrStnr21/stockpot/issues/63)).
-- **Settings › Integrations** says whether the Telegram bot is configured and whether an MCP client
-  can connect, and links to the setup guide of each
+- **Settings › Integrations** says whether the Telegram bot is configured, and links to its setup
+  guide
   ([#161](https://github.com/MrStnr21/stockpot/issues/161)).
 - A Mac Quick Action that saves the selected text in any app as a note, from a hotkey or the
   Services menu, with its setup guide linked from **Settings › Integrations**

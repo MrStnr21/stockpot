@@ -60,7 +60,7 @@ the Shortcut; every step can be skipped.
   someone copied it, and stockpot ends every session: whichever browser got the new token first may
   be the copy. The same happens, rarely, when a response carrying a new token never reaches your
   browser, for example when the connection drops; then you sign in again.
-- **Device tokens.** A Shortcut, an MCP client or the iOS app signs in with a named token of its
+- **Device tokens.** A Shortcut, a Mac Quick Action or the iOS app signs in with a named token of its
   own, sent as `Authorization: Bearer <token>`. While signed in on the web, `POST /api/devices` with
   `{"name": "iPhone Shortcut"}` creates one: the answer holds the token, which starts with `sp1_`,
   and it is shown only that once, because the database stores just its hash. `GET /api/devices`
