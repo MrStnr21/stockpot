@@ -13,7 +13,7 @@
 		"test": "bun test --pass-with-no-tests"
 	},
 	"dependencies": {
-		"valibot": "^1.5.0"
+		"valibot": "^1.6.0"
 	},
 	"devDependencies": {
 		"@configg/bases": "^0.1.20",
