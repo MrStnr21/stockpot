@@ -22,9 +22,9 @@
   The initial account setup code is printed in the log so the operator can claim the instance.
 - The server keeps recent category suggestions and their inputs in memory so repeated requests
   can share a result.
-- The server keeps Telegram capture records (the update ID, the sender’s Telegram user ID, the note
-  ID and a merged flag) to prevent repeat saves and make category buttons work, and clears records
-  older than 48 hours during polling.
+- An instance that ran the former Telegram bot can still hold its last capture records (the update ID,
+  the sender’s Telegram user ID, the note ID and a merged flag). Stockpot no longer uses them;
+  **Delete everything** removes them.
 
 ## In your browser
 
@@ -53,11 +53,6 @@ passwords. The service worker caches app assets in `assets-*` and the last succe
   access depends on your environment. See [outbound requests](security.md#outbound-requests).
 - The server contacts source sites to check card links. It leaves Gemini's grounding redirect links
   unchecked. The app's content security policy blocks remote images.
-- Telegram already has the messages you send or forward to your bot. Stockpot sends fixed replies
-  such as save acknowledgements, the sender's own Telegram user ID in setup mode, and category
-  names on buttons and in **Saved as** replies. Requests also carry the identifiers needed for
-  polling, replies and buttons, including category IDs. The bot never sends saved note text,
-  context, links or cards to Telegram. See [capture from Telegram](install/telegram.md).
 - Web Push goes to your browser's push service with an end-to-end encrypted payload. A private note
   appears as “a private note” in notifications. The VAPID subject is stockpot's source code URL by
   default, or the source URL set by your operator.
@@ -80,7 +75,7 @@ and keys, queued jobs, the search index and migration history. Telegram capture 
 excluded and are removed by **Delete everything**. Keep the download private.
 For restoring an instance, use the [database backup and restore guide](install/restore.md).
 Cards written through the MCP endpoint, which has been removed, keep `engine: "mcp"` in the export.
-New notes saved by the Telegram bot carry `source: "telegram"`.
+Notes saved by the former Telegram bot keep `source: "telegram"`.
 
 ## Delete everything
 

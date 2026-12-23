@@ -143,7 +143,7 @@ first; a decision that needs a longer argument gets an [ADR](adr/README.md).
 v0.1 is milestones M0 to M9: capture, research, the web app, the morning digest, running on a Mac
 and the public release. These are not part of it:
 
-- **Integrations** (M10): a Telegram bot and capture from a macOS Quick Action.
+- **Integrations** (M10): capture from a macOS Quick Action.
 - **The native iOS app** (M11), which lands in a separate repository.
 - **Offline capture.** The web app needs the server to store a note; an offline queue comes with
   the iOS app.

@@ -54,12 +54,6 @@ const sources: PageSource[] = [
 		description: 'Select text in any Mac app and save it as a note with a hotkey.',
 	},
 	{
-		path: 'docs/install/telegram.md',
-		group: 'Install',
-		label: 'Telegram bot',
-		description: 'Set up a bot to save messages, links, and channel posts as notes.',
-	},
-	{
 		path: 'docs/install/restore.md',
 		group: 'Install',
 		label: 'Back up and restore',

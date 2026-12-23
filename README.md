@@ -18,7 +18,6 @@ Read it on the [documentation site](https://mrstnr21.github.io/stockpot/), or he
 - [Serve stockpot over HTTPS with Tailscale](docs/install/tailscale.md)
 - [Capture from your iPhone with Shortcuts](docs/install/shortcut.md)
 - [Capture on a Mac with a Quick Action](docs/install/mac-quick-action.md)
-- [Capture from Telegram](docs/install/telegram.md)
 - [Back up and restore the database](docs/install/restore.md)
 - [Configure stockpot](docs/configure.md)
 - [Engines](docs/engines.md)

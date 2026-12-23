@@ -6,7 +6,10 @@ import { index, integer, sqliteTable } from 'drizzle-orm/sqlite-core'
 import { createdAt } from './columns'
 import { notes } from './notes'
 
-/** The bot's deduplication state and the note a category callback can act on. */
+/**
+ * Capture records of the removed Telegram bot (#207). Nothing writes them any more: the table stays
+ * so that the schema matches the migrations and Delete everything still clears old rows.
+ */
 export const telegramUpdates = sqliteTable(
 	'telegram_updates',
 	{

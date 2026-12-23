@@ -9,7 +9,6 @@
 import { vapidKeys } from '#/features/push/server/vapid'
 import { settleErase } from '#/instance-data'
 import { startInstanceRunner } from '#/instance-runner'
-import { startInstanceTelegram, stopInstanceTelegram } from '#/instance-telegram'
 import { instanceAuth } from '#/server/auth'
 import { config } from '#/server/config'
 import { instanceDb } from '#/server/db/instance'
@@ -41,8 +40,6 @@ await vapidKeys(db)
 
 await startInstanceRunner()
 
-await startInstanceTelegram()
-
 /* The Node adapter installs no signal handlers, so without these a stop would end the process with
  * a job in hand. The job is requeued on the next start either way; stopping first lets it finish.
  * An erase that has deleted the rows finishes first, so its copies and freed pages go too. */
@@ -54,7 +51,7 @@ function exit(code: number) {
 function shutDown(signal: NodeJS.Signals) {
 	log.info(`Received ${signal}, stopping background work`)
 	settleErase()
-		.then(async () => Promise.all([stopRunner(), stopInstanceTelegram()]))
+		.then(async () => stopRunner())
 		.then(
 			() => {
 				exit(0)
