@@ -63,7 +63,7 @@ describe('POST /api/notes/:id/research', () => {
 			{
 				request,
 				cookies: as === 'owner' ? signedIn.session : undefined,
-				params: { id: String(id) },
+				params: { id: `${id}` },
 			},
 			POST,
 		)

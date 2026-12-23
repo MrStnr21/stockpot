@@ -76,7 +76,7 @@ function pluralSuffix(count: number, locale: Locale): PluralSuffix {
  * typed rather than being filled in again. */
 function fill(template: string, values: Record<string, string | number>): string {
 	return template.replaceAll(/\{(?<name>\w+)\}/gu, (placeholder, name: string) =>
-		Object.hasOwn(values, name) ? String(values[name]) : placeholder,
+		Object.hasOwn(values, name) ? `${values[name]}` : placeholder,
 	)
 }
 

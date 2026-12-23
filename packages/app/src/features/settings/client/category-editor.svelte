@@ -91,7 +91,7 @@
 
 		return notes === 1
 			? strings.editor.deleteTextOne
-			: strings.editor.deleteText.replaceAll('{count}', String(notes))
+			: strings.editor.deleteText.replaceAll('{count}', `${notes}`)
 	})
 
 	/** Arrow keys move the choice, and the focus with it (WAI-ARIA radio group). */

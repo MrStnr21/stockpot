@@ -16,7 +16,7 @@
 		"valibot": "^1.5.0"
 	},
 	"devDependencies": {
-		"@configg/bases": "^0.1.18",
+		"@configg/bases": "^0.1.20",
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
 		"@oxlint/plugins": "~1.98.0",
 		"@types/bun": "^1.5.0",

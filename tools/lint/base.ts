@@ -132,7 +132,7 @@ export const componentConfig = {
 		...sharedOptions,
 	},
 	plugins: [...configs.client.plugins, 'import'],
-	jsPlugins: [...antiSlop.jsPlugins],
+	jsPlugins: [...configs.client.jsPlugins, ...antiSlop.jsPlugins],
 	overrides: [...withoutTestingLibrary(configs.client.overrides), ...componentOverrides],
 	rules: {
 		...configs.client.rules,
@@ -161,6 +161,6 @@ export const scriptConfig = {
 	// The tools read `process`, `console` and `URL`, which the preset no longer declares.
 	env: { node: true },
 	plugins: ['eslint', 'oxc', 'typescript', 'unicorn', 'import'],
-	jsPlugins: [...antiSlop.jsPlugins],
+	jsPlugins: [...configs.scripts.jsPlugins, ...antiSlop.jsPlugins],
 	rules: { ...configs.scripts.rules, ...antiSlop.rules, ...sharedRules, ...clientRelaxations },
 } as const satisfies OxlintConfig

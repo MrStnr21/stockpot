@@ -103,7 +103,7 @@ describe('readBase and listKept on a database file', () => {
 			db.select({ context: notes.context }).from(notes).limit(1).get()?.context ?? ''
 		).split(' ')
 
-		const categoryPage = v.parse(baseNotesQuerySchema, { categoryId: String(categoryId) })
+		const categoryPage = v.parse(baseNotesQuerySchema, { categoryId: `${categoryId}` })
 		const search = v.parse(baseNotesQuerySchema, { q: word.slice(0, 3) })
 
 		const cases = {

@@ -30,7 +30,7 @@ describe('category suggestions on a database file', () => {
 	const router = {
 		async suggest<TSchema extends v.GenericSchema>(input: SuggestInput<TSchema>) {
 			const output = parseOutput(input.output, {
-				categories: [String(categoryId)],
+				categories: [`${categoryId}`],
 				senses: [],
 				language: 'en',
 			})

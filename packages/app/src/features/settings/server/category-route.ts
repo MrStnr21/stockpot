@@ -16,7 +16,7 @@ export interface CategoryRoute {
  * routes are read and written in the same transaction, so two changes in a row both hold.
  */
 export function setCategoryRoute(db: Db, categoryId: number, route: CategoryRoute | null): void {
-	const key = String(categoryId)
+	const key = `${categoryId}`
 
 	updateSettingsWith(db, ({ routing }) => {
 		const others = Object.entries(routing.categories).filter(([id]) => id !== key)

@@ -119,6 +119,7 @@ async function execute(worker: Worker, job: JobRow) {
 		const thrown = error instanceof Error ? error : undefined
 
 		recordFailedAttempt(worker.db, job, {
+			// oxlint-disable-next-line configg/prefer-template-coercion -- A thrown value may be a symbol, and a template literal throws on one.
 			message: thrown === undefined ? String(error) : thrown.message,
 			thrown,
 			timedOutError,
@@ -229,6 +230,7 @@ async function drainSafely(worker: Worker) {
 		await drain(worker)
 		delete worker.failure
 	} catch (error) {
+		// oxlint-disable-next-line configg/prefer-template-coercion -- A thrown value may be a symbol, and a template literal throws on one.
 		recordFailure(worker, error instanceof Error ? error : new Error(String(error)))
 	}
 }
@@ -238,6 +240,7 @@ function resume(worker: Worker) {
 	try {
 		planWake(worker)
 	} catch (error) {
+		// oxlint-disable-next-line configg/prefer-template-coercion -- A thrown value may be a symbol, and a template literal throws on one.
 		recordFailure(worker, error instanceof Error ? error : new Error(String(error)))
 	}
 
@@ -288,6 +291,7 @@ export function startWorker(worker: Worker, retryStart: boolean): void {
 			throw error
 		}
 
+		// oxlint-disable-next-line configg/prefer-template-coercion -- A thrown value may be a symbol, and a template literal throws on one.
 		recordFailure(worker, error instanceof Error ? error : new Error(String(error)))
 		resume(worker)
 	}

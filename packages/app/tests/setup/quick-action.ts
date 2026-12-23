@@ -58,7 +58,7 @@ async function writeCommands(directory: string) {
 	const readsText =
 		platform() === 'darwin'
 			? 'exec /usr/bin/osascript "$@"'
-			: `cat >/dev/null; printf '%s' '{"text":"Bun","source":"shortcut"}'; exit`
+			: 'cat >/dev/null; printf \'%s\' \'{"text":"Bun","source":"shortcut"}\'; exit'
 
 	await write(
 		`${directory}/security`,

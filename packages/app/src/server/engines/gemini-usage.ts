@@ -131,7 +131,7 @@ function pacificOffsetMs(time: number) {
 export function pacificDay(time: number): string {
 	const { year, month, day } = pacificParts(time)
 
-	return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+	return `${year}-${`${month}`.padStart(2, '0')}-${`${day}`.padStart(2, '0')}`
 }
 
 /** The next midnight in Pacific time after `time`, when Google resets daily quotas. */

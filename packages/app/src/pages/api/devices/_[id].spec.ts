@@ -80,7 +80,7 @@ describe('DELETE /api/devices/[id]', () => {
 		let status: number
 
 		beforeEach(async () => {
-			;({ status } = await revokeFromWebApp(String(device.device.id)))
+			;({ status } = await revokeFromWebApp(`${device.device.id}`))
 		})
 
 		it('answers 204 and removes the device from the list', () => {
@@ -92,7 +92,7 @@ describe('DELETE /api/devices/[id]', () => {
 		})
 
 		it('answers 404 when the device is revoked again', async () => {
-			const response = await revokeFromWebApp(String(device.device.id))
+			const response = await revokeFromWebApp(`${device.device.id}`)
 
 			expect([response.status, await response.json()]).toEqual([
 				404,
@@ -104,7 +104,7 @@ describe('DELETE /api/devices/[id]', () => {
 	it('leaves other devices working', async () => {
 		const other = instance.auth.devices.create('MCP client')
 
-		await revokeFromWebApp(String(device.device.id))
+		await revokeFromWebApp(`${device.device.id}`)
 
 		expect(await postStatus(other.token)).toBe(200)
 	})
@@ -124,13 +124,13 @@ describe('DELETE /api/devices/[id]', () => {
 	describe('with a device token', () => {
 		it('answers 403 to revoking another device, which keeps working', async () => {
 			const other = instance.auth.devices.create('MCP client')
-			const response = await revokeWithToken(String(other.device.id), device.token)
+			const response = await revokeWithToken(`${other.device.id}`, device.token)
 
 			expect([response.status, await postStatus(other.token)]).toEqual([403, 200])
 		})
 
 		it('answers 403 to revoking its own device', async () => {
-			const response = await revokeWithToken(String(device.device.id), device.token)
+			const response = await revokeWithToken(`${device.device.id}`, device.token)
 
 			expect([response.status, instance.auth.devices.list().length]).toEqual([403, 1])
 		})
@@ -144,7 +144,7 @@ describe('DELETE /api/devices/[id]', () => {
 
 		const response = await sendThroughMiddleware(
 			{ auth: instance.auth, publicOrigin },
-			{ request, params: { id: String(device.device.id) } },
+			{ request, params: { id: `${device.device.id}` } },
 			DELETE,
 		)
 

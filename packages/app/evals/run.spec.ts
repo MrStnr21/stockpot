@@ -202,7 +202,7 @@ describe('the eval command', () => {
 			await $`rm -rf ${written}`
 
 			expect(written.startsWith(join(import.meta.dir, 'local', 'reports'))).toBe(true)
-			expect(written.endsWith(`-agent-command`)).toBe(true)
+			expect(written.endsWith('-agent-command')).toBe(true)
 			expect(report.notes.length).toBe(2)
 		})
 

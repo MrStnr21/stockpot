@@ -138,7 +138,7 @@ describe('Base', () => {
 			let cursor: string | undefined
 
 			do {
-				const params = { categoryId: String(category.id), limit: '2' }
+				const params = { categoryId: `${category.id}`, limit: '2' }
 				const found = page(cursor === undefined ? params : { ...params, cursor })
 
 				pages.push({ ids: found.notes.map(({ id }) => id), total: found.total })
@@ -173,7 +173,7 @@ describe('Base', () => {
 			await noteRowFactory.transient({ db }).create({ categoryId: category.id })
 			await keptAt(1, { categoryId: category.id, deletedAt: capturedAt })
 
-			expect(page({ categoryId: String(category.id) })).toMatchObject({
+			expect(page({ categoryId: `${category.id}` })).toMatchObject({
 				notes: [{ id: kept.id }],
 				total: 1,
 			})

@@ -57,11 +57,11 @@ async function handle(): Promise<Response | string | null> {
 	if (result.status === 'throttled') {
 		Astro.response.status = 429
 		Astro.response.statusText = 'Too Many Requests'
-		Astro.response.headers.set('retry-after', String(result.retryAfter))
+		Astro.response.headers.set('retry-after', `${result.retryAfter}`)
 
 		return pluralForm(locale, result.retryAfter, signIn.throttled).replaceAll(
 			'{seconds}',
-			String(result.retryAfter),
+			`${result.retryAfter}`,
 		)
 	}
 

@@ -37,7 +37,7 @@ describe('/api/notes/:id', () => {
 		spyOn(instance, 'instanceDb').mockResolvedValue(db)
 		const note = await noteRowFactory.transient({ db }).create({ status: 'ready' })
 
-		id = String(note.id)
+		id = `${note.id}`
 	})
 
 	afterEach(() => {

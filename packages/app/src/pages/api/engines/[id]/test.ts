@@ -46,7 +46,7 @@ export const POST = route.session<EngineContext>(async ({ params }) => {
 			error: { code: 'too_soon', message: `Test this engine again in ${seconds} s.` },
 		}
 
-		return Response.json(body, { status: 429, headers: { 'retry-after': String(seconds) } })
+		return Response.json(body, { status: 429, headers: { 'retry-after': `${seconds}` } })
 	}
 
 	return Response.json(answer.result, { headers: { 'cache-control': 'no-store' } })

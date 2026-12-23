@@ -38,7 +38,7 @@ describe('research job payloads', () => {
 		const job = jobRowFactory.transient({ db }).params({ kind: 'research' })
 		await job.create({ payload: [id] })
 		await job.create({ payload: {} })
-		await job.create({ payload: { noteId: String(id) } })
+		await job.create({ payload: { noteId: `${id}` } })
 		await job.create({ payload: { noteId: id + 0.5 } })
 		await job.create({ payload: { noteId: id } })
 

@@ -30,7 +30,7 @@ const db = await instanceDb()
 const { attention } = readSettingsOverview(db, new Date())
 
 // The rows as `GET /api/categories` lists them, without the timestamps.
-const categories: CategoryRow[] = listCategories(db).map(
+const categories = listCategories(db).map<CategoryRow>(
 	({ id, name, icon, color, format, instructions, position, noteCount }) => ({
 		id,
 		name,

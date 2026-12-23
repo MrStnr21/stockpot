@@ -42,7 +42,7 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
-		"@configg/bases": "^0.1.18",
+		"@configg/bases": "^0.1.20",
 		"@faker-js/faker": "^10.6.0",
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
 		"@playwright/test": "^1.66.1",

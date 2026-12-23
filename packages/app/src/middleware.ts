@@ -59,7 +59,7 @@ function rateLimited(seconds: number) {
 		message: `Too many requests; try again in ${seconds} s.`,
 	})
 
-	response.headers.set('retry-after', String(seconds))
+	response.headers.set('retry-after', `${seconds}`)
 
 	return response
 }
@@ -145,6 +145,7 @@ export function createMiddleware({
 			log.error('A request failed', {
 				method: context.request.method,
 				path: pathname,
+				// oxlint-disable-next-line configg/prefer-template-coercion -- A thrown value may be a symbol, and a template literal throws on one.
 				error: error instanceof Error ? error : String(error),
 			})
 

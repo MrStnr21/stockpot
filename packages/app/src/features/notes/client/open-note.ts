@@ -58,7 +58,7 @@ export function withNote(search: string, id: number | null): string {
 	if (id === null) {
 		params.delete(noteParam)
 	} else {
-		params.set(noteParam, String(id))
+		params.set(noteParam, `${id}`)
 	}
 
 	const query = params.toString()

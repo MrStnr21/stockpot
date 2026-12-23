@@ -43,7 +43,7 @@ function signInPage() {
 const searchChannel = 'search'
 
 function groupChannel(key: GroupKey) {
-	return `group:${String(key)}`
+	return `group:${key}`
 }
 
 export class BaseController {

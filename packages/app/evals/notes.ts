@@ -11,7 +11,7 @@ import { file, Glob } from 'bun'
 import { basename, join } from 'node:path'
 import * as v from 'valibot'
 
-import { formatIds, type FormatId } from '#/lib/format-ids'
+import { formatIds } from '#/lib/format-ids'
 
 const nonEmpty = v.pipe(v.string(), v.nonEmpty())
 
@@ -206,7 +206,7 @@ export async function loadNotes({ publicFile, localDir }: LoadNotesOptions): Pro
  * format, so a run cut short by `--limit` still samples every format and the owner's own notes.
  */
 export function sampleOrder(notes: readonly LoadedNote[]): LoadedNote[] {
-	const groups = formatIds.map((id: FormatId) => {
+	const groups = formatIds.map((id) => {
 		const group = notes.filter((note) => note.expected.format === id)
 
 		// A stable sort: local notes first, each side in file order.

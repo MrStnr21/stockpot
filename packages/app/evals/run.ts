@@ -274,6 +274,7 @@ if (import.meta.main) {
 
 		await write(stdout, `The report is in ${folder}\n`)
 	} catch (error) {
+		// oxlint-disable-next-line configg/prefer-template-coercion -- A thrown value may be a symbol, and a template literal throws on one.
 		await write(stderr, `${error instanceof Error ? error.message : String(error)}\n`)
 		process.exit(1)
 	}

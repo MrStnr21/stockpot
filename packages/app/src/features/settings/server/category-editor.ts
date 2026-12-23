@@ -40,7 +40,7 @@ const newCategory = {
 } as const
 
 function routeOf({ routing }: Settings, id: number) {
-	return Object.entries(routing.categories).find(([key]) => key === String(id))?.[1]
+	return Object.entries(routing.categories).find(([key]) => key === `${id}`)?.[1]
 }
 
 /**

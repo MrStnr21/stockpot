@@ -63,7 +63,7 @@ describe('GET /api/notes/:id/card', () => {
 			{
 				request,
 				cookies: as === 'owner' ? signedIn.session : undefined,
-				params: { id: String(id) },
+				params: { id: `${id}` },
 			},
 			GET,
 		)

@@ -50,7 +50,7 @@ export function formatWhen(iso: string, { now, locale, timeZone, strings }: When
 	}
 
 	if (ago < 60 * minuteMs) {
-		return strings.minutesAgo.replaceAll('{n}', String(Math.floor(ago / minuteMs)))
+		return strings.minutesAgo.replaceAll('{n}', `${Math.floor(ago / minuteMs)}`)
 	}
 
 	const time = new Intl.DateTimeFormat(locale, {

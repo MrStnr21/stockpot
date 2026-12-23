@@ -189,7 +189,7 @@ describe('/api/mcp', () => {
 
 	it.each([
 		[{ 'content-type': 'text/plain' }, 415, 'unsupported_media_type'],
-		[{ 'content-length': String(defaultBodyLimit + 1) }, 413, 'body_too_large'],
+		[{ 'content-length': `${defaultBodyLimit + 1}` }, 413, 'body_too_large'],
 	] as const)(
 		'rejects the media type or size before reading the body',
 		async (headers, status, code) => {

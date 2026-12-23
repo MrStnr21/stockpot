@@ -51,11 +51,11 @@ export function eraseDatabase(db: Db, path: string): void {
 			tx.run(
 				sql`INSERT INTO ${sql.identifier(searchTable)} (${sql.identifier(searchTable)}) VALUES ('rebuild')`,
 			)
-			tx.run(sql`PRAGMA user_version = ${sql.raw(String(erasePending))}`)
+			tx.run(sql`PRAGMA user_version = ${sql.raw(`${erasePending}`)}`)
 		})
 	} finally {
 		try {
-			db.run(sql`PRAGMA secure_delete = ${sql.raw(String(previous?.secure_delete ?? 0))}`)
+			db.run(sql`PRAGMA secure_delete = ${sql.raw(`${previous?.secure_delete ?? 0}`)}`)
 		} catch {
 			// Restoring the connection setting cannot change whether the transaction committed.
 			log.error('Could not restore secure_delete after erase', { path })

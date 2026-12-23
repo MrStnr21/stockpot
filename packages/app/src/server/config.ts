@@ -157,6 +157,7 @@ export class ConfigError extends Error {
 
 /** One line per invalid variable. Only the value's length is shown, in case a secret went into it. */
 function describeIssue(issue: v.BaseIssue<unknown>) {
+	// oxlint-disable-next-line configg/prefer-template-coercion -- The input may be any type, and a template literal throws on a symbol.
 	const { length } = String(issue.input)
 
 	return `- ${v.getDotPath(issue) ?? 'environment'} ${issue.message}, got ${length} characters`

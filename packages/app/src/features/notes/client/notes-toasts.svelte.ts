@@ -38,7 +38,7 @@ export type ToastContent = Omit<NotesToast, 'id'>
 
 /** A counted text: the `…One` key for one, the `…Other` key otherwise. */
 export function counted(one: string, other: string, count: number): string {
-	return (count === 1 ? one : other).replaceAll('{count}', String(count))
+	return (count === 1 ? one : other).replaceAll('{count}', `${count}`)
 }
 
 export function errorToast(title: string): ToastContent {

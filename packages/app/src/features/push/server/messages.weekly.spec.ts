@@ -65,9 +65,9 @@ describe('weeklyMessage', () => {
 
 		const top = strings[`weeklyTop${suffix}`]
 			.replace('{term}', 'Kafka')
-			.replace('{count}', String(count))
+			.replace('{count}', `${count}`)
 
-		const archived = strings[`weeklyArchived${suffix}`].replace('{count}', String(count))
+		const archived = strings[`weeklyArchived${suffix}`].replace('{count}', `${count}`)
 
 		expect(message).toMatchObject({
 			title: strings.weeklyTitle.replace('{read}', '4').replace('{added}', '6'),

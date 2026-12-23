@@ -30,7 +30,7 @@ describe('POST /api/digest/:digestId/more', () => {
 		fixture.sqlite.close()
 	})
 
-	async function send(id = String(fixture.digestId), anonymous = false) {
+	async function send(id = `${fixture.digestId}`, anonymous = false) {
 		return fixture.send(POST, {
 			method: 'POST',
 			path: `${id}/more`,
@@ -50,7 +50,7 @@ describe('POST /api/digest/:digestId/more', () => {
 
 	it('answers 409 when a different digest is current', async () => {
 		const old = await digestRowFactory.transient({ db: fixture.db }).create({ day: '2026-11-18' })
-		const response = await send(String(old.id))
+		const response = await send(`${old.id}`)
 
 		expect(response.status).toBe(409)
 		expect(await response.json()).toMatchObject({ error: { code: 'not_current' } })

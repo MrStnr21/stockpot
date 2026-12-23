@@ -108,7 +108,7 @@ export function testNoticeText(
 	strings: Pick<SettingsMessages, 'testOutcome' | 'engineState' | 'errors'>,
 ): string {
 	if (notice.kind === 'too_soon') {
-		return strings.testOutcome.tooSoon.replaceAll('{seconds}', String(notice.seconds))
+		return strings.testOutcome.tooSoon.replaceAll('{seconds}', `${notice.seconds}`)
 	}
 
 	const texts = {

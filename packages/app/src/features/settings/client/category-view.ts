@@ -44,7 +44,7 @@ export function categorySubtitle(
 
 	return (noteCount === 1 ? strings.rowOne : strings.row)
 		.replaceAll('{format}', name)
-		.replaceAll('{count}', String(noteCount))
+		.replaceAll('{count}', `${noteCount}`)
 }
 
 /** What a screen reader hears after a key moves a category. */
@@ -55,8 +55,8 @@ export function positionText(
 ): string {
 	return template
 		.replaceAll('{name}', name)
-		.replaceAll('{n}', String(index + 1))
-		.replaceAll('{total}', String(total))
+		.replaceAll('{n}', `${index + 1}`)
+		.replaceAll('{total}', `${total}`)
 }
 
 const arrowSteps = new Map([

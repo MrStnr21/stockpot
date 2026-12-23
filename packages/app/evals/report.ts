@@ -240,20 +240,20 @@ export function renderMarkdown(report: EvalReport): string {
 
 	const formatRows = Object.entries(byFormat).map(([format, stats]) => [
 		format,
-		String(stats.calls),
+		`${stats.calls}`,
 		percent(stats.passRate),
-		String(stats.calls - stats.errors),
-		String(stats.errors),
+		`${stats.calls - stats.errors}`,
+		`${stats.errors}`,
 		formatDuration(stats.p50Ms),
 		formatDuration(stats.p95Ms),
 	])
 
 	const checkRows = Object.entries(byCheck).map(([check, stats]) => [
 		check,
-		String(stats.applied),
-		String(stats.passed),
-		String(stats.failed),
-		String(stats.unverifiable),
+		`${stats.applied}`,
+		`${stats.passed}`,
+		`${stats.failed}`,
+		`${stats.unverifiable}`,
 		percent(stats.passRate),
 	])
 

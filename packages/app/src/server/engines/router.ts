@@ -76,7 +76,7 @@ export function resolveRoute(
 	agentCommand: string | null,
 ): Route {
 	const override =
-		task === 'suggest' || categoryId === null ? undefined : routing.categories[String(categoryId)]
+		task === 'suggest' || categoryId === null ? undefined : routing.categories[`${categoryId}`]
 
 	const tier = override?.tier ?? defaultTier(task, format)
 	const configured = configuredEngines(engines, agentCommand)

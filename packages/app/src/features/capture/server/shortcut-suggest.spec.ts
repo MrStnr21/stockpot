@@ -42,7 +42,7 @@ describe('Shortcut private suggestions', () => {
 						delayMs: 0,
 						answer: fails
 							? new EngineError({ kind: 'auth' }, 'Suggestion unavailable')
-							: { categories: [String(category.id)], senses: [], language: 'en' },
+							: { categories: [`${category.id}`], senses: [], language: 'en' },
 					}),
 				})
 

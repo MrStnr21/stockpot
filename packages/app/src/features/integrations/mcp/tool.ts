@@ -70,7 +70,7 @@ function argumentIssue(issue: v.BaseIssue<unknown>): string {
 	// Valibot includes the unknown key and may quote the caller's value in its default message.
 	const unexpected = issue.type === 'strict_object' && issue.expected === 'never'
 	const items = unexpected ? issue.path?.slice(0, -1) : issue.path
-	const path = items?.map(({ key }) => String(key)).join('.')
+	const path = items?.map(({ key }) => key).join('.')
 	const field = path === undefined || path === '' ? 'arguments' : path
 
 	return unexpected

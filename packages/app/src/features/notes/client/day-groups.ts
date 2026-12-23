@@ -68,7 +68,7 @@ export function groupByDay(rows: readonly NoteRow[], options: DayGroupOptions): 
 		const created = Date.parse(row.createdAt)
 		const day = calendarDay(parts, created)
 		const daysAgo = today - day.index
-		let key = `${day.year}-${String(day.month).padStart(2, '0')}`
+		let key = `${day.year}-${`${day.month}`.padStart(2, '0')}`
 		let label: string | null = null
 
 		if (daysAgo <= 0) {
