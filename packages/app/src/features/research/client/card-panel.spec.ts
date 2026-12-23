@@ -258,23 +258,6 @@ describe('card panel', () => {
 			])
 		})
 
-		it('offers Notion before Delete only when the page turns it on', () => {
-			const view = boardCard('vocabulary', 'ready')
-
-			expect(cardLayout(view, 1, 'add').actions?.map(({ key }) => key)).toEqual([
-				'got',
-				'deeper',
-				'keep',
-				'notion',
-				'delete',
-			])
-			expect(cardLayout(view, 1, 'in').actions?.[3]).toEqual({
-				key: 'notion',
-				disabled: false,
-				pressed: true,
-			})
-		})
-
 		it('shows level 1 when a deeper level is picked before level 1 exists', () => {
 			expect(cardLayout(boardCard('brief', 'queued'), 3).panel).toMatchObject({ depth: 1 })
 		})

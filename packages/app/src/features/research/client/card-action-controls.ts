@@ -10,10 +10,10 @@ import type { ActionKey, ActionView, CardLayout } from './card-panel'
 export interface ActionControl {
 	readonly key: ActionKey
 	readonly label: string
-	readonly icon: 'check' | 'deeper' | 'bookmark' | 'plus' | 'trash'
+	readonly icon: 'check' | 'deeper' | 'bookmark' | 'trash'
 	readonly tone: 'default' | 'accent'
 	readonly disabled: boolean
-	readonly action: CardAction | null
+	readonly action: CardAction
 }
 
 function actionControl(
@@ -55,19 +55,6 @@ function actionControl(
 				tone: pressed ? 'accent' : 'default',
 				disabled,
 				action: { kind: 'keep' },
-			}
-		}
-
-		case 'notion': {
-			const label = pressed ? strings.inNotion : strings.notion
-
-			return {
-				key,
-				label,
-				icon: pressed ? 'check' : 'plus',
-				tone: 'default',
-				disabled: true,
-				action: null,
 			}
 		}
 

@@ -11,7 +11,7 @@ import { notesChangedEvent } from '#/lib/events'
 import type { CardView } from '../shared/card-view'
 import { sendAction, type ActionKind, type ActionOutcome, type CardAction } from './card-actions'
 import { createCardApi, type CardApi, type CardResult, type JsonFetch } from './card-api'
-import { cardLayout, type CardLayout, type Depth, type NotionState } from './card-panel'
+import { cardLayout, type CardLayout, type Depth } from './card-panel'
 import { CardLoads, refetches, settlement, type GoneState } from './card-settle'
 import type { CardStrings } from './card-text'
 import { CardToasts } from './card-toasts.svelte'
@@ -34,7 +34,6 @@ export interface CardControllerOptions extends CardPollerOptions {
 	readonly initial: CardView | null
 	readonly strings: CardStrings
 	readonly fetch: JsonFetch
-	readonly notion?: NotionState
 	readonly signIn?: () => void
 	/** Tells the page its notes changed; by default it sends `notesChangedEvent`. */
 	readonly notesChanged?: () => void
@@ -79,8 +78,6 @@ export class CardController {
 	#noteId: number | null
 
 	public constructor(options: CardControllerOptions) {
-		const notion = options.notion ?? 'off'
-
 		this.#api = createCardApi({ fetch: options.fetch })
 		this.#loads = new CardLoads(this.#api)
 		this.#strings = options.strings
@@ -93,7 +90,7 @@ export class CardController {
 		}
 
 		this.layout = $derived(
-			this.state.kind === 'card' ? cardLayout(this.state.view, this.picked, notion) : null,
+			this.state.kind === 'card' ? cardLayout(this.state.view, this.picked) : null,
 		)
 		this.canAct = $derived(this.running === null && !this.loading)
 		this.#poller = cardPoller(

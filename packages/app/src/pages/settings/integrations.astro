@@ -41,9 +41,7 @@ const auth = await instanceAuth()
  * so the cards say only whether one could connect. */
 const hasDevice = auth.devices.list().length > 0
 
-// Notion arrives in a later version (M10); its card only says what it will do.
 const integrations = [
-	{ key: 'notion', icon: 'book', name: s.notion, text: s.notionText, status: s.notAvailable },
 	{
 		key: 'telegram',
 		icon: 'send',
@@ -82,7 +80,7 @@ const integrations = [
 		<h1 class="font-ui text-title-l md:pt-2">{s.title}</h1>
 		<p class="-mt-2 font-ui text-body-compact text-ink-2">{s.intro}</p>
 		<div class="flex flex-col gap-3">
-			{integrations.map(({ key, icon, name, text, status, ...rest }) => (
+			{integrations.map(({ key, icon, name, text, status, guide }) => (
 				<article
 					aria-labelledby={`integration-${key}`}
 					class="flex flex-col gap-2.5 rounded-lg border border-line bg-surface px-4 py-3.5 font-ui"
@@ -97,21 +95,19 @@ const integrations = [
 						<Badge>{status}</Badge>
 					</div>
 					<p class="text-body-compact text-ink-2">{text}</p>
-					{'guide' in rest && (
-						<div class="flex flex-wrap gap-2">
-							<Button
-								variant="ghost"
-								size="sm"
-								icon="external"
-								href={rest.guide}
-								target="_blank"
-								rel="noopener noreferrer"
-								aria-describedby={`integration-${key}`}
-							>
-								{s.howToSetUp}
-							</Button>
-						</div>
-					)}
+					<div class="flex flex-wrap gap-2">
+						<Button
+							variant="ghost"
+							size="sm"
+							icon="external"
+							href={guide}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-describedby={`integration-${key}`}
+						>
+							{s.howToSetUp}
+						</Button>
+					</div>
 				</article>
 			))}
 		</div>

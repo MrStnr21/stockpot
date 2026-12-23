@@ -32,8 +32,6 @@ export const cardRu: CardMessages = {
 	deeper: 'Глубже',
 	keep: 'Сохранить',
 	kept: 'Сохранено',
-	notion: 'Notion',
-	inNotion: 'В Notion',
 	delete: 'Удалить',
 	researchNow: 'Исследовать сейчас',
 	tryAgain: 'Попробовать снова',

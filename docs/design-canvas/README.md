@@ -87,6 +87,9 @@ in the last comments of [DES-1](https://github.com/MrStnr21/stockpot/issues/8),
 
 - **State** is drawn with `data-state` and ARIA attributes (pressed, disabled, `aria-busy` for
   loading), as the styling guideline asks, and token names follow Tailwind 4 theme variables.
+- **Notion export is cancelled**
+  ([#208](https://github.com/MrStnr21/stockpot/issues/208)): the boards still draw its card action,
+  list button and settings, but the app does not build them.
 
 ## Boards
 

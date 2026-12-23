@@ -42,7 +42,6 @@ test.describe('settings integrations', () => {
 				'href',
 				/\/docs\/install\/mac-quick-action\.md$/u,
 			)
-			await expect(page.getByRole('article', { name: 'Notion' })).toContainText('Not available yet')
 		} finally {
 			await server.stop()
 		}
