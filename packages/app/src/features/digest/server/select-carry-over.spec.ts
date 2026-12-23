@@ -107,8 +107,8 @@ describe('selectDigest', () => {
 		const first = await noteWithCard()
 		const next = await noteWithCard()
 
-		expect(select()).toMatchObject({ noteIds: [alreadyShown, first], carriedOver: [next] })
-		expect(showingTimes()).toEqual([earlier, scheduledAt, null])
+		expect(select()).toMatchObject({ noteIds: [first, next], carriedOver: [alreadyShown] })
+		expect(showingTimes()).toEqual([earlier, scheduledAt, scheduledAt])
 	})
 
 	it('keeps the stored items and positions when a note was acted on and another became ready', async () => {

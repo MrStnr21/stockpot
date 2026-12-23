@@ -105,11 +105,7 @@ export class TodayController {
 		this.#refreshing = null
 	}
 
-	public async refresh(): Promise<void> {
-		if (this.#offline) {
-			return
-		}
-
+	public async refresh(): Promise<boolean> {
 		this.#stopRefresh()
 
 		const abort = new AbortController()
@@ -118,7 +114,7 @@ export class TodayController {
 		const result = await this.#api.today(abort.signal)
 
 		if (abort.signal.aborted) {
-			return
+			return false
 		}
 
 		this.#refreshing = null
@@ -128,6 +124,8 @@ export class TodayController {
 		} else if (result.kind === 'unauthorized') {
 			this.#signIn()
 		}
+
+		return result.kind === 'ok'
 	}
 
 	public async more(): Promise<void> {

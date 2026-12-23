@@ -47,6 +47,15 @@ export function groupOf(candidate: DigestCandidate, bound: Date): DigestGroup {
 	return 'rest'
 }
 
+/*
+ * A shown unread note waits behind the notes never shown. Its group must not lift it over them: a
+ * full digest of private or expiring notes would otherwise return unchanged until they are archived.
+ * A repeat keeps its place, since the owner captured its term again.
+ */
+function isCarriedOver({ isRepeat, firstShownAt }: DigestCandidate): boolean {
+	return !isRepeat && firstShownAt !== null
+}
+
 function compareDates(left: Date | null, right: Date | null): number {
 	if (left === right) {
 		return 0
@@ -63,7 +72,7 @@ function compareDates(left: Date | null, right: Date | null): number {
 	return left.getTime() - right.getTime()
 }
 
-/** Orders by group and precedence without mutating the input. */
+/** Orders new notes before carried-over ones, then by group and precedence, without mutating the input. */
 export function orderDigest(
 	candidates: readonly DigestCandidate[],
 	options: { readonly limit: number; readonly expiringBefore: Date },
@@ -73,6 +82,12 @@ export function orderDigest(
 		.toSorted((left, right) => {
 			const { candidate: leftNote, group } = left
 			const { candidate: rightNote } = right
+
+			const carriedOver = Number(isCarriedOver(leftNote)) - Number(isCarriedOver(rightNote))
+
+			if (carriedOver !== 0) {
+				return carriedOver
+			}
 
 			if (group !== right.group) {
 				return groupRank[group] - groupRank[right.group]

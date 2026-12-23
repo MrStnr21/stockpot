@@ -43,8 +43,7 @@ export const todayRu: Messages['today'] = {
 	undoNote: 'Отменить действие для «{title}»',
 	tomorrowTitle: 'На завтра осталось ещё {count}',
 	tomorrowWithTerms: 'На завтра осталось ещё {count}: {terms}.',
-	tomorrowRule:
-		'Дневной лимит — {limit}. Завтра сначала пойдут повторы, затем карточки, у которых скоро истекает срок.',
+	tomorrowRule: 'Дневной лимит — {limit}. Завтра сначала пойдут повторы, затем новые заметки.',
 	readMore: 'Читать сейчас',
 	allReadTitle: 'Всё прочитано',
 	allReadCards: {

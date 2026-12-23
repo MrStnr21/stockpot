@@ -64,9 +64,9 @@ describe('extendDigest', () => {
 		expect([first, second, third]).toEqual([{ added: 2 }, { added: 1 }, { added: 0 }])
 		expect(items.map(({ noteId, position, action }) => [noteId, position, action])).toEqual([
 			[stored.id, 3, null],
-			[work.id, 4, null],
-			[expiring.id, 5, null],
-			[ordinary.id, 6, null],
+			[expiring.id, 4, null],
+			[ordinary.id, 5, null],
+			[work.id, 6, null],
 		])
 		expect(shown).toEqual([
 			{ id: stored.id, at: shownAt },

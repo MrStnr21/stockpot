@@ -58,9 +58,21 @@ describe('orderDigest', () => {
 		expect(groupOf(candidate(1, { expiresAt }), bound)).toBe(group)
 	})
 
-	it('puts the earlier deadline first even when that note was created later and already shown', () => {
+	it('puts notes never shown before carried-over ones of any group, but not before a repeat', () => {
+		const shown = { firstShownAt: earlier }
+		const rest = candidate(1)
+		const carriedWork = candidate(2, { ...shown, isPrivate: true })
+		const carriedExpiring = candidate(3, { ...shown, expiresAt: expiresSoon })
+		const carriedRepeat = candidate(4, { ...shown, isRepeat: true })
+
+		expect(
+			orderDigest([carriedExpiring, carriedWork, rest, carriedRepeat], options).selected,
+		).toEqual([carriedRepeat, rest, carriedWork, carriedExpiring])
+	})
+
+	it('puts the earlier deadline first even when that note was created later', () => {
 		const expiresLater = candidate(1, { expiresAt: expiresSoon })
-		const expiresEarlier = candidate(2, { expiresAt: later, firstShownAt: later, createdAt: later })
+		const expiresEarlier = candidate(2, { expiresAt: later, createdAt: later })
 
 		expect(orderDigest([expiresLater, expiresEarlier], options).selected).toEqual([
 			expiresEarlier,
