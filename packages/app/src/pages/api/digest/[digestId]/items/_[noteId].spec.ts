@@ -42,8 +42,8 @@ describe('POST and DELETE /api/digest/:digestId/items/:noteId', () => {
 			query?: string
 		} = {},
 	) {
-		const digestId = String(input.digestId ?? fixture.digestId)
-		const noteId = String(input.noteId ?? fixture.noteId)
+		const digestId = `${input.digestId ?? fixture.digestId}`
+		const noteId = `${input.noteId ?? fixture.noteId}`
 
 		return fixture.send(method === 'POST' ? POST : DELETE, {
 			method,

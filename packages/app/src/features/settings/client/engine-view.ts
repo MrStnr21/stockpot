@@ -204,8 +204,8 @@ export function testResultLine(
 /** Today's successful calls: "{n} suggestions and {m} cards today". */
 export function todayLine(overview: EngineOverview, strings: EngineStrings): string {
 	return strings.today
-		.replaceAll('{suggestions}', String(overview.today.suggestions))
-		.replaceAll('{cards}', String(overview.today.cards))
+		.replaceAll('{suggestions}', `${overview.today.suggestions}`)
+		.replaceAll('{cards}', `${overview.today.cards}`)
 }
 
 /**
@@ -232,8 +232,8 @@ export function engineMeta(
 
 	return strings.engines.meta
 		.replaceAll('{when}', when)
-		.replaceAll('{suggestions}', String(overview.today.suggestions))
-		.replaceAll('{cards}', String(overview.today.cards))
+		.replaceAll('{suggestions}', `${overview.today.suggestions}`)
+		.replaceAll('{cards}', `${overview.today.cards}`)
 }
 
 /** A fallback row's subtitle, as the router reads the order. */

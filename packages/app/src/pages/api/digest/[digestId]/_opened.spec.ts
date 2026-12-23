@@ -34,7 +34,7 @@ describe('POST /api/digest/:digestId/opened', () => {
 		fixture.sqlite.close()
 	})
 
-	async function send(id = String(fixture.digestId), anonymous = false) {
+	async function send(id = `${fixture.digestId}`, anonymous = false) {
 		return fixture.send(POST, {
 			method: 'POST',
 			path: `${id}/opened`,
@@ -50,7 +50,7 @@ describe('POST /api/digest/:digestId/opened', () => {
 	it('answers 401, 400 and 404 without marking the current digest', async () => {
 		const anonymous = await send(undefined, true)
 		const invalid = await send('-1')
-		const missing = await send(String(fixture.digestId + 1))
+		const missing = await send(`${fixture.digestId + 1}`)
 
 		expect([anonymous.status, invalid.status, missing.status]).toEqual([401, 400, 404])
 		expect(await invalid.json()).toMatchObject({ error: { code: 'invalid_id' } })

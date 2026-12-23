@@ -80,7 +80,7 @@ describe('POST /api/suggest', () => {
 	const router = {
 		async suggest<TSchema extends v.GenericSchema>(input: SuggestInput<TSchema>) {
 			const output = parseOutput(input.output, {
-				categories: [String(categoryId)],
+				categories: [`${categoryId}`],
 				senses: [],
 				language: 'en',
 			})

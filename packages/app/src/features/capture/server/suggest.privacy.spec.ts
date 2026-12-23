@@ -23,7 +23,7 @@ const settings = configuredSettingsFactory.build()
 
 async function suggest<TSchema extends v.GenericSchema>(input: SuggestInput<TSchema>) {
 	const output = parseOutput(input.output, {
-		categories: [String(category.id)],
+		categories: [`${category.id}`],
 		senses: [],
 		language: 'en',
 	})

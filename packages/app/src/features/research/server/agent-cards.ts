@@ -185,7 +185,7 @@ function describeIssue(issue: v.BaseIssue<unknown>): string {
 	// Strict-object issues carry the caller's unknown property name as their last path segment.
 	const unexpected = issue.type === 'strict_object' && issue.expected === 'never'
 	const pathItems = unexpected ? issue.path?.slice(0, -1) : issue.path
-	const path = pathItems?.map(({ key }) => String(key)).join('.')
+	const path = pathItems?.map(({ key }) => key).join('.')
 	const field = path === undefined || path === '' ? 'card' : `card.${path}`
 
 	return unexpected

@@ -264,7 +264,7 @@ export function createInstanceEraser(): InstanceEraser {
 		if (confirmation.status === 'throttled') {
 			const response = jsonError(429, { code: 'throttled', message: 'Try again later.' })
 
-			response.headers.set('retry-after', String(confirmation.retryAfter))
+			response.headers.set('retry-after', `${confirmation.retryAfter}`)
 
 			return response
 		}

@@ -88,7 +88,7 @@ function channelLink(origin: Origin | undefined): string | null {
 		return webUrl(`https://t.me/${username}/${origin.message_id}`)
 	}
 
-	const privateChannel = /^-100(?<identifier>0*[1-9]\d*)$/u.exec(String(id))?.groups?.identifier
+	const privateChannel = /^-100(?<identifier>0*[1-9]\d*)$/u.exec(`${id}`)?.groups?.identifier
 
 	return privateChannel === undefined
 		? null

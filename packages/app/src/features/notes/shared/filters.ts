@@ -68,7 +68,7 @@ export function filtersToParams(filters: NoteFilters): URLSearchParams {
 	}
 
 	if (filters.categoryId !== null) {
-		params.set('categoryId', String(filters.categoryId))
+		params.set('categoryId', `${filters.categoryId}`)
 	}
 
 	if (filters.q !== '') {

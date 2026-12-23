@@ -95,6 +95,7 @@ export async function recordRun<TOutput>(
 			} catch (error) {
 				log.error(`Could not record the ${engine} run`, {
 					engine,
+					// oxlint-disable-next-line configg/prefer-template-coercion -- A thrown value may be a symbol, and a template literal throws on one.
 					error: error instanceof Error ? error : String(error),
 				})
 			}

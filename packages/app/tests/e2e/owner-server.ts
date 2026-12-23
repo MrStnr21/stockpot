@@ -57,7 +57,7 @@ interface OwnerServer {
  * both; every spec file that starts one takes an offset no other uses.
  */
 export function ownerServer(offset: number): OwnerServer {
-	const port = String(Number(env.E2E_PORT ?? '4400') + offset)
+	const port = `${Number(env.E2E_PORT ?? '4400') + offset}`
 
 	const origin = `http://127.0.0.1:${port}`
 

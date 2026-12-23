@@ -46,8 +46,8 @@ describe('createSuggester', () => {
 	let calls: Mock<typeof reply>
 
 	async function reply<TSchema extends v.GenericSchema>(input: SuggestInput<TSchema>) {
-		const id = String(category.id)
-		const other = String(second.id)
+		const id = `${category.id}`
+		const other = `${second.id}`
 
 		const output = parseOutput(input.output, {
 			categories: [id, other, id],
@@ -148,8 +148,8 @@ describe('createSuggester', () => {
 			note: { ...request, text: text.trim(), term },
 		})
 		expect(input.categories.slice(0, 2)).toEqual([
-			{ id: String(category.id), name: category.name, hint: formatHints.comparison },
-			{ id: String(second.id), name: second.name, hint: null },
+			{ id: `${category.id}`, name: category.name, hint: formatHints.comparison },
+			{ id: `${second.id}`, name: second.name, hint: null },
 		])
 	})
 

@@ -18,7 +18,7 @@
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
 		"@astrojs/markdown-satteri": "^0.5.0",
-		"@configg/bases": "^0.1.18",
+		"@configg/bases": "^0.1.20",
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
 		"@stockpot/ui": "workspace:*",
 		"@tailwindcss/vite": "^4.3.5",

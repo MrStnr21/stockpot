@@ -90,6 +90,6 @@ describe('settingsChangeSchema', () => {
 	])('never quotes a key that is %s', (_name, key) => {
 		const issues = issuesOf({ engines: { gemini: { apiKey: key } } })
 
-		expect(issues.map(({ message }) => message.includes(String(key)))).toEqual([false])
+		expect(issues.map(({ message }) => message.includes(`${key}`))).toEqual([false])
 	})
 })

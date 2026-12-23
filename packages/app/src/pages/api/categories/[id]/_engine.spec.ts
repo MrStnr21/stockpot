@@ -65,7 +65,7 @@ describe('PUT /api/categories/:id/engine', () => {
 	async function categoryId(format: FormatId = 'technology') {
 		const { id } = await categoryRowFactory.transient({ db }).create({ format })
 
-		return String(id)
+		return `${id}`
 	}
 
 	it.each([

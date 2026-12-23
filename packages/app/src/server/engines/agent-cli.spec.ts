@@ -36,13 +36,14 @@ ${printAnswer}`,
 cat > "$1/stdin"
 ${printAnswer}`,
 	'wrapped.sh': `printf '%s' '${JSON.stringify(wrapped)}'`,
-	'not-json.sh': `printf 'Thinking about it...'`,
-	'wrong-shape.sh': `printf '%s' '{"categories":[],"senses":[],"language":"en"}'`,
-	'limit.sh': `printf '%s' '{"error":{"kind":"rate_limited","resets_at":"2026-11-19T15:00:00Z"}}'; exit 1`,
-	'limit-no-reset.sh': `printf '%s' '{"error":{"kind":"rate_limited"}}'; exit 1`,
-	'login.sh': `printf '%s' '{"error":{"kind":"auth"}}'; exit 1`,
-	'crash.sh': `pwd > "$1/cwd"; echo 'out of memory' >&2; exit 3`,
-	'hang.sh': `pwd > "$1/cwd"; echo $$ > "$1/pid"; exec sleep 30`,
+	'not-json.sh': "printf 'Thinking about it...'",
+	'wrong-shape.sh': 'printf \'%s\' \'{"categories":[],"senses":[],"language":"en"}\'',
+	'limit.sh':
+		'printf \'%s\' \'{"error":{"kind":"rate_limited","resets_at":"2026-11-19T15:00:00Z"}}\'; exit 1',
+	'limit-no-reset.sh': 'printf \'%s\' \'{"error":{"kind":"rate_limited"}}\'; exit 1',
+	'login.sh': 'printf \'%s\' \'{"error":{"kind":"auth"}}\'; exit 1',
+	'crash.sh': 'pwd > "$1/cwd"; echo \'out of memory\' >&2; exit 3',
+	'hang.sh': 'pwd > "$1/cwd"; echo $$ > "$1/pid"; exec sleep 30',
 	'slow.sh': `echo start >> "$1/log"; sleep 0.1; echo end >> "$1/log"; ${printAnswer}`,
 }
 

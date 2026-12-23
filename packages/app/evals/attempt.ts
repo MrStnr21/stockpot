@@ -50,6 +50,7 @@ export async function attempt<T>(
 		const elapsedMs = clock.now() - startedAt
 
 		if (!(error instanceof EngineError)) {
+			// oxlint-disable-next-line configg/prefer-template-coercion -- A thrown value may be a symbol, and a template literal throws on one.
 			const message = error instanceof Error ? error.message : String(error)
 
 			return { answer: null, failure: { kind: 'error', message, engineFailure: null }, elapsedMs }

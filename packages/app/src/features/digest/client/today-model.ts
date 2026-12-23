@@ -70,7 +70,7 @@ export function labels(progress: TodayProgress, locale: Locale): ProgressLabels 
 	const { total, read, openMinutes, totalMinutes, allRead } = progress
 
 	function counts(text: string) {
-		return text.replace('{read}', String(read)).replace('{total}', String(total))
+		return text.replace('{read}', `${read}`).replace('{total}', `${total}`)
 	}
 
 	const minutes = allRead ? totalMinutes : openMinutes
@@ -79,7 +79,7 @@ export function labels(progress: TodayProgress, locale: Locale): ProgressLabels 
 	return {
 		read: counts(strings.progressRead),
 		count: counts(strings.progressCount),
-		time: (allRead ? strings.progressDone : remaining).replace('{minutes}', String(minutes)),
+		time: (allRead ? strings.progressDone : remaining).replace('{minutes}', `${minutes}`),
 	}
 }
 
@@ -87,7 +87,7 @@ export function reasonLabel(reason: TodayReason, locale: Locale, timeZone: strin
 	const strings = t(locale).today
 
 	if (reason.kind === 'repeat') {
-		return strings.reasonRepeat.replace('{level}', String(reason.level))
+		return strings.reasonRepeat.replace('{level}', `${reason.level}`)
 	}
 
 	if (reason.kind === 'leaves') {
@@ -122,7 +122,7 @@ export function doneLabel(item: DoneRow, locale: Locale): string {
 	const strings = t(locale).today
 
 	return item.action === 'deeper' && item.deeperLevel !== null
-		? strings.doneLevel.replace('{level}', String(item.deeperLevel))
+		? strings.doneLevel.replace('{level}', `${item.deeperLevel}`)
 		: strings.done[item.action]
 }
 
@@ -175,7 +175,7 @@ export function allReadSummary(view: TodayView, locale: Locale): AllReadSummary 
 		.map(({ card }) => card.title)
 
 	return {
-		cards: pluralForm(locale, count, strings.allReadCards).replace('{count}', String(count)),
+		cards: pluralForm(locale, count, strings.allReadCards).replace('{count}', `${count}`),
 		deeper:
 			deeper.length === 0
 				? null
@@ -186,7 +186,7 @@ export function allReadSummary(view: TodayView, locale: Locale): AllReadSummary 
 			tomorrow.count === 0
 				? null
 				: (tomorrow.terms.length === 0 ? strings.tomorrowTitle : strings.tomorrowWithTerms)
-						.replace('{count}', String(tomorrow.count))
+						.replace('{count}', `${tomorrow.count}`)
 						.replace('{terms}', () => list.format(tomorrow.terms)),
 	}
 }

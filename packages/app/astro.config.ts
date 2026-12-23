@@ -113,10 +113,9 @@ function backpressure(): AstroIntegration {
 										}
 
 										replaced = true
-										const wait = `function stockpotDrain(d){return new Promise((r)=>{if(d.destroyed)return r();const done=()=>{d.off("drain",done);d.off("close",done);r()};d.on("drain",done);d.on("close",done)})}`
 
 										return {
-											code: `${code.replace(writeChunk, 'if (!destination.write(result.value)) await stockpotDrain(destination);')}\n${wait}\n`,
+											code: `${code.replace(writeChunk, 'if (!destination.write(result.value)) await stockpotDrain(destination);')}\nfunction stockpotDrain(d){return new Promise((r)=>{if(d.destroyed)return r();const done=()=>{d.off("drain",done);d.off("close",done);r()};d.on("drain",done);d.on("close",done)})}\n`,
 											map: null,
 										}
 									},

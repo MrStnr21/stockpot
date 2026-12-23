@@ -42,7 +42,7 @@ export const baseOverviewSchema = v.object({
 
 function pageSearch(query: BasePageQuery): string {
 	const params = new URLSearchParams(
-		'q' in query ? { q: query.q } : { categoryId: String(query.categoryId) },
+		'q' in query ? { q: query.q } : { categoryId: `${query.categoryId}` },
 	)
 
 	if (query.cursor !== null) {

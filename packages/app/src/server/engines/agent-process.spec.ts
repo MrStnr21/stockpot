@@ -65,7 +65,7 @@ const hang = 'echo $$ > pid; exec sleep 30'
 describe('agent-process', () => {
 	describe('splitWords', () => {
 		it('splits on whitespace and keeps quoted spaces', () => {
-			expect(splitWords(`agent  --flag "two words" 'it''s' {schema_file}`)).toEqual([
+			expect(splitWords("agent  --flag \"two words\" 'it''s' {schema_file}")).toEqual([
 				'agent',
 				'--flag',
 				'two words',
@@ -83,7 +83,7 @@ describe('agent-process', () => {
 		})
 
 		it('rejects an unclosed quote', () => {
-			expect(() => splitWords(`agent "open`)).toThrow('unclosed " quote')
+			expect(() => splitWords('agent "open')).toThrow('unclosed " quote')
 		})
 	})
 
@@ -148,7 +148,9 @@ describe('agent-process', () => {
 				jest.useFakeTimers()
 				signals = join(cwd, 'signals')
 
-				const trapping = `trap 'echo INT >> signals' INT; trap 'echo TERM >> signals' TERM; echo $$ > pid; while :; do sleep 1; done`
+				const trapping =
+					"trap 'echo INT >> signals' INT; trap 'echo TERM >> signals' TERM; echo $$ > pid; while :; do sleep 1; done"
+
 				const running = run(trapping, { timeoutMs: 3000 })
 
 				pid = await pidIn(cwd)

@@ -100,7 +100,7 @@ describe('listNotes and countNotes on a database file', () => {
 		const cases = {
 			'no filter': {},
 			'a status': { status: 'ready' },
-			'a category': { categoryId: String(categoryId) },
+			'a category': { categoryId: `${categoryId}` },
 			'a search': { q: word.slice(0, 3) },
 		}
 

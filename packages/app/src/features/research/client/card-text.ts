@@ -24,7 +24,7 @@ export interface TextContext {
 
 /** A counted text: the `…One` key for one, the `…Other` key otherwise. */
 export function counted(one: string, other: string, count: number): string {
-	return (count === 1 ? one : other).replaceAll('{count}', String(count))
+	return (count === 1 ? one : other).replaceAll('{count}', `${count}`)
 }
 
 export function fill(text: string, values: Readonly<Record<string, string>>): string {
@@ -250,7 +250,7 @@ export function metaLine(view: CardView, panel: BlocksPanel, context: TextContex
 	const { card, depth } = panel
 
 	const byline = fill(strings[bylineKey(view, card, depth)], {
-		level: String(depth),
+		level: `${depth}`,
 		engine: engineName(strings, card.engine),
 		time: dateTime(card.createdAt, context),
 	})

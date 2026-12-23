@@ -42,7 +42,7 @@ const day = requestedDay(Astro.url.searchParams.get('day'), today)
 
 const summary = weeklySummary(db, { day, timeZone, today: today.toString() })
 
-const title = strings.today.week.title.replace('{week}', String(summary.range.week))
+const title = strings.today.week.title.replace('{week}', `${summary.range.week}`)
 
 const formatRange = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
 	day: 'numeric',

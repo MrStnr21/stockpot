@@ -247,7 +247,7 @@ export function createSuggester({
 			const text = note.text.trim()
 
 			const choices = rows.map(({ id, name, format }) => ({
-				id: String(id),
+				id: `${id}`,
 				name,
 				hint: categoryHint(name, format),
 			}))

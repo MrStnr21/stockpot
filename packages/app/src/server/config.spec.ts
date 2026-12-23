@@ -16,6 +16,7 @@ function failureOf(source: Record<string, string>) {
 
 		return ''
 	} catch (error) {
+		// oxlint-disable-next-line configg/prefer-template-coercion -- A thrown value may be a symbol, and a template literal throws on one.
 		return error instanceof ConfigError ? error.message : `not a ConfigError: ${String(error)}`
 	}
 }
@@ -109,7 +110,7 @@ describe('parseConfig', () => {
 		it.each([
 			'0',
 			'-1',
-			String(2 ** 52 + 1),
+			`${2 ** 52 + 1}`,
 			'not-an-id',
 			'1,,2',
 			Array.from({ length: 21 }, (_, index) => index + 1).join(','),

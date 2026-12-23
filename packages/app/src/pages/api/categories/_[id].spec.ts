@@ -26,7 +26,7 @@ describe('/api/categories/:id', () => {
 		send = categoryRequests(db)
 		spyOn(instance, 'instanceDb').mockResolvedValue(db)
 		;({ id } = await categoryRowFactory.transient({ db }).create())
-		segment = String(id)
+		segment = `${id}`
 	})
 
 	afterEach(() => {

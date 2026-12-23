@@ -32,8 +32,7 @@ function kickerOf(head: Head): string | undefined {
 	const numbered = head.step === null || head.step === 'done' ? null : head.step
 
 	return (
-		head.kicker ??
-		(numbered === null ? undefined : strings.stepOf.replaceAll('{n}', String(numbered)))
+		head.kicker ?? (numbered === null ? undefined : strings.stepOf.replaceAll('{n}', `${numbered}`))
 	)
 }
 

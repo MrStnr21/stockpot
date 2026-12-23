@@ -19,7 +19,7 @@ test.describe('cross-site requests', () => {
 
 	test('lets a form post from the public origin through', async ({ request }) => {
 		const response = await request.post('/', {
-			headers: { origin: String(test.info().project.use.baseURL) },
+			headers: { origin: `${test.info().project.use.baseURL}` },
 			form: { note: 'Bun' },
 		})
 

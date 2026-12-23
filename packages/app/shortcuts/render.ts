@@ -38,7 +38,7 @@ function element(value: PlistValue, depth: number): string {
 	}
 
 	if (isPlistArray(value)) {
-		const children = value.map((child: PlistValue) => element(child, depth + 1))
+		const children = value.map((child) => element(child, depth + 1))
 
 		return [`${indent}<array>`, ...children, `${indent}</array>`].join('\n')
 	}

@@ -157,7 +157,7 @@ async function deliver(
 		signal: AbortSignal.timeout(requestTimeoutMs),
 		headers: {
 			authorization: await delivery.authorize(subscription),
-			ttl: String(message.ttl),
+			ttl: `${message.ttl}`,
 			urgency: message.urgency,
 			...(message.topic !== undefined && { topic: message.topic }),
 			'content-encoding': 'aes128gcm',

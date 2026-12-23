@@ -74,7 +74,7 @@ describe('POST /api/shortcut', () => {
 			received: engineInputs,
 			reply: () => ({
 				delayMs: 0,
-				answer: { categories: [String(categoryId)], senses: [], language: 'en' },
+				answer: { categories: [`${categoryId}`], senses: [], language: 'en' },
 			}),
 		})
 
