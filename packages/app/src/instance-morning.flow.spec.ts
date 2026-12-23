@@ -9,7 +9,6 @@ import {
 	expect,
 	it,
 	jest,
-	mock,
 	setSystemTime,
 	spyOn,
 	type Mock,
@@ -63,7 +62,6 @@ describe('the morning digest and its push', () => {
 			notify: async (notice: DigestNotice) => {
 				pushed.push(digestMessage(notice, 'en')?.body ?? '')
 			},
-			notifyWeekly: mock(),
 		})
 
 		// A second run of the same day must not notify again.

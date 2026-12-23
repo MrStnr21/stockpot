@@ -8,7 +8,6 @@ import { log } from '#/server/log'
 import { archiveByTtl } from './archive'
 import { digestNotice, type DigestNotice } from './push'
 import { selectDigest } from './select'
-import { summaryWeekday, weeklyNotice, weeklySummary, type WeeklyNotice } from './weekly'
 
 interface MorningDigestDependencies {
 	readonly db: Db
@@ -18,7 +17,6 @@ interface MorningDigestDependencies {
 	readonly researchedNow: () => ReadonlySet<number>
 	readonly minutesOf: (noteId: number) => number | null
 	readonly notify: (notice: DigestNotice) => Promise<void>
-	readonly notifyWeekly: (notice: WeeklyNotice) => Promise<void>
 }
 
 export function createMorningDigestJob({
@@ -29,7 +27,6 @@ export function createMorningDigestJob({
 	researchedNow,
 	minutesOf,
 	notify,
-	notifyWeekly,
 }: MorningDigestDependencies): JobDefinition<ScheduledRun> {
 	return {
 		kind: 'morning-digest',
@@ -64,29 +61,6 @@ export function createMorningDigestJob({
 					await notify(digestNotice(db, selection.noteIds, minutesOf))
 				} catch {
 					log.warn('Could not send the morning digest push', { day })
-				}
-			}
-
-			if (selection.created && Temporal.PlainDate.from(day).dayOfWeek === summaryWeekday) {
-				try {
-					const summary = weeklySummary(db, { day, timeZone: tz, today: day })
-					log.info('Counted the week', {
-						day,
-						added: summary.added,
-						read: summary.read,
-						kept: summary.kept,
-						unread: summary.archived.unread,
-						unseen: summary.archived.unseen,
-						repeats: summary.repeats.length,
-					})
-
-					const notice = weeklyNotice(summary)
-
-					if (notice !== null) {
-						await notifyWeekly(notice)
-					}
-				} catch {
-					log.warn('Could not send the weekly summary', { day })
 				}
 			}
 		},

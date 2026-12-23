@@ -59,8 +59,8 @@ describe('createMorningDigestJob', () => {
 		return note
 	}
 
-	async function runMorning() {
-		return morning.run({ day }, { id: 1, attempt: 1, signal: new AbortController().signal })
+	async function runMorning(on = day) {
+		return morning.run({ day: on }, { id: 1, attempt: 1, signal: new AbortController().signal })
 	}
 
 	beforeEach(async () => {
@@ -81,7 +81,6 @@ describe('createMorningDigestJob', () => {
 			researchedNow: () => researchedNow,
 			minutesOf,
 			notify,
-			notifyWeekly: mock(),
 		})
 		info = spyOn(log, 'info').mockImplementation(() => {
 			// Capture the log fields without writing to stdout.
@@ -252,6 +251,20 @@ describe('createMorningDigestJob', () => {
 		} finally {
 			await runner.stop()
 		}
+	})
+
+	it('sends one digest on Sunday with the cards still unread since Saturday', async () => {
+		setSystemTime(new Date('2026-11-21T08:30:00+09:00'))
+		const read = await noteWithCard()
+		const unread = await noteWithCard()
+		await runMorning()
+		db.update(notes).set({ status: 'read' }).where(eq(notes.id, read.id)).run()
+		setSystemTime(new Date('2026-11-22T08:30:00+09:00'))
+
+		await runMorning('2026-11-22')
+
+		expect(notify).toHaveBeenCalledTimes(2)
+		expect(notify.mock.calls[1]).toMatchObject([{ notes: [{ term: unread.text }] }])
 	})
 
 	it('does not notify for an empty selection', async () => {

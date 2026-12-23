@@ -16,6 +16,10 @@ Never fix the design here or in the code alone: the next export would undo it. E
 its boards in a **Boards** line, and its pull request is reviewed against them; the
 [styling guideline](../guidelines/styling.md#start-from-the-design-canvas) has the rule for the code.
 
+The weekly summary (DIG-7) is an exception: it was removed from the MVP in
+[DIG-8](https://github.com/MrStnr21/stockpot/issues/205). Its frames and its settings row stay in
+this export until the canvas is exported again. Do not implement them.
+
 ## What is here
 
 | Path                     | What it is                                                                                                                                                                                           |
