@@ -27,9 +27,9 @@ function noteId(params: NoteContext['params']) {
 }
 
 /**
- * Asks for the next depth level of a note's card. The body is `{}` for tonight's batch or
- * `{ now: true }` for at once. 202 when a job was queued, 200 when there is one or the last level is
- * written already. With `{ now: true, redo: 2 | 3 }` it rewrites that level's draft at once instead.
+ * Asks for the next depth level of a word's card. The body is `{}` for tonight's batch or
+ * `{ now: true }` for at once. 202 when a job was queued, 200 when there is one or no level is left,
+ * which is always so for a card that is not a word's. With `{ now: true, redo: 2 | 3 }` it rewrites that level's draft at once instead.
  */
 export const POST = route.authorized<NoteContext>(async ({ params, request }) => {
 	const id = noteId(params)

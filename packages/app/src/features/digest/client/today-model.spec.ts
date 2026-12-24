@@ -7,6 +7,7 @@ import { todayItemFactory, todayView } from '#tests/setup/today-controller'
 import {
 	allReadSummary,
 	applyOptimistic,
+	cardActions,
 	doneLabel,
 	doneRows,
 	labels,
@@ -16,6 +17,23 @@ import {
 } from './today-model'
 
 describe('Today model', () => {
+	it('offers Deeper for a word alone', () => {
+		expect(cardActions({ canGoDeeper: true })).toEqual([
+			'understood',
+			'deeper',
+			'kept',
+			'dismissed',
+		])
+		expect(cardActions({ canGoDeeper: false })).toEqual(['understood', 'kept', 'dismissed'])
+	})
+
+	it('names the level of a repeat only for a card that has levels', () => {
+		expect([
+			reasonLabel({ kind: 'repeat', level: 2 }, 'en', 'UTC'),
+			reasonLabel({ kind: 'repeat', level: null }, 'en', 'UTC'),
+		]).toEqual(['Repeat · level 2', 'Repeat'])
+	})
+
 	it('gives empty progress without an all-read state', () => {
 		expect(progressOf([])).toEqual({
 			total: 0,

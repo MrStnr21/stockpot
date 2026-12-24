@@ -58,4 +58,5 @@ export const todayCardFactory = Factory.define<Omit<TodayCard, 'reason'>>(({ seq
 	minutes: 1,
 	sense: null,
 	block: null,
+	canGoDeeper: false,
 }))

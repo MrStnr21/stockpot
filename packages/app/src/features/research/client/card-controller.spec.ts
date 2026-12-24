@@ -11,9 +11,9 @@ import type { CardAction } from './card-actions'
 const id = 7
 
 function readyCard(changes: Partial<CardView['note']> = {}): CardView {
-	return cardView('technology', {
+	return cardView('vocabulary', {
 		note: { id, status: 'ready', ...changes },
-		levels: levels({ card: levelCard('technology', 1) }),
+		levels: levels({ card: levelCard('vocabulary', 1) }),
 	})
 }
 
@@ -56,7 +56,7 @@ describe('CardController actions', () => {
 			'PATCH /api/notes/7 {"categoryId":3}',
 			'Moved to Concept',
 		],
-		[{ kind: 'deeper' }, 'POST /api/notes/7/deeper {}', 'How it works comes tonight'],
+		[{ kind: 'deeper' }, 'POST /api/notes/7/deeper {}', 'Nuance comes tonight'],
 		[{ kind: 'researchLevel' }, 'POST /api/notes/7/deeper {"now":true}', undefined],
 		[{ kind: 'research' }, 'POST /api/notes/7/research {}', undefined],
 		[{ kind: 'redo', depth: 1 }, 'POST /api/notes/7/research {}', undefined],

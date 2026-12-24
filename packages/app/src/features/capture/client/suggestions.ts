@@ -32,8 +32,8 @@ const cardSense = v.object({ sense: v.string() })
 const cardBody = v.fallback(v.nullable(cardSense), null)
 
 const lastCard = v.pipe(
-	v.object({ noteId: v.nullable(id), body: cardBody }),
-	v.transform(({ noteId, body }) => ({ noteId, sense: body?.sense ?? null })),
+	v.object({ noteId: v.nullable(id), format: v.string(), body: cardBody }),
+	v.transform(({ noteId, format, body }) => ({ noteId, format, sense: body?.sense ?? null })),
 )
 
 const historyMatch = v.object({

@@ -20,7 +20,7 @@ const category = v.object({ id: v.number() })
 
 const categoryList = v.object({ categories: v.array(category) })
 
-/** Takes every note out of its category, and makes How it works of `draft` a draft nothing rewrites. */
+/** Takes every note out of its category, and makes Nuance of `draft` a draft nothing rewrites. */
 function unfileNotes(dataDir: string, draft: number) {
 	const db = new Database(`${dataDir}/stockpot.db`)
 
@@ -58,7 +58,7 @@ test.describe('a deeper level when every category is deleted', () => {
 		await createOwner(page, server.code, password)
 		await page.setViewportSize({ width: 390, height: 844 })
 		routeToAgentCommand(server.dataDir)
-		const id = seedCards(server.dataDir).get('14')
+		const id = seedCards(server.dataDir).get('17')
 
 		if (id === undefined) {
 			throw new Error('The deeper level frame was not seeded.')
@@ -74,8 +74,8 @@ test.describe('a deeper level when every category is deleted', () => {
 		await stopServer?.()
 	})
 
-	test('says why Hands-on was not written and offers Try again', async ({ page }) => {
-		await page.getByRole('tab', { name: 'Hands-on', exact: true }).click()
+	test('says why Practice was not written and offers Try again', async ({ page }) => {
+		await page.getByRole('tab', { name: 'Practice', exact: true }).click()
 		await page.getByRole('button', { name: 'Research now', exact: true }).click()
 
 		await expect(page.getByRole('heading', { name: 'Couldn’t write this level' })).toBeVisible({
@@ -90,8 +90,8 @@ test.describe('a deeper level when every category is deleted', () => {
 		await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeEnabled()
 	})
 
-	test('says why the draft of How it works was not rewritten', async ({ page }) => {
-		await page.getByRole('tab', { name: 'How it works', exact: true }).click()
+	test('says why the draft of Nuance was not rewritten', async ({ page }) => {
+		await page.getByRole('tab', { name: 'Nuance', exact: true }).click()
 		await page.getByRole('button', { name: 'Rewrite now', exact: true }).click()
 
 		await expect(

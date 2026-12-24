@@ -39,7 +39,10 @@ export function bannerTexts(panel: BlocksPanel, context: TextContext): BannerTex
 	}
 
 	if (banner === 'unsure') {
-		const text = card.sources.length === 0 ? strings.unsureNoSourcesText : strings.unsureText
+		const noSources = card.sources.length === 0
+		const alone = noSources ? strings.unsureNoSourcesText : strings.unsureText
+		const deeper = noSources ? strings.unsureNoSourcesDeeperText : strings.unsureDeeperText
+		const text = panel.canGoDeeper ? deeper : alone
 
 		return { title: strings.unsureTitle, text }
 	}

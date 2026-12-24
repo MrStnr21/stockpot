@@ -41,7 +41,8 @@ bun run eval -- --engine <id> [--notes <file>] [--limit <n>] [--language <code>]
 
 For each note the runner asks the engine for a suggestion among the built-in categories, then for
 a first-level card in the note's expected format (a report for an idea), on the tier the routing
-table in docs/engines.md gives that format. With `--deeper`, a note whose first card answered also
+table in docs/engines.md gives that format. In the app only a word can still be asked for level 2 (WEB-10);
+elsewhere it is written only for jobs and drafts from before. With `--deeper`, a note whose first card answered also
 gets a level-2 call, on the same engine and tier, with the first card as its earlier card, as the
 research feature sends it; a private note's level-2 call carries its term alone and no earlier card.
 The `--limit` counts that call too. Level-2 cards are checked for `schema`, `links`, `filler`,

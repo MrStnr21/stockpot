@@ -154,9 +154,9 @@ async function completeCapture(db: Db, capture: ShortcutCapture, step: SaveStep)
 
 	const { note, merged, category } = saved
 
-	if (!merged) {
-		await instanceRepeatSignal(note.id)
-	}
+	// A repeat of a word goes one level deeper tonight; any other repeat gets a card of its own.
+	const signal = merged ? null : await instanceRepeatSignal(note.id)
+	const goesDeeper = signal?.outcome === 'queued' || signal?.outcome === 'pending'
 
 	if (step.kind === 'save' && step.mode === 'research' && note.status !== 'archived') {
 		return researchShortcut(capture, category, note.id)
@@ -167,7 +167,7 @@ async function completeCapture(db: Db, capture: ShortcutCapture, step: SaveStep)
 	}
 
 	if (step.kind === 'repeat') {
-		return shortcutSaved(capture, category, 'repeat')
+		return shortcutSaved(capture, category, goesDeeper ? 'deeper' : 'repeat')
 	}
 
 	return shortcutSaved(capture, category, step.mode === 'private' ? 'private' : 'saved')

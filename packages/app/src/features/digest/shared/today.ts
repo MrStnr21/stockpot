@@ -17,8 +17,11 @@ const day = v.pipe(v.string(), v.isoDate())
 
 const timestamp = v.pipe(v.string(), v.isoTimestamp())
 
+/** The level written so far; `null` for a card that has only one. */
+const repeatLevel = v.nullable(v.picklist([1, 2, 3]))
+
 const reasonSchema = v.variant('kind', [
-	v.object({ kind: v.literal('repeat'), level: v.picklist([1, 2, 3]) }),
+	v.object({ kind: v.literal('repeat'), level: repeatLevel }),
 	v.object({ kind: v.literal('leaves'), at: timestamp }),
 	v.object({ kind: v.literal('researchNow') }),
 ])
@@ -40,6 +43,8 @@ const cardSchema = v.object({
 	minutes: v.pipe(v.number(), v.minValue(1)),
 	sense: v.nullable(v.string()),
 	block: v.nullable(blockSchema),
+	/** Whether the owner can ask for another level: a word's card only. */
+	canGoDeeper: v.boolean(),
 	reason: v.nullable(reasonSchema),
 })
 

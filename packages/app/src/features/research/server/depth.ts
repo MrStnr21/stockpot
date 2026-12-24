@@ -4,7 +4,8 @@
 /*
  * The deeper job: writes level 2 or 3 of a note's card as a card of its own, built on the levels
  * below it. It has its own job kind, so the nightly batch and research now, which look for notes
- * that wait for a first card, never see it.
+ * that wait for a first card, never see it. The owner can ask only for a word's levels (deeper.ts);
+ * for other formats the job finishes what was queued before WEB-10 and rewrites the drafts it left.
  */
 import { and, eq, isNull, lte, ne } from 'drizzle-orm'
 import * as v from 'valibot'

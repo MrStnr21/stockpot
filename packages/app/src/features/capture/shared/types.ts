@@ -32,6 +32,8 @@ export interface SuggestHistoryCard {
 	readonly noteId: number | null
 	/** The meaning the card was written for (`body.sense`), when the body names one. */
 	readonly sense: string | null
+	/** The card's format id, which says whether it has a deeper level to ask for. */
+	readonly format: string
 }
 
 /** A term the owner captured before: `saved` waits for its research, `seen` was shown already. */

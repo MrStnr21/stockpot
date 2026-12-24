@@ -42,9 +42,9 @@ function draftBanner(
 }
 
 function levelTexts(levelFailure: FailureView, context: TextContext) {
-	const view = cardView('technology', {
+	const view = cardView('vocabulary', {
 		note: { status: 'ready' },
-		levels: levels({ card: levelCard('technology', 1) }, { failure: levelFailure }),
+		levels: levels({ card: levelCard('vocabulary', 1) }, { failure: levelFailure }),
 	})
 
 	const { panel } = cardLayout(view, 2)

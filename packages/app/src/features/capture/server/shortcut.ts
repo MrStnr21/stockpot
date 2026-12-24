@@ -265,7 +265,7 @@ export function firstShortcutMenu({
 }
 
 type SaveOutcome =
-	'saved' | 'repeat' | 'private' | 'merged' | 'researching' | 'research-unavailable'
+	'saved' | 'repeat' | 'deeper' | 'private' | 'merged' | 'researching' | 'research-unavailable'
 
 export function shortcutSaved(
 	capture: ShortcutCapture,
@@ -277,7 +277,8 @@ export function shortcutSaved(
 
 	const banners: Record<SaveOutcome, readonly [title: string, body: string]> = {
 		saved: [saved, `${category} · in tomorrow’s digest`],
-		repeat: [`Saved as a repeat: ${term}`, 'Level 2 tonight, first in tomorrow’s digest'],
+		repeat: [`Saved as a repeat: ${term}`, 'First in tomorrow’s digest'],
+		deeper: [`Saved as a repeat: ${term}`, 'Level 2 tonight, first in tomorrow’s digest'],
 		private: [`Saved privately: ${term}`, 'Only the term goes to the engine'],
 		merged: [saved, 'Added to the note you saved earlier'],
 		researching: [`Researching ${term}`, 'You’ll get a notification when the card is ready'],

@@ -17,9 +17,9 @@ const error = { kind: 'error', cause: null, attempts: 1, at: '2026-11-19T06:41:0
 const english = { strings: cardEn, locale: 'en' }
 
 function withLevel(second: LevelParts = {}) {
-	return cardView('technology', {
+	return cardView('vocabulary', {
 		note: { status: 'read' },
-		levels: levels({ card: levelCard('technology', 1) }, second),
+		levels: levels({ card: levelCard('vocabulary', 1) }, second),
 	})
 }
 
@@ -155,7 +155,7 @@ describe('waitTexts', () => {
 
 		expect(decoded.levels[1]).not.toHaveProperty('failure')
 		expect(texts(decoded, 2)).toEqual({
-			title: 'How it works isn’t written yet',
+			title: 'Nuance isn’t written yet',
 			text: 'Deeper asks for it in tonight’s run.',
 			meta: null,
 		})

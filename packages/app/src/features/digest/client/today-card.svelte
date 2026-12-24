@@ -19,9 +19,9 @@
 	import { categoryLook } from '#/lib/category-look'
 	import { t, type Locale } from '#/lib/i18n'
 
-	import { todayActions, type TodayAction, type TodayCard } from '../shared/today'
+	import type { TodayAction, TodayCard } from '../shared/today'
 	import { dismissSwipeTray, swipe, swipeCommitPx, swipeTrayPx } from './swipe'
-	import { reasonLabel } from './today-model'
+	import { cardActions, reasonLabel } from './today-model'
 
 	interface Props {
 		card: TodayCard
@@ -130,7 +130,7 @@
 			aria-label={card.title}
 			aria-keyshortcuts={disabled
 				? 'ArrowUp ArrowDown Enter'
-				: 'ArrowUp ArrowDown Enter G D S Backspace Delete'}
+				: `ArrowUp ArrowDown Enter G ${card.canGoDeeper ? 'D ' : ''}S Backspace Delete`}
 			tabindex={tabStop ? 0 : -1}
 			onfocusin={onFocus}
 			onkeydown={onKey}
@@ -172,7 +172,7 @@
 				<Icon name="chevron" size={16} />
 			</a>
 			<CardActions>
-				{#each todayActions as action (action)}
+				{#each cardActions(card) as action (action)}
 					<CardAction
 						icon={actionIcons[action]}
 						tone={action === 'understood' ? 'accent' : 'default'}

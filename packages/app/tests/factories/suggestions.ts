@@ -28,7 +28,7 @@ export const historyMatchFactory = Factory.define<SuggestHistoryMatch>(({ sequen
 	categoryId: sequence,
 	state: 'seen',
 	note: { id: sequence, status: 'ready' },
-	lastCard: { noteId: sequence, sense: faker.lorem.sentence() },
+	lastCard: { noteId: sequence, sense: faker.lorem.sentence(), format: 'vocabulary' },
 }))
 
 export const suggestSenseFactory = Factory.define<SuggestSense>(({ sequence }) => ({

@@ -90,7 +90,9 @@ function summary(layout: CardLayout) {
 	}
 }
 
-const writtenActions = ['got', 'deeper', 'keep', 'delete']
+const wordActions = ['got', 'deeper', 'keep', 'delete']
+
+const writtenActions = ['got', 'keep', 'delete']
 
 const expected: Record<Row, ReturnType<typeof summary>> = {
 	new: {
@@ -107,7 +109,7 @@ const expected: Record<Row, ReturnType<typeof summary>> = {
 		flag: null,
 		banner: null,
 		buttons: [],
-		levels: ['researching', 'none', 'none'],
+		levels: null,
 		actions: null,
 	},
 	ready: {
@@ -115,7 +117,7 @@ const expected: Record<Row, ReturnType<typeof summary>> = {
 		flag: null,
 		banner: null,
 		buttons: [],
-		levels: ['ready', 'none', 'none'],
+		levels: null,
 		actions: writtenActions,
 	},
 	draft: {
@@ -123,7 +125,7 @@ const expected: Record<Row, ReturnType<typeof summary>> = {
 		flag: 'draft',
 		banner: 'draft',
 		buttons: [],
-		levels: ['ready', 'none', 'none'],
+		levels: null,
 		actions: writtenActions,
 	},
 	failed: {
@@ -139,9 +141,23 @@ const expected: Record<Row, ReturnType<typeof summary>> = {
 		flag: 'unsure',
 		banner: 'unsure',
 		buttons: [],
-		levels: ['ready', 'none', 'none'],
+		levels: null,
 		actions: writtenActions,
 	},
+}
+
+/** A word adds its depth switch and Deeper to what every card shows. */
+function expectedFor(format: FormatId, row: Row): ReturnType<typeof summary> {
+	const shared = expected[row]
+	const hasSwitch = shared.panel === 'blocks' || shared.panel === 'researching'
+
+	return format === 'vocabulary'
+		? {
+				...shared,
+				levels: hasSwitch ? [row === 'researching' ? row : 'ready', 'none', 'none'] : null,
+				actions: shared.actions === null ? null : wordActions,
+			}
+		: shared
 }
 
 const answerBlocks = [
@@ -180,7 +196,7 @@ describe('card panel', () => {
 		it.each(matrix)('draws a %s card in the %s state as the board does', (format, row) => {
 			const layout = cardLayout(boardCard(format, row), 1)
 
-			expect(summary(layout)).toEqual(expected[row])
+			expect(summary(layout)).toEqual(expectedFor(format, row))
 		})
 
 		it.each(formatIds)('shows the %s blocks in reading order once ready', (format) => {
@@ -262,12 +278,12 @@ describe('card panel', () => {
 		})
 
 		it('disables Deeper once level 3 is written, and presses Keep on a kept note', () => {
-			const view = cardView('technology', {
+			const view = cardView('vocabulary', {
 				note: { status: 'ready', isKept: true },
 				levels: levels(
-					{ card: levelCard('technology', 1) },
-					{ card: levelCard('technology', 2) },
-					{ card: levelCard('technology', 3) },
+					{ card: levelCard('vocabulary', 1) },
+					{ card: levelCard('vocabulary', 2) },
+					{ card: levelCard('vocabulary', 3) },
 				),
 			})
 
@@ -278,7 +294,7 @@ describe('card panel', () => {
 		})
 
 		it('shows level 1 when a deeper level is picked before level 1 exists', () => {
-			expect(cardLayout(boardCard('brief', 'queued'), 3).panel).toMatchObject({ depth: 1 })
+			expect(cardLayout(boardCard('vocabulary', 'queued'), 3).panel).toMatchObject({ depth: 1 })
 		})
 	})
 })

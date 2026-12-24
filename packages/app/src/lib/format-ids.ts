@@ -32,6 +32,14 @@ export function isFormatId(value: string): value is FormatId {
 }
 
 /**
+ * Whether the owner can ask for more levels of a card in this format. Only a word has them, Nuance
+ * and Practice: the first card of every other format is the whole answer.
+ */
+export function hasDeeperLevels(format: string): boolean {
+	return format === 'vocabulary'
+}
+
+/**
  * How a suggestion's prompt describes a category. Only the built-in Other takes what fits nowhere
  * else: a category the owner adds is a `brief` by default, and it has a subject of its own.
  */

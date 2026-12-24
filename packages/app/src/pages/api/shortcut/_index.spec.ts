@@ -265,7 +265,10 @@ describe('POST /api/shortcut', () => {
 
 		const repeat = await post({ ...capture, step: `repeat:${categoryId}` })
 
-		expect(await repeat.json()).toMatchObject({ title: 'Saved as a repeat: Kafka' })
+		expect(await repeat.json()).toMatchObject({
+			title: 'Saved as a repeat: Kafka',
+			body: 'First in tomorrow’s digest',
+		})
 		expect(db.select().from(notes).all()).toHaveLength(2)
 	})
 

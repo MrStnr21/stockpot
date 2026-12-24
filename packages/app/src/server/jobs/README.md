@@ -78,7 +78,7 @@ The nightly batch is the first daily schedule. At `digest.batchTime` (06:30 by d
 `digest.timeZone`, it queues research jobs in note creation order. It skips deleted or archived
 notes, notes with a finished first card, and notes that already have a queued or running research
 job. The worker runs the research jobs one at a time, and a `now` job can run ahead of the remaining
-batch jobs. Deeper jobs (the next depth level of a card) that were queued for the batch time run
+batch jobs. Deeper jobs (the next level of a word's card) that were queued for the batch time run
 first that night, because their run time is earlier than the research jobs'.
 
 At `digest.time` (08:30 by default), the morning digest selects up to `digest.limit` cards: repeats,

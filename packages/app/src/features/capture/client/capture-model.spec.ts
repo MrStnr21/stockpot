@@ -186,9 +186,19 @@ describe('capture model', () => {
 			[null, { secondary: 'research', primary: 'save' }],
 			['senses', { secondary: 'research', primary: 'save' }],
 			['saved', { secondary: 'research', primary: 'addContext' }],
-			['seen', { secondary: 'deeper', primary: 'repeat' }],
+			['seen', { secondary: 'research', primary: 'repeat' }],
 		] as const)('maps the %s panel', (panel, actions) => {
-			expect(actionsFor(panel)).toEqual(actions)
+			expect(actionsFor(panel, null)).toEqual(actions)
+		})
+
+		it.each([
+			['vocabulary', 'deeper'],
+			['technology', 'research'],
+			['report', 'research'],
+		] as const)('goes deeper on a word seen before only: %s', (format, secondary) => {
+			const last = historyMatchFactory.build({ lastCard: { noteId: 1, sense: null, format } })
+
+			expect(actionsFor('seen', last)).toEqual({ secondary, primary: 'repeat' })
 		})
 	})
 

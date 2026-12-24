@@ -105,18 +105,19 @@ describe('createSuggestionRunner answers', () => {
 	describe('with history', () => {
 		it.each([
 			['the sense of the last card', { sense: 'a distributed log' }, 'a distributed log'],
-			['no sense from a body without one', { format: 'concept' }, null],
+			['no sense from a body without one', { aliases: [] }, null],
 		])('reads %s', (_case, body, sense) => {
 			const answer = suggestAnswerFactory.build()
-			const match = historyMatchFactory.build({ lastCard: { noteId: 4, sense } })
+			const match = historyMatchFactory.build({ lastCard: { noteId: 4, sense, format: 'concept' } })
 
 			harness.type('Kafka')
 			jest.advanceTimersByTime(suggestDebounceMs)
-			harness
-				.call(0)
-				.respond(
-					Response.json({ ...answer, history: [{ ...match, lastCard: { noteId: 4, body } }] }),
-				)
+			harness.call(0).respond(
+				Response.json({
+					...answer,
+					history: [{ ...match, lastCard: { noteId: 4, format: 'concept', body } }],
+				}),
+			)
 			drainMicrotasks()
 
 			expect(harness.lastState()).toEqual({

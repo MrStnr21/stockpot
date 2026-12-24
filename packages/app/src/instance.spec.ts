@@ -28,7 +28,6 @@ import { log } from '#/server/log'
 
 import {
 	instanceBatchJob,
-	instanceDeeper,
 	instanceDeeperJob,
 	instanceResearchJob,
 	instanceResearchNow,
@@ -259,7 +258,7 @@ describe('instance', () => {
 			})
 		})
 
-		it('writes a deeper level at once and requeues its draft at the reset', async () => {
+		it('finishes a level queued before WEB-10 and requeues its draft at the reset', async () => {
 			// The Ready notification reads the card view, where this sample level 1 does not fit its format.
 			spyOn(log, 'warn').mockImplementation(() => {
 				// Keep the expected warning out of the test log.
@@ -271,7 +270,11 @@ describe('instance', () => {
 			await storeCard(db, { noteId: note.id, depth: 1 })
 			draftRedoAt = reset
 
-			await instanceDeeper(note.id, { now: true })
+			runner.enqueue(
+				await instanceDeeperJob(),
+				{ noteId: note.id, depth: 2, now: true },
+				{ priority: 'now', runAt: new Date() },
+			)
 			await advanceBy(runner, 0)
 
 			expect(cards()).toEqual([

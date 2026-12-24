@@ -44,6 +44,7 @@ async function checkFrame(page: Page, frame: Frame, id: number | undefined) {
 	}
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(frame.title)
+	await expect(page.getByRole('tablist')).toHaveCount(frame.isWord === true ? 1 : 0)
 
 	for (const text of frame.texts) {
 		// oxlint-disable-next-line no-await-in-loop -- Each text of the frame, one after the other.

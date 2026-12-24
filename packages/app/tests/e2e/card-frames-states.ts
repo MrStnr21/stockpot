@@ -2,10 +2,18 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * The notes of the Cards · 390 board, frames 07–15, and a private English note: every state, with
- * the jobs behind the waiting ones.
+ * The notes of the Cards · 390 board, frames 07–15, a private English note and a word at each further
+ * level (17, 18): every state, with the jobs behind the waiting ones. Frames 14 and 15 hold levels
+ * written and asked for before WEB-10, when every card had them.
  */
-import { bunCard, bunDeeper, bunSources, englishCard, type SeedNote } from './card-frames'
+import {
+	bunCard,
+	bunDeeper,
+	bunSources,
+	englishCard,
+	englishNuance,
+	type SeedNote,
+} from './card-frames'
 
 export const stateFrames: readonly SeedNote[] = [
 	{
@@ -136,6 +144,29 @@ export const stateFrames: readonly SeedNote[] = [
 		cards: [
 			{ depth: 1, body: bunCard, sources: bunSources },
 			{ depth: 2, body: bunDeeper, sources: bunSources },
+		],
+		jobs: [{ kind: 'deeper', depth: 3, status: 'queued', priority: 'batch', runIn: 600 }],
+	},
+	{
+		key: '17',
+		format: 'vocabulary',
+		text: 'serendipitous',
+		context: 'A travel essay',
+		status: 'ready',
+		cards: [
+			{ depth: 1, body: englishCard, language: 'ru' },
+			{ depth: 2, body: englishNuance, language: 'ru' },
+		],
+	},
+	{
+		key: '18',
+		format: 'vocabulary',
+		text: 'happenstance',
+		context: 'A travel essay',
+		status: 'read',
+		cards: [
+			{ depth: 1, body: englishCard, language: 'ru' },
+			{ depth: 2, body: englishNuance, language: 'ru' },
 		],
 		jobs: [{ kind: 'deeper', depth: 3, status: 'queued', priority: 'batch', runIn: 600 }],
 	},

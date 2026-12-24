@@ -20,6 +20,7 @@ export function benchCardReader(db: Db, now: Date): TodayDependencies['cardOf'] 
 			category: view.category,
 			flag: null,
 			block: null,
+			canGoDeeper: view.levelSet === 'word',
 			sense: view.sense,
 			minutes: view.readingMinutes ?? 1,
 		}

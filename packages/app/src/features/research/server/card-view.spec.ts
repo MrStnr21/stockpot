@@ -224,6 +224,26 @@ describe('readCardView', () => {
 		expect(read()).toMatchObject({ format: 'vocabulary', levelSet: 'word' })
 	})
 
+	it('counts the reading time of every level a card shows', () => {
+		card(1, { format: 'technology', body: storedBody('technology', 1) })
+		const alone = read()?.readingMinutes ?? 0
+
+		card(2, {
+			format: 'technology',
+			body: { howItWorks: 'a '.repeat(900), tradeoffs: ['It costs.'] },
+		})
+
+		expect(read()?.readingMinutes).toBeGreaterThan(alone + 2)
+	})
+
+	it('counts the first level alone for a word, which shows one at a time', () => {
+		card(1)
+		card(2, { body: { nuance: 'a '.repeat(500), synonyms: [], collocations: [] } })
+
+		expect(read()?.levels[1].card?.blocks).not.toBeNull()
+		expect(read()?.readingMinutes).toBe(1)
+	})
+
 	it('reads a body that no longer fits as no blocks, and logs it once', async () => {
 		// An id no other spec uses: a card is reported once per process.
 		card(1, {

@@ -5,7 +5,14 @@ import { t, type Locale } from '#/lib/i18n'
 import type { Messages } from '#/lib/i18n/en'
 import { pluralForm } from '#/lib/i18n/plural'
 
-import type { TodayAction, TodayItem, TodayReason, TodayView } from '../shared/today'
+import {
+	todayActions,
+	type TodayAction,
+	type TodayCard,
+	type TodayItem,
+	type TodayReason,
+	type TodayView,
+} from '../shared/today'
 
 export type TodayChange = TodayAction | 'undo'
 
@@ -87,7 +94,9 @@ export function reasonLabel(reason: TodayReason, locale: Locale, timeZone: strin
 	const strings = t(locale).today
 
 	if (reason.kind === 'repeat') {
-		return strings.reasonRepeat.replace('{level}', `${reason.level}`)
+		return reason.level === null
+			? strings.reasonRepeat
+			: strings.reasonRepeatLevel.replace('{level}', `${reason.level}`)
 	}
 
 	if (reason.kind === 'leaves') {
@@ -124,6 +133,11 @@ export function doneLabel(item: DoneRow, locale: Locale): string {
 	return item.action === 'deeper' && item.deeperLevel !== null
 		? strings.doneLevel.replace('{level}', `${item.deeperLevel}`)
 		: strings.done[item.action]
+}
+
+/** The actions a card offers, in order. Deeper is a word's alone. */
+export function cardActions(card: Pick<TodayCard, 'canGoDeeper'>): readonly TodayAction[] {
+	return todayActions.filter((action) => action !== 'deeper' || card.canGoDeeper)
 }
 
 /** Merge one item, or remove it if the server reports it missing. */

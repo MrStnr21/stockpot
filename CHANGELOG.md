@@ -48,6 +48,12 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   decide. The engine is asked to check each alternative on a page it opens, and the card links that page. One without a page says **Not checked**, and a card from the agent command says that stockpot cannot confirm the pages were opened. Sources say what they back, and helpful abbreviations are spelled out. Cards written
   before keep their old layout ([#203](https://github.com/MrStnr21/stockpot/issues/203)).
 
+- A card is now one page to read from top to bottom. Every card but a word's loses the depth switch and
+  **Deeper**, in the card, in Today and in capture: its first card is the whole answer. Levels written
+  before follow it on the same page, and one asked for before the upgrade is still added. A term
+  captured again gets a card of its own. English words keep their card, Nuance and Practice
+  ([#204](https://github.com/MrStnr21/stockpot/issues/204)).
+
 ### Removed
 
 - The Telegram bot, its setup guide and its environment variables. Notes it saved stay as they are,

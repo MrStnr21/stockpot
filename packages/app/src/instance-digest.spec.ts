@@ -116,6 +116,23 @@ describe('instance digest', () => {
 		expect(jobRows(db)).toEqual(jobs)
 	})
 
+	it('refuses Deeper on a card that has one level, and leaves it in the digest unread', async () => {
+		const { db, digestId, noteId } = fixture
+
+		await startRunner({ db, jobs: [await instanceDeeperJob()] })
+		db.update(explanations)
+			.set({ format: 'concept', body: storedBody('concept', 1) })
+			.where(eq(explanations.noteId, noteId))
+			.run()
+
+		const refused = await instanceDigestAction({ digestId, noteId, action: 'deeper' })
+		const { items } = await instanceToday('en')
+
+		expect(refused).toEqual({ kind: 'conflict' })
+		expect(jobRows(db)).toEqual([])
+		expect(items).toMatchObject([{ action: null, card: { noteId, canGoDeeper: false } }])
+	})
+
 	it('keeps the action’s original level when a deeper card is saved later', async () => {
 		const { db, digestId, noteId } = fixture
 

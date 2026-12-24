@@ -6,6 +6,8 @@
  * category row lists and what the two buttons do. The sheet keeps a `Selection` in its state and
  * passes it through these functions; none of them reads anything else.
  */
+import { hasDeeperLevels } from '#/lib/format-ids'
+
 import type { SuggestAnswer, SuggestHistoryMatch } from '../shared/types'
 import type { SuggestionState } from './suggestions'
 
@@ -153,13 +155,19 @@ export interface Actions {
 	readonly primary: 'save' | 'addContext' | 'repeat'
 }
 
-export function actionsFor(panel: Panel | null): Actions {
+/** Whether the last card seen for a term is a word's, the only one with a deeper level to ask for. */
+export function canGoDeeper(match: SuggestHistoryMatch | null): boolean {
+	return match !== null && match.lastCard !== null && hasDeeperLevels(match.lastCard.format)
+}
+
+/** `seen` is the match of the seen panel, if any. */
+export function actionsFor(panel: Panel | null, seen: SuggestHistoryMatch | null): Actions {
 	if (panel === 'saved') {
 		return { secondary: 'research', primary: 'addContext' }
 	}
 
 	if (panel === 'seen') {
-		return { secondary: 'deeper', primary: 'repeat' }
+		return { secondary: canGoDeeper(seen) ? 'deeper' : 'research', primary: 'repeat' }
 	}
 
 	return { secondary: 'research', primary: 'save' }

@@ -4,7 +4,7 @@
 /** The texts the card's logic writes itself; the app passes them from `t(locale).card`. */
 export interface CardStrings {
 	readonly levelCard: string
-	readonly levelHowItWorks: string
+	readonly levelMoreDepth: string
 	readonly levelHandsOn: string
 	readonly levelNuance: string
 	readonly levelPractice: string
@@ -72,6 +72,12 @@ export interface CardStrings {
 	readonly unsureTitle: string
 	readonly unsureText: string
 	readonly unsureNoSourcesText: string
+	readonly unsureDeeperText: string
+	readonly unsureNoSourcesDeeperText: string
+	readonly levelNumber: string
+	readonly partWaits: string
+	readonly partQueued: string
+	readonly partWriting: string
 	readonly writtenBy: string
 	readonly researchedBy: string
 	readonly draftBy: string

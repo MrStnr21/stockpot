@@ -6,7 +6,7 @@ import type { CardStrings } from '#/features/research/client/card-text'
 /** The texts the card's logic writes, as the boards word them; the app passes `t(locale).card`. */
 export const cardStrings: CardStrings = {
 	levelCard: 'Card',
-	levelHowItWorks: 'How it works',
+	levelMoreDepth: 'In more depth',
 	levelHandsOn: 'Hands-on',
 	levelNuance: 'Nuance',
 	levelPractice: 'Practice',
@@ -81,15 +81,22 @@ export const cardStrings: CardStrings = {
 	draftRewritingText:
 		'Written by the backup engine while the main one was at its limit. It is being rewritten now.',
 	unsureTitle: 'Not sure.',
-	unsureText: 'The engine couldn’t confirm the main facts. Read it with care, or try Deeper.',
+	unsureText: 'The engine couldn’t confirm the main facts. Read it with care.',
 	unsureNoSourcesText:
+		'The engine couldn’t confirm the main facts, and no source passed the link check. Read it with care.',
+	unsureDeeperText: 'The engine couldn’t confirm the main facts. Read it with care, or try Deeper.',
+	unsureNoSourcesDeeperText:
 		'The engine couldn’t confirm the main facts, and no source passed the link check. Read it with care, or try Deeper.',
 	writtenBy: 'Written by {engine} · {time}',
 	researchedBy: 'Researched by {engine} · {time}',
 	draftBy: 'Draft by {engine} · {time}',
-	levelWrittenBy: 'Level {level} · written by {engine} · {time}',
-	levelResearchedBy: 'Level {level} · researched by {engine} · {time}',
-	levelDraftBy: 'Level {level} · draft by {engine} · {time}',
+	levelNumber: 'Level {level}',
+	partWaits: 'More that you asked for earlier is added here around {time}.',
+	partQueued: 'More that you asked for earlier is next in line.',
+	partWriting: 'More that you asked for earlier is being written now.',
+	levelWrittenBy: '{level} · written by {engine} · {time}',
+	levelResearchedBy: '{level} · researched by {engine} · {time}',
+	levelDraftBy: '{level} · draft by {engine} · {time}',
 	cardLanguage: 'translations in {language}, the card language',
 	engineGemini: 'Gemini',
 	engineAgentCommand: 'the agent command',
