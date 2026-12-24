@@ -144,13 +144,32 @@ const expected: Record<Row, ReturnType<typeof summary>> = {
 	},
 }
 
-/* The ready column of Cards · 390: each format's blocks in board order. */
+const answerBlocks = [
+	'text inShort',
+	'text howItWorks',
+	'text example',
+	'list seenIn',
+	'list tradeoffs',
+	'compare options',
+	'text howToUse',
+]
+
+/* Each format's blocks in reading order, once ready. */
 const boardBlocks: Record<FormatId, string[]> = {
 	vocabulary: ['text translation', 'examples examples', 'list modelSentences', 'note mistake'],
-	technology: ['text whatItIs', 'text analogy'],
-	comparison: ['text whatItIs', 'compare alternatives', 'tags worksWith'],
-	concept: ['text explanation', 'text analogy', 'text example', 'list seenIn'],
-	report: ['text inShort', 'pairs existing', 'pairs approaches', 'list risks', 'steps firstSteps'],
+	technology: answerBlocks.toSpliced(3, 0, 'code code'),
+	comparison: answerBlocks,
+	concept: answerBlocks.with(5, 'text options'),
+	report: [
+		'text inShort',
+		'text background',
+		'text example',
+		'compare existing',
+		'pairs approaches',
+		'text recommendation',
+		'list risks',
+		'steps firstSteps',
+	],
 	brief: ['text explanation'],
 }
 
@@ -164,7 +183,7 @@ describe('card panel', () => {
 			expect(summary(layout)).toEqual(expected[row])
 		})
 
-		it.each(formatIds)('shows the %s blocks in board order once ready', (format) => {
+		it.each(formatIds)('shows the %s blocks in reading order once ready', (format) => {
 			const { panel } = cardLayout(boardCard(format, 'ready'), 1)
 			const blocks = panel.kind === 'blocks' ? panel.card.blocks : null
 

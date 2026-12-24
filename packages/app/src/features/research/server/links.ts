@@ -5,9 +5,16 @@ import type { LinkOutcome } from '#/server/links/open-link'
 
 import type { Source } from '../shared/formats'
 
+/** An option a card names, with the page that shows it is current. */
+interface Option {
+	readonly source: string | null
+}
+
 interface CardWithSources {
 	readonly sources: readonly Source[]
 	readonly uncertain: boolean
+	readonly alternatives?: readonly Option[]
+	readonly existing?: readonly Option[]
 }
 
 type CheckedCard<T extends CardWithSources> = {
@@ -33,6 +40,13 @@ function isGroundingRedirect(address: string): boolean {
 	)
 }
 
+/** The options, where one whose page did not open reads as not checked. */
+function withOpenPages(options: readonly Option[], opened: ReadonlySet<string>): Option[] {
+	return options.map((option) =>
+		option.source !== null && !opened.has(option.source) ? { ...option, source: null } : option,
+	)
+}
+
 export function checkSources<T extends CardWithSources>(
 	card: T,
 	options: CheckSourcesOptions,
@@ -51,22 +65,45 @@ export async function checkSources(
 		}
 	}
 
+	const optionPages = [...(card.alternatives ?? []), ...(card.existing ?? [])].flatMap(
+		({ source }) => (source === null ? [] : [source]),
+	)
+
+	const pages = new Set([...unique.keys(), ...optionPages])
+
 	const checked = await Promise.all(
-		Array.from(unique.values(), async (source) => {
+		Array.from(pages, async (url) => {
 			// The search grounding terms leave opening these redirects to the owner.
-			if (isGroundingRedirect(source.url)) {
-				return source
+			if (isGroundingRedirect(url)) {
+				return url
 			}
 
-			const outcome = await open(source.url, signal)
+			const outcome = await open(url, signal)
 
-			return outcome.kind === 'open' ? source : null
+			return outcome.kind === 'open' ? url : null
 		}),
 	)
 
 	signal.throwIfAborted()
 
-	const sources = checked.filter((source) => source !== null)
+	const opened = new Set(checked.filter((url) => url !== null))
+	const sources = [...unique.values()].filter(({ url }) => opened.has(url))
 
-	return { ...card, sources, uncertain: card.uncertain || sources.length === 0 }
+	const uncertain = card.uncertain || sources.length === 0
+
+	// Only a format that has the field gets it back: a card's body holds its schema's fields and no other.
+	if (card.alternatives !== undefined) {
+		return {
+			...card,
+			alternatives: withOpenPages(card.alternatives, opened),
+			sources,
+			uncertain,
+		}
+	}
+
+	if (card.existing !== undefined) {
+		return { ...card, existing: withOpenPages(card.existing, opened), sources, uncertain }
+	}
+
+	return { ...card, sources, uncertain }
 }

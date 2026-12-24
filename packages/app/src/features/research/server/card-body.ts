@@ -4,13 +4,15 @@
 /*
  * Reads a stored card body back. A body is the engine's answer without `sources` and `uncertain`
  * (save.ts, depth-save.ts), so it is checked against its level's schema without those two fields.
- * Rows written by an older format or by hand may no longer fit; they read as `null`, never a throw.
+ * A first card from before prompt version 4 fits its earlier schema instead and reads as it always did.
+ * Rows written by hand may fit neither; they read as `null`, never a throw.
  */
 import * as v from 'valibot'
 
 import type { Block } from '#/features/research/shared/blocks'
+import { earlierCardBlocks } from '#/features/research/shared/blocks-earlier'
 import { cardBlocks, type CardBody } from '#/features/research/shared/blocks-levels'
-import { formats } from '#/features/research/shared/formats'
+import { earlierBodies, formats, type EarlierFormat } from '#/features/research/shared/formats'
 import type { FormatId } from '#/lib/format-ids'
 import type { explanations } from '#/server/db/schema/explanations'
 import type { Depth } from '#/server/engines/contract'
@@ -42,12 +44,18 @@ function bodySchema(format: FormatId, depth: Depth): v.GenericSchema {
 /** A stored card: its body as the database holds it. */
 export type StoredCard = Pick<typeof explanations.$inferSelect, 'body'>
 
+function readEarlierBody(format: EarlierFormat, card: StoredCard): Block[] | null {
+	const parsed = v.safeParse(earlierBodies[format], card.body)
+
+	return parsed.success ? earlierCardBlocks(format, parsed.output) : null
+}
+
 /** The blocks of a stored card read as `format` at `depth`, or `null` when its body does not fit. */
 export function readCardBody(format: FormatId, depth: Depth, card: StoredCard): Block[] | null {
 	const parsed = v.safeParse(bodySchema(format, depth), card.body)
 
 	if (!parsed.success) {
-		return null
+		return depth === 1 && format !== 'vocabulary' ? readEarlierBody(format, card) : null
 	}
 
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: the body passed this format and depth's own schema, less the two fields a stored body omits.

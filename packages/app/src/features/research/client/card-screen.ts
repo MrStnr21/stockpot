@@ -186,18 +186,20 @@ export function metaScreen(view: CardView, layout: CardLayout, context: ScreenCo
 	return layout.panel.kind === 'blocks' ? metaLine(view, layout.panel, context) : ''
 }
 
-/** A source with the address it shows; an address that does not parse shows as stored. */
-export function sourceLinks(sources: readonly CardSource[]): SourceLink[] {
-	return sources.map(({ title, url }) => {
-		try {
-			const parsed = new URL(url)
-			const path = parsed.pathname.replace(/\/$/u, '')
+/** An address as the card shows it: host and path; one that does not parse shows as stored. */
+export function shownAddress(url: string): string {
+	try {
+		const parsed = new URL(url)
 
-			return { title, url, host: `${parsed.host.replace(/^www\./u, '')}${path}` }
-		} catch {
-			return { title, url, host: url }
-		}
-	})
+		return `${parsed.host.replace(/^www\./u, '')}${parsed.pathname.replace(/\/$/u, '')}`
+	} catch {
+		return url
+	}
+}
+
+/** The sources with the addresses they show. */
+export function sourceLinks(sources: readonly CardSource[]): SourceLink[] {
+	return sources.map((source) => ({ ...source, host: shownAddress(source.url) }))
 }
 
 /** Whether a card with no sources says so: every format but a word's (board 13 against 01). */

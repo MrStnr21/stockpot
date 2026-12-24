@@ -77,14 +77,14 @@ feature maps each id to its schemas in
 one module per format, and passes the chosen format's schema with each call, so engines never import
 a feature.
 
-| Format       | Task                                                                                                                                                                                                                                                | For                                                             | Built-in category |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------- |
-| `vocabulary` | `explain`                                                                                                                                                                                                                                           | A word or phrase in a language the owner is learning            | English           |
-| `technology` | `explain`                                                                                                                                                                                                                                           | A technology or technical term                                  | Technology        |
-| `comparison` | `explain`                                                                                                                                                                                                                                           | A product or model in a crowded field, against its alternatives | AI                |
-| `concept`    | `explain`                                                                                                                                                                                                                                           | An idea from any field: a principle, a pattern, a law           | Concept           |
-| `report`     | `summary` ("In short": what and for whom); `existing` (0–8 `{ name, note }`); `approaches` (1–5 `{ name, tradeoff }`); `risks` (1–5); `firstSteps` (1–5, in order); `gaps` (0–6 open questions the research could not answer); `sources` (up to 10) |
-| `brief`      | `explain`                                                                                                                                                                                                                                           | Anything else: a short explanation with links                   | Other             |
+| Format       | Task       | For                                                                        | Built-in category |
+| ------------ | ---------- | -------------------------------------------------------------------------- | ----------------- |
+| `vocabulary` | `explain`  | A word or phrase in a language the owner is learning                       | English           |
+| `technology` | `explain`  | A technology or technical term                                             | Technology        |
+| `comparison` | `explain`  | A product, model or method in a crowded field, or a choice between several | AI                |
+| `concept`    | `explain`  | An idea from any field: a principle, a pattern, a law                      | Concept           |
+| `report`     | `research` | An idea the owner might build                                              | Idea              |
+| `brief`      | `explain`  | Anything else: a short explanation with links                              | Other             |
 
 The app seeds the built-ins once, then treats them as ordinary categories and adds each category's
 extra instructions to every prompt in it, including prompts for private notes.
@@ -149,26 +149,46 @@ side. Whatever a provider drops or ignores, an answer that breaks the format fai
 
 A first-level card opens with the meaning it explains and closes with its sources and a flag:
 
-| Field       | Type                 | Meaning                                                                                    |
-| ----------- | -------------------- | ------------------------------------------------------------------------------------------ |
-| `sense`     | text, up to 120      | The meaning explained, such as "YouTube streaming protocol"; recorded for repeats          |
-| `aliases`   | 0–5 texts            | Other names, spellings and abbreviations in this meaning; recorded for repeats             |
-| `sources`   | 0–5 `{ title, url }` | Pages the engine opened while writing (see [Links](#links)); up to 3 or 10 in some formats |
-| `uncertain` | boolean              | The engine could not confirm the main facts                                                |
+| Field       | Type                 | Meaning                                                                                                                                                                                                                  |
+| ----------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sense`     | text, up to 120      | The meaning explained, such as "YouTube streaming protocol"; recorded for repeats                                                                                                                                        |
+| `aliases`   | 0–5 texts            | Other names, spellings and abbreviations in this meaning; recorded for repeats                                                                                                                                           |
+| `sources`   | 0–5 `{ title, url }` | Pages the engine opened while writing (see [Links](#links)). On a first card of every format but `vocabulary` a source also says what it `supports`, the claim it backs, and there are up to 10 (`brief` 5, `report` 12) |
+| `uncertain` | boolean              | The engine could not confirm the main facts                                                                                                                                                                              |
 
 Deeper levels keep `sources` and `uncertain` and drop `sense` and `aliases`, which belong to the
-note. Text fields are capped (the number is the maximum length) so that a card fits a phone.
+note. Text fields are capped (the number is the maximum length) so that a card stays readable on a phone.
 
 ### Level 1 of each format
 
-| Format       | Fields after `sense` and `aliases`                                                                                                                                                                                                                                                                                                           |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vocabulary` | `translation` (into the card language); `partOfSpeech` (noun, verb, adjective, adverb, phrasal verb, idiom, phrase, other); `difficulty` (easy, medium, hard); `examples` (2–3 `{ text, translation }`); `modelSentences` (2–3 sentences to reuse); `mistake` (the typical learner's mistake, or `null`); `sources` (up to 3, usually empty) |
-| `technology` | `summary` (one sentence); `analogy` (to something a developer knows; the category's instructions may name the stack); `relevance` (why it matters, judged from the context, or `null`); `sources` (to dig deeper)                                                                                                                            |
-| `comparison` | `summary`; `alternatives` (1–4 `{ name, pros, cons }`, a table of the subject against each); `worksWith` (0–8); `sources` (two or three primary sources)                                                                                                                                                                                     |
-| `concept`    | `explanation` (two to four sentences); `analogy`; `example`; `seenIn` (1–5 places the owner will meet it); `sources`                                                                                                                                                                                                                         |
-| `report`     | `summary` (what and for whom); `existing` (0–8 `{ name, note }`); `approaches` (1–5, each with its trade-off); `risks` (1–5); `firstSteps` (1–5, in order); `sources` (up to 10)                                                                                                                                                             |
-| `brief`      | `explanation` (two or three sentences); `sources`                                                                                                                                                                                                                                                                                            |
+The first card is one full answer: it explains the thing, works through an example, weighs it against
+what a reader could choose instead and ends in a decision, so nobody has to ask for a deeper card to
+understand it. The owner approved that target as [reference cards](../packages/app/evals/references/README.md)
+(ENG-8, RES-6). `technology`, `comparison` and `concept` share one shape, because a category fixes the
+format while its notes vary: the AI category holds products and pure ideas alike. The formats differ
+in their instructions.
+
+| Format                                | Fields after `sense` and `aliases`                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vocabulary`                          | `translation` (into the card language); `partOfSpeech` (noun, verb, adjective, adverb, phrasal verb, idiom, phrase, other); `difficulty` (easy, medium, hard); `examples` (2–3 `{ text, translation }`); `modelSentences` (2–3 sentences to reuse); `mistake` (the typical learner's mistake, or `null`); `sources` (up to 3, usually empty)                                                                                           |
+| `technology`, `comparison`, `concept` | `summary` (two or three sentences, answering the context); `howItWorks` (the mechanism, 2–4 short paragraphs); `example` (one worked through); `code` (up to 20 lines, or `null`); `seenIn` (1–4 uses); `tradeoffs` (2–5); `alternatives` (0–4 `{ name, pros, cons, source }`); `noAlternatives` (one sentence when the list is empty, or `null`); `howToUse` (when to choose it, when not and what to do first); `sources` (up to 10) |
+| `report`                              | `summary` (what, for whom and the advice); `background` (evidence, the hard part, what is left open); `example`; `existing` (0–4 `{ name, pros, cons, source }`); `noExisting` (one sentence, or `null`); `approaches` (1–4, each with its trade-off); `recommendation`; `risks` (1–5); `firstSteps` (1–5, in order); `gaps` (0–6 open questions); `sources` (up to 12)                                                                |
+| `brief`                               | `explanation` (one or two short paragraphs); `alternatives` and `noAlternatives`, usually empty; `sources`                                                                                                                                                                                                                                                                                                                             |
+
+**Alternatives.** For a product, tool, technology or method the engine names two to four options that
+people choose today. `pros` and `cons` belong to the option, not to the subject, and in a note that names
+several options they are the rows. Before it names one, the engine opens a primary page for it, such as its
+release page or documentation, to check that it is current, and gives that page as `source`; the
+instructions carry today's date, which a model does not know. The card links the page next to the
+option. An option without a page reads **Not checked**: an engine that cannot search leaves every `source`
+null, and the server clears one whose page does not open (see [Links](#links)). A pure concept names no
+alternatives and says so in `noAlternatives`.
+
+**Earlier cards.** Until prompt version 3 a first card was a one-line summary, an analogy and a few
+short fields. An instance keeps those cards: a body that does not fit today's schema is read with the frozen schema
+of its format in
+[`earlier.ts`](../packages/app/src/features/research/shared/formats/earlier.ts) and drawn as it was. No
+card is rewritten and no migration runs.
 
 The pronunciation link of a `vocabulary` card is not asked for: the app builds it from the term,
 so it cannot be a made-up address.
@@ -187,11 +207,11 @@ a retry, and the tab says the engine rejected its key, or that the agent command
 and links to Engine settings. If every category was deleted, the job fails at once as well, and the
 tab says to add one.
 
-| Level | Purpose                             | Fields                                                                                                                        |
-| ----- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 1     | The first card, read in a minute    | The format's own fields, above                                                                                                |
-| 2     | How it works and what it trades off | `howItWorks` (a few short paragraphs); `tradeoffs` (1–6); `sources` (up to 5); `uncertain`                                    |
-| 3     | Hands-on, with sources              | `steps` (1–8, a walkthrough under an hour); `example` (code or a worked example, or `null`); `sources` (up to 8); `uncertain` |
+| Level | Purpose                                          | Fields                                                                                                                        |
+| ----- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1     | The first card, a full answer                    | The format's own fields, above                                                                                                |
+| 2     | Further into how it works and what it trades off | `howItWorks` (a few short paragraphs); `tradeoffs` (1–6); `sources` (up to 5); `uncertain`                                    |
+| 3     | Hands-on, with sources                           | `steps` (1–8, a walkthrough under an hour); `example` (code or a worked example, or `null`); `sources` (up to 8); `uncertain` |
 
 Levels 2 and 3 are shared by every format except `vocabulary` and `report`. A word has levels of
 its own:
@@ -201,8 +221,7 @@ its own:
 | 2     | Nuance   | `nuance` (register and connotation); `synonyms` (0–5 `{ word, difference }`); `collocations` (0–8); `sources`; `uncertain` |
 | 3     | Practice | `exercises` (3–6 `{ prompt, answer }`, easy to hard); `sources`; `uncertain`                                               |
 
-A `report` is already a long researched answer, so its level 1 asks for a thorough report rather than
-a card to read in a minute, and its levels move from the landscape towards building the idea:
+A `report` moves from the landscape towards building the idea instead:
 
 | Level | Purpose     | Fields                                                                                                                                                                                                         |
 | ----- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -240,7 +259,8 @@ An engine assembles its prompt from the call, in this order:
    concrete; set `uncertain` rather than guess; follow the link policy; answer only with JSON that
    matches the schema.
 2. **Task**: suggest, explain or research.
-3. **Format**: the format's instructions, then the depth level's.
+3. **Format**: the format's instructions, then the depth level's, then today's date for a first card that
+   names current alternatives.
 4. **Category**: the owner's extra instructions for the category, appended as written.
 5. **Note**: the term, then the note as typed, its context and its link. A private note gives only
    the term.
@@ -262,7 +282,8 @@ prompt changes.
   URL and connects to a checked public IP address for each request and redirect, preserving the
   original hostname for HTTP and TLS. It reads no response body and gives each link 10 seconds for
   DNS and all requests. It keeps links that answer with 2xx, 401, 403 or 429 and drops dead or
-  refused links. A card left without sources is flagged `uncertain`.
+  refused links. A card left without sources is flagged `uncertain`. The page of each alternative is checked
+  the same way; an alternative whose page does not open stays on the card as not checked.
 - Links the app can build itself, such as a word's pronunciation page, are not asked of the engine.
 - Gemini's search sources are Google redirect URLs (`https://vertexaisearch.cloud.google.com/grounding-api-redirect/…`).
   A card keeps them as given and the server leaves them unchecked until the owner decides whether
@@ -571,7 +592,10 @@ ENG-5) posts to `<base URL>/chat/completions` on any endpoint that speaks that A
   call fails with an ordinary error, and records its run, when the base URL or the tier's model is not set.
 - **Redirects.** Set the base URL to the final address. The engine refuses every HTTP redirect so the key stays on the configured endpoint. For engine tests and suggestions, the server logs the redirect status and the remedy.
 - **Text only.** It cannot search or open pages, so the prompt asks it to leave every list of
-  sources empty, and it writes from what the call carries, such as the earlier cards.
+  sources empty and every alternative's `source` null, and it writes from what the call carries, such as
+  the earlier cards. A model may still write an address from memory, so the engine clears those fields
+  itself (`withoutPages` in
+  [`unsearched.ts`](../packages/app/src/server/engines/unsearched.ts)): its cards never claim a check.
 - **Strict schema.** The format's schema goes in `response_format` as `json_schema` with `strict`,
   adapted as [Provider schemas](#provider-schemas) says.
 - **One request at a time**, with one `engine_runs` row each, recording the reported model and the

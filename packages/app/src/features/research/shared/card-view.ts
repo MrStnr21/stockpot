@@ -61,7 +61,12 @@ const exampleItems = itemsOf({ text, translation: text })
 
 const pairItems = itemsOf({ name: text, note: text })
 
-const compareItems = itemsOf({ name: text, pros: text, cons: text })
+/** An HTTP(S) address, so that a link never runs script. */
+const webAddress = v.pipe(v.string(), v.url(), v.regex(/^https?:\/\//iu))
+
+const optionSource = v.optional(v.nullable(webAddress))
+
+const compareItems = itemsOf({ name: text, pros: text, cons: text, source: optionSource })
 
 const exerciseItems = itemsOf({ prompt: text, answer: text })
 
@@ -75,10 +80,12 @@ export const blockSchema = v.variant('kind', [
 	v.object({ kind: v.literal('exercises'), heading, items: exerciseItems }),
 ]) satisfies v.GenericSchema<unknown, Block>
 
-/** A page a card cites. Only HTTP(S) addresses pass, so a link never runs script. */
+/** A page a card cites. */
 export const cardSourceSchema = v.object({
 	title: v.string(),
-	url: v.pipe(v.string(), v.url(), v.regex(/^https?:\/\//iu)),
+	url: webAddress,
+	/** The claim the page backs; absent on older cards and on formats that do not ask for it. */
+	supports: v.optional(v.string()),
 })
 
 export type CardSource = v.InferOutput<typeof cardSourceSchema>

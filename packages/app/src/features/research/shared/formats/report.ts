@@ -8,12 +8,8 @@
  */
 import * as v from 'valibot'
 
-import { list, senseFields, sources, text, uncertain, type Format } from './common'
-
-const existingSolution = v.strictObject({
-	name: text(80, 'The product, project or approach.'),
-	note: text(300, 'What it does and how it differs from the idea.'),
-})
+import { alternatives, alternativesRules, answerRules, citedSources } from './answer'
+import { list, senseFields, sources, text, textOrNull, uncertain, type Format } from './common'
 
 const approach = v.strictObject({
 	name: text(80, 'The approach, named in a few words.'),
@@ -22,25 +18,50 @@ const approach = v.strictObject({
 
 const landscape = v.strictObject({
 	...senseFields,
-	summary: text(500, 'The idea restated in one or two sentences: what it is and for whom.'),
-	existing: list(
-		existingSolution,
-		{ min: 0, max: 8 },
-		'Solutions and competitors that already exist; empty when you found none.',
+	summary: text(
+		700,
+		'In two to four sentences: what the idea is and for whom, what makes it hard or crowded, and what you recommend doing about it.',
 	),
-	approaches: list(approach, { min: 1, max: 5 }, 'Ways to build it, each with its main trade-off.'),
+	background: text(
+		1500,
+		'What the idea stands on, in one to three short paragraphs: the evidence that it works, the hard part underneath, the data or content it needs and on what terms, and what the existing solutions leave open, or that you found no clear gap.',
+	),
+	example: text(
+		800,
+		'One worked example of the core of the idea, with concrete input, numbers and result. Say so when the numbers are invented.',
+	),
+	existing: alternatives(
+		'The closest products and projects that exist today, closest first, each against the idea as the note puts it.',
+	),
+	noExisting: textOrNull(
+		240,
+		'One sentence that says what you searched for, when you found no existing solution; null when the list has any.',
+	),
+	approaches: list(
+		approach,
+		{ min: 1, max: 4 },
+		'Ways to build it, or to build on something that exists, each with its main trade-off.',
+	),
+	recommendation: text(
+		600,
+		'The approach you would take, why, and what would change your mind. Building nothing, or building on an existing project, can be the answer.',
+	),
 	risks: list(
 		text(300, 'One risk.'),
 		{ min: 1, max: 5 },
-		'What could make it fail: technical, legal, market.',
+		'What could make it fail: technical, legal (such as the licence of the data or content it needs), privacy, market. Say when each bites.',
 	),
-	firstSteps: list(text(300, 'One step.'), { min: 1, max: 5 }, 'Concrete first steps, in order.'),
+	firstSteps: list(
+		text(300, 'One step.'),
+		{ min: 1, max: 5 },
+		'Concrete first steps, in order: the cheapest real test first, with a measure of when to go on and when to stop.',
+	),
 	gaps: list(
 		text(300, 'One question the research could not answer.'),
 		{ min: 0, max: 6 },
 		'Open questions: what the research could not answer or did not reach before its time limit; empty when none.',
 	),
-	sources: sources(10),
+	sources: citedSources(12),
 	uncertain,
 })
 
@@ -90,8 +111,13 @@ export const report = {
 		'Research an idea the reader is considering building. Search widely, read what you find and cite it; take the time the research needs.',
 	levels: {
 		1: {
-			instructions:
-				'This is the first report on the idea: what exists already, how it could be built, what could go wrong and where to start. Make it thorough and organised, with every claim backed by a source you found. Name what you could not find out under `gaps`.',
+			isDated: true,
+			instructions: [
+				'This is the first report on the idea: what it stands on, what exists already, how it could be built, what you recommend, what could go wrong and where to start. Make it thorough but tight: 650 to 900 words in all, sources apart. That is a limit, not a goal. Name what you could not find out under `gaps`.',
+				answerRules,
+				alternativesRules('existing'),
+				'Look for the closest matches first: products and projects that already do what the note says, for the reader it implies (their language, their country, self-hosted or not). Do not soften it when they cover the idea.',
+			].join('\n\n'),
 			schema: landscape,
 		},
 		2: {

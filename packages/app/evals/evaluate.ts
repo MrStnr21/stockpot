@@ -12,6 +12,7 @@ import { defaultTimeoutMs, redactPrivate, type JsonValue } from '#/server/engine
 import { abortReason } from '#/server/engines/runs'
 import { suggestionFormat } from '#/server/engines/suggestion'
 
+import { checkAlternatives, checkSummary } from './answer-checks'
 import { stopReason } from './attempt'
 import {
 	categoryNames,
@@ -31,7 +32,6 @@ import {
 	cardLinks,
 	checkCategory,
 	checkFiller,
-	checkOneSentence,
 	checkSchema,
 	checkSenses,
 	checkUncertain,
@@ -118,7 +118,8 @@ async function cardFor(note: EvalNote, run: Settings): Promise<Step> {
 			? [
 					checkSchema(base.output, call.answer),
 					await run.checkLinks(cardLinks(call.answer)),
-					checkOneSentence(format, call.answer, run.language),
+					checkSummary(format, call.answer, run.language),
+					checkAlternatives(format, call.answer),
 					checkUncertain(note, call.answer),
 					checkFiller(call.answer, run.fillerPhrases),
 				]

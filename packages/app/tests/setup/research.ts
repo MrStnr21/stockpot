@@ -95,7 +95,7 @@ function fakeEngine(id: EngineId) {
 					throw new Error('The fake engine knows no such format')
 				}
 
-				const deeper = cardFactories[input.output.id][input.depth].build(withSources)
+				const deeper = { ...cardFactories[input.output.id][input.depth].build(), ...withSources }
 
 				return {
 					output: parseOutput(input.output, deeper),
@@ -106,7 +106,14 @@ function fakeEngine(id: EngineId) {
 				}
 			}
 
-			const params = { aliases: [faker.word.noun()], ...withSources }
+			// A first card says what each source backs, which a deeper one has no field for.
+			const cited = sources?.map((source) => ({
+				supports: faker.lorem.words(4),
+				title: source.title,
+				url: source.url,
+			}))
+
+			const params = { aliases: [faker.word.noun()], ...(cited && { sources: cited }) }
 
 			const answer =
 				input.output.id === 'report'

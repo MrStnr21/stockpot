@@ -41,6 +41,14 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   Services menu, with its setup guide linked from **Settings › Integrations**
   ([#68](https://github.com/MrStnr21/stockpot/issues/68)).
 
+### Changed
+
+- The first card of every format but a word's is now one full answer: how the thing works, a worked
+  example, what it costs, two to four current alternatives with a pro and a con each, and how to
+  decide. The engine checks each alternative on a page it opens for the card; one that nobody could
+  check says **Not checked**. Sources say what they back, and helpful abbreviations are spelled out. Cards written
+  before keep their old layout ([#203](https://github.com/MrStnr21/stockpot/issues/203)).
+
 ### Removed
 
 - The Telegram bot, its setup guide and its environment variables. Notes it saved stay as they are,

@@ -72,6 +72,19 @@ describe('formats', () => {
 				`${formats.concept.instructions}\n\n${formats.concept.levels[2].instructions}`,
 			)
 		})
+
+		it.each(formatIds.filter((id) => id !== 'vocabulary'))(
+			'tells a first %s card the date, so that it can judge what is current',
+			(id) => {
+				const now = new Date('2026-12-24T21:30:00Z')
+
+				expect(cardFormat(id, 1, now).instructions).toEndWith('\n\nToday is 2026-12-24.')
+			},
+		)
+
+		it('asks for a word as prompt version 3 did', () => {
+			expect(cardFormat('vocabulary', 1).instructions).toMatchSnapshot()
+		})
 	})
 
 	describe('JSON Schemas', () => {

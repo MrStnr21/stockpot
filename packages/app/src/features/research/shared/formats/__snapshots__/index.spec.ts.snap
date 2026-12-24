@@ -1,5 +1,11 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
+exports[`formats cardFormat asks for a word as prompt version 3 did 1`] = `
+"Explain a word or phrase in the language the reader is learning, for someone who reads it well but wants to use it. Write translations and explanations in the card language; keep examples in the original language.
+
+This is the first card about the term: something to read in a minute on a phone, plain and concrete."
+`;
+
 exports[`formats JSON Schemas derives the same JSON Schema for the vocabulary level 1 1`] = `
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
@@ -172,16 +178,61 @@ exports[`formats JSON Schemas derives the same JSON Schema for the technology le
       "minItems": 0,
       "type": "array",
     },
-    "analogy": {
-      "description": "An analogy to something a software developer already knows. The category instructions may name the stack to draw on. At most 500 characters.",
-      "maxLength": 500,
-      "minLength": 1,
-      "type": "string",
+    "alternatives": {
+      "description": "The current options, each compared with the subject; when the note names several options, those options compared with each other.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "cons": {
+            "description": "What it does worse, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
+            "minLength": 1,
+            "type": "string",
+          },
+          "name": {
+            "description": "The option, by the name people look it up under. At most 80 characters.",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string",
+          },
+          "pros": {
+            "description": "What it does better, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
+            "minLength": 1,
+            "type": "string",
+          },
+          "source": {
+            "anyOf": [
+              {
+                "description": "The address of a page you opened or saw in search results while writing this card. Never an address from memory or one you built yourself.",
+                "format": "uri",
+                "maxLength": 2000,
+                "pattern": "^https?:\\/\\/",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "The primary page you opened in this task to check that the option is current and does what you say; null only when you cannot search or open pages.",
+          },
+        },
+        "required": [
+          "name",
+          "pros",
+          "cons",
+          "source",
+        ],
+        "type": "object",
+      },
+      "maxItems": 4,
+      "minItems": 0,
+      "type": "array",
     },
-    "relevance": {
+    "code": {
       "anyOf": [
         {
-          "maxLength": 500,
+          "maxLength": 1200,
           "minLength": 1,
           "type": "string",
         },
@@ -189,7 +240,50 @@ exports[`formats JSON Schemas derives the same JSON Schema for the technology le
           "type": "null",
         },
       ],
-      "description": "Why it matters to the reader, judged from where they saw it (the context); null when there is no context. At most 500 characters.",
+      "description": "The code or commands of the example, at most 20 lines, when they show it better than words; null otherwise. At most 1200 characters.",
+    },
+    "example": {
+      "description": "One worked example followed through to its result, with real numbers, events or steps rather than an analogy. For a principle, a real case that can be checked and that shows it happening. At most 800 characters.",
+      "maxLength": 800,
+      "minLength": 1,
+      "type": "string",
+    },
+    "howItWorks": {
+      "description": "The mechanism, in two or three short paragraphs separated by blank lines: enough for the reader to explain it to a colleague. Explain each part you name. At most 1600 characters.",
+      "maxLength": 1600,
+      "minLength": 1,
+      "type": "string",
+    },
+    "howToUse": {
+      "description": "The decision, in a few sentences: when to choose it and when not in the situation the note gives, what would change that, and what to do first. For an idea: how to apply it. At most 700 characters.",
+      "maxLength": 700,
+      "minLength": 1,
+      "type": "string",
+    },
+    "noAlternatives": {
+      "anyOf": [
+        {
+          "maxLength": 240,
+          "minLength": 1,
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "One sentence that says why there are no real alternatives, when the list is empty; null when the list has any. At most 240 characters.",
+    },
+    "seenIn": {
+      "description": "Where it is used and pays off, beyond the example: named cases, and at least one situation from the work the reader is likely to do.",
+      "items": {
+        "description": "One use or place, with what it achieved there when a page says so. At most 260 characters.",
+        "maxLength": 260,
+        "minLength": 1,
+        "type": "string",
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "type": "array",
     },
     "sense": {
       "description": "The meaning of the term this card explains, in a few words, such as "YouTube streaming protocol". Name it even when the term has only one meaning. At most 120 characters.",
@@ -198,13 +292,19 @@ exports[`formats JSON Schemas derives the same JSON Schema for the technology le
       "type": "string",
     },
     "sources": {
-      "description": "Pages to dig deeper: the official site and documentation first.",
+      "description": "The pages the key claims rest on, most important first, each once. Primary pages where they exist: official documentation, a specification, a paper, the maker's own post. Leave the list empty rather than add a page you did not open.",
       "items": {
         "additionalProperties": false,
         "properties": {
+          "supports": {
+            "description": "What in this answer the page backs, in a few words, such as "The limit on file size". At most 160 characters.",
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string",
+          },
           "title": {
-            "description": "The title of the page, as the page itself shows it. At most 200 characters.",
-            "maxLength": 200,
+            "description": "The title of the page, shortened when it is long. At most 300 characters.",
+            "maxLength": 300,
             "minLength": 1,
             "type": "string",
           },
@@ -219,18 +319,31 @@ exports[`formats JSON Schemas derives the same JSON Schema for the technology le
         "required": [
           "title",
           "url",
+          "supports",
         ],
         "type": "object",
       },
-      "maxItems": 5,
+      "maxItems": 10,
       "minItems": 0,
       "type": "array",
     },
     "summary": {
-      "description": "What it is, in one sentence. At most 280 characters.",
-      "maxLength": 280,
+      "description": "What it is and what sets it apart, in two sentences, three at most. When the note says where the reader saw it, answer that question here. At most 700 characters.",
+      "maxLength": 700,
       "minLength": 1,
       "type": "string",
+    },
+    "tradeoffs": {
+      "description": "What it costs, where it stops, and the usual misunderstanding of its name or idea when there is one, the most important first.",
+      "items": {
+        "description": "One cost, limit or common misreading, with when it bites. At most 260 characters.",
+        "maxLength": 260,
+        "minLength": 1,
+        "type": "string",
+      },
+      "maxItems": 4,
+      "minItems": 2,
+      "type": "array",
     },
     "uncertain": {
       "description": "True when you could not confirm the main facts: the term is too new, too narrow or ambiguous, or the sources disagree.",
@@ -241,8 +354,14 @@ exports[`formats JSON Schemas derives the same JSON Schema for the technology le
     "sense",
     "aliases",
     "summary",
-    "analogy",
-    "relevance",
+    "howItWorks",
+    "example",
+    "code",
+    "seenIn",
+    "tradeoffs",
+    "alternatives",
+    "noAlternatives",
+    "howToUse",
     "sources",
     "uncertain",
   ],
@@ -268,37 +387,109 @@ exports[`formats JSON Schemas derives the same JSON Schema for the comparison le
       "type": "array",
     },
     "alternatives": {
-      "description": "The closest alternatives, compared with the subject: a table with one row each.",
+      "description": "The current options, each compared with the subject; when the note names several options, those options compared with each other.",
       "items": {
         "additionalProperties": false,
         "properties": {
           "cons": {
-            "description": "Where the subject is worse than this alternative. At most 300 characters.",
-            "maxLength": 300,
+            "description": "What it does worse, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
             "minLength": 1,
             "type": "string",
           },
           "name": {
-            "description": "The alternative. At most 80 characters.",
+            "description": "The option, by the name people look it up under. At most 80 characters.",
             "maxLength": 80,
             "minLength": 1,
             "type": "string",
           },
           "pros": {
-            "description": "Where the subject is better than this alternative. At most 300 characters.",
-            "maxLength": 300,
+            "description": "What it does better, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
             "minLength": 1,
             "type": "string",
+          },
+          "source": {
+            "anyOf": [
+              {
+                "description": "The address of a page you opened or saw in search results while writing this card. Never an address from memory or one you built yourself.",
+                "format": "uri",
+                "maxLength": 2000,
+                "pattern": "^https?:\\/\\/",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "The primary page you opened in this task to check that the option is current and does what you say; null only when you cannot search or open pages.",
           },
         },
         "required": [
           "name",
           "pros",
           "cons",
+          "source",
         ],
         "type": "object",
       },
       "maxItems": 4,
+      "minItems": 0,
+      "type": "array",
+    },
+    "code": {
+      "anyOf": [
+        {
+          "maxLength": 1200,
+          "minLength": 1,
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The code or commands of the example, at most 20 lines, when they show it better than words; null otherwise. At most 1200 characters.",
+    },
+    "example": {
+      "description": "One worked example followed through to its result, with real numbers, events or steps rather than an analogy. For a principle, a real case that can be checked and that shows it happening. At most 800 characters.",
+      "maxLength": 800,
+      "minLength": 1,
+      "type": "string",
+    },
+    "howItWorks": {
+      "description": "The mechanism, in two or three short paragraphs separated by blank lines: enough for the reader to explain it to a colleague. Explain each part you name. At most 1600 characters.",
+      "maxLength": 1600,
+      "minLength": 1,
+      "type": "string",
+    },
+    "howToUse": {
+      "description": "The decision, in a few sentences: when to choose it and when not in the situation the note gives, what would change that, and what to do first. For an idea: how to apply it. At most 700 characters.",
+      "maxLength": 700,
+      "minLength": 1,
+      "type": "string",
+    },
+    "noAlternatives": {
+      "anyOf": [
+        {
+          "maxLength": 240,
+          "minLength": 1,
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "One sentence that says why there are no real alternatives, when the list is empty; null when the list has any. At most 240 characters.",
+    },
+    "seenIn": {
+      "description": "Where it is used and pays off, beyond the example: named cases, and at least one situation from the work the reader is likely to do.",
+      "items": {
+        "description": "One use or place, with what it achieved there when a page says so. At most 260 characters.",
+        "maxLength": 260,
+        "minLength": 1,
+        "type": "string",
+      },
+      "maxItems": 3,
       "minItems": 1,
       "type": "array",
     },
@@ -309,13 +500,19 @@ exports[`formats JSON Schemas derives the same JSON Schema for the comparison le
       "type": "string",
     },
     "sources": {
-      "description": "Two or three primary sources to read: the announcement, the paper, the documentation.",
+      "description": "The pages the key claims rest on, most important first, each once. Primary pages where they exist: official documentation, a specification, a paper, the maker's own post. Leave the list empty rather than add a page you did not open.",
       "items": {
         "additionalProperties": false,
         "properties": {
+          "supports": {
+            "description": "What in this answer the page backs, in a few words, such as "The limit on file size". At most 160 characters.",
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string",
+          },
           "title": {
-            "description": "The title of the page, as the page itself shows it. At most 200 characters.",
-            "maxLength": 200,
+            "description": "The title of the page, shortened when it is long. At most 300 characters.",
+            "maxLength": 300,
             "minLength": 1,
             "type": "string",
           },
@@ -330,42 +527,49 @@ exports[`formats JSON Schemas derives the same JSON Schema for the comparison le
         "required": [
           "title",
           "url",
+          "supports",
         ],
         "type": "object",
       },
-      "maxItems": 5,
+      "maxItems": 10,
       "minItems": 0,
       "type": "array",
     },
     "summary": {
-      "description": "What it is, in one sentence. At most 280 characters.",
-      "maxLength": 280,
+      "description": "What it is and what sets it apart, in two sentences, three at most. When the note says where the reader saw it, answer that question here. At most 700 characters.",
+      "maxLength": 700,
       "minLength": 1,
       "type": "string",
+    },
+    "tradeoffs": {
+      "description": "What it costs, where it stops, and the usual misunderstanding of its name or idea when there is one, the most important first.",
+      "items": {
+        "description": "One cost, limit or common misreading, with when it bites. At most 260 characters.",
+        "maxLength": 260,
+        "minLength": 1,
+        "type": "string",
+      },
+      "maxItems": 4,
+      "minItems": 2,
+      "type": "array",
     },
     "uncertain": {
       "description": "True when you could not confirm the main facts: the term is too new, too narrow or ambiguous, or the sources disagree.",
       "type": "boolean",
-    },
-    "worksWith": {
-      "description": "Tools, platforms and formats it works with.",
-      "items": {
-        "description": "One tool, platform or format. At most 80 characters.",
-        "maxLength": 80,
-        "minLength": 1,
-        "type": "string",
-      },
-      "maxItems": 8,
-      "minItems": 0,
-      "type": "array",
     },
   },
   "required": [
     "sense",
     "aliases",
     "summary",
+    "howItWorks",
+    "example",
+    "code",
+    "seenIn",
+    "tradeoffs",
     "alternatives",
-    "worksWith",
+    "noAlternatives",
+    "howToUse",
     "sources",
     "uncertain",
   ],
@@ -390,33 +594,110 @@ exports[`formats JSON Schemas derives the same JSON Schema for the concept level
       "minItems": 0,
       "type": "array",
     },
-    "analogy": {
-      "description": "An analogy from everyday life or from software. At most 500 characters.",
-      "maxLength": 500,
-      "minLength": 1,
-      "type": "string",
+    "alternatives": {
+      "description": "The current options, each compared with the subject; when the note names several options, those options compared with each other.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "cons": {
+            "description": "What it does worse, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
+            "minLength": 1,
+            "type": "string",
+          },
+          "name": {
+            "description": "The option, by the name people look it up under. At most 80 characters.",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string",
+          },
+          "pros": {
+            "description": "What it does better, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
+            "minLength": 1,
+            "type": "string",
+          },
+          "source": {
+            "anyOf": [
+              {
+                "description": "The address of a page you opened or saw in search results while writing this card. Never an address from memory or one you built yourself.",
+                "format": "uri",
+                "maxLength": 2000,
+                "pattern": "^https?:\\/\\/",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "The primary page you opened in this task to check that the option is current and does what you say; null only when you cannot search or open pages.",
+          },
+        },
+        "required": [
+          "name",
+          "pros",
+          "cons",
+          "source",
+        ],
+        "type": "object",
+      },
+      "maxItems": 4,
+      "minItems": 0,
+      "type": "array",
+    },
+    "code": {
+      "anyOf": [
+        {
+          "maxLength": 1200,
+          "minLength": 1,
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "The code or commands of the example, at most 20 lines, when they show it better than words; null otherwise. At most 1200 characters.",
     },
     "example": {
-      "description": "One concrete example. At most 600 characters.",
-      "maxLength": 600,
+      "description": "One worked example followed through to its result, with real numbers, events or steps rather than an analogy. For a principle, a real case that can be checked and that shows it happening. At most 800 characters.",
+      "maxLength": 800,
       "minLength": 1,
       "type": "string",
     },
-    "explanation": {
-      "description": "A plain explanation in two to four sentences. At most 1200 characters.",
-      "maxLength": 1200,
+    "howItWorks": {
+      "description": "The mechanism, in two or three short paragraphs separated by blank lines: enough for the reader to explain it to a colleague. Explain each part you name. At most 1600 characters.",
+      "maxLength": 1600,
       "minLength": 1,
       "type": "string",
+    },
+    "howToUse": {
+      "description": "The decision, in a few sentences: when to choose it and when not in the situation the note gives, what would change that, and what to do first. For an idea: how to apply it. At most 700 characters.",
+      "maxLength": 700,
+      "minLength": 1,
+      "type": "string",
+    },
+    "noAlternatives": {
+      "anyOf": [
+        {
+          "maxLength": 240,
+          "minLength": 1,
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "One sentence that says why there are no real alternatives, when the list is empty; null when the list has any. At most 240 characters.",
     },
     "seenIn": {
-      "description": "Where the reader will meet it: fields, tools, situations.",
+      "description": "Where it is used and pays off, beyond the example: named cases, and at least one situation from the work the reader is likely to do.",
       "items": {
-        "description": "One place. At most 120 characters.",
-        "maxLength": 120,
+        "description": "One use or place, with what it achieved there when a page says so. At most 260 characters.",
+        "maxLength": 260,
         "minLength": 1,
         "type": "string",
       },
-      "maxItems": 5,
+      "maxItems": 3,
       "minItems": 1,
       "type": "array",
     },
@@ -427,13 +708,19 @@ exports[`formats JSON Schemas derives the same JSON Schema for the concept level
       "type": "string",
     },
     "sources": {
-      "description": "Pages that back the card up, best first. Leave the list empty rather than add a page you did not see.",
+      "description": "The pages the key claims rest on, most important first, each once. Primary pages where they exist: official documentation, a specification, a paper, the maker's own post. Leave the list empty rather than add a page you did not open.",
       "items": {
         "additionalProperties": false,
         "properties": {
+          "supports": {
+            "description": "What in this answer the page backs, in a few words, such as "The limit on file size". At most 160 characters.",
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string",
+          },
           "title": {
-            "description": "The title of the page, as the page itself shows it. At most 200 characters.",
-            "maxLength": 200,
+            "description": "The title of the page, shortened when it is long. At most 300 characters.",
+            "maxLength": 300,
             "minLength": 1,
             "type": "string",
           },
@@ -448,11 +735,30 @@ exports[`formats JSON Schemas derives the same JSON Schema for the concept level
         "required": [
           "title",
           "url",
+          "supports",
         ],
         "type": "object",
       },
-      "maxItems": 5,
+      "maxItems": 10,
       "minItems": 0,
+      "type": "array",
+    },
+    "summary": {
+      "description": "What it is and what sets it apart, in two sentences, three at most. When the note says where the reader saw it, answer that question here. At most 700 characters.",
+      "maxLength": 700,
+      "minLength": 1,
+      "type": "string",
+    },
+    "tradeoffs": {
+      "description": "What it costs, where it stops, and the usual misunderstanding of its name or idea when there is one, the most important first.",
+      "items": {
+        "description": "One cost, limit or common misreading, with when it bites. At most 260 characters.",
+        "maxLength": 260,
+        "minLength": 1,
+        "type": "string",
+      },
+      "maxItems": 4,
+      "minItems": 2,
       "type": "array",
     },
     "uncertain": {
@@ -463,10 +769,15 @@ exports[`formats JSON Schemas derives the same JSON Schema for the concept level
   "required": [
     "sense",
     "aliases",
-    "explanation",
-    "analogy",
+    "summary",
+    "howItWorks",
     "example",
+    "code",
     "seenIn",
+    "tradeoffs",
+    "alternatives",
+    "noAlternatives",
+    "howToUse",
     "sources",
     "uncertain",
   ],
@@ -492,7 +803,7 @@ exports[`formats JSON Schemas derives the same JSON Schema for the report level 
       "type": "array",
     },
     "approaches": {
-      "description": "Ways to build it, each with its main trade-off.",
+      "description": "Ways to build it, or to build on something that exists, each with its main trade-off.",
       "items": {
         "additionalProperties": false,
         "properties": {
@@ -515,40 +826,75 @@ exports[`formats JSON Schemas derives the same JSON Schema for the report level 
         ],
         "type": "object",
       },
-      "maxItems": 5,
+      "maxItems": 4,
       "minItems": 1,
       "type": "array",
     },
+    "background": {
+      "description": "What the idea stands on, in one to three short paragraphs: the evidence that it works, the hard part underneath, the data or content it needs and on what terms, and what the existing solutions leave open, or that you found no clear gap. At most 1500 characters.",
+      "maxLength": 1500,
+      "minLength": 1,
+      "type": "string",
+    },
+    "example": {
+      "description": "One worked example of the core of the idea, with concrete input, numbers and result. Say so when the numbers are invented. At most 800 characters.",
+      "maxLength": 800,
+      "minLength": 1,
+      "type": "string",
+    },
     "existing": {
-      "description": "Solutions and competitors that already exist; empty when you found none.",
+      "description": "The closest products and projects that exist today, closest first, each against the idea as the note puts it.",
       "items": {
         "additionalProperties": false,
         "properties": {
+          "cons": {
+            "description": "What it does worse, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
+            "minLength": 1,
+            "type": "string",
+          },
           "name": {
-            "description": "The product, project or approach. At most 80 characters.",
+            "description": "The option, by the name people look it up under. At most 80 characters.",
             "maxLength": 80,
             "minLength": 1,
             "type": "string",
           },
-          "note": {
-            "description": "What it does and how it differs from the idea. At most 300 characters.",
-            "maxLength": 300,
+          "pros": {
+            "description": "What it does better, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
             "minLength": 1,
             "type": "string",
+          },
+          "source": {
+            "anyOf": [
+              {
+                "description": "The address of a page you opened or saw in search results while writing this card. Never an address from memory or one you built yourself.",
+                "format": "uri",
+                "maxLength": 2000,
+                "pattern": "^https?:\\/\\/",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "The primary page you opened in this task to check that the option is current and does what you say; null only when you cannot search or open pages.",
           },
         },
         "required": [
           "name",
-          "note",
+          "pros",
+          "cons",
+          "source",
         ],
         "type": "object",
       },
-      "maxItems": 8,
+      "maxItems": 4,
       "minItems": 0,
       "type": "array",
     },
     "firstSteps": {
-      "description": "Concrete first steps, in order.",
+      "description": "Concrete first steps, in order: the cheapest real test first, with a measure of when to go on and when to stop.",
       "items": {
         "description": "One step. At most 300 characters.",
         "maxLength": 300,
@@ -571,8 +917,27 @@ exports[`formats JSON Schemas derives the same JSON Schema for the report level 
       "minItems": 0,
       "type": "array",
     },
+    "noExisting": {
+      "anyOf": [
+        {
+          "maxLength": 240,
+          "minLength": 1,
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "One sentence that says what you searched for, when you found no existing solution; null when the list has any. At most 240 characters.",
+    },
+    "recommendation": {
+      "description": "The approach you would take, why, and what would change your mind. Building nothing, or building on an existing project, can be the answer. At most 600 characters.",
+      "maxLength": 600,
+      "minLength": 1,
+      "type": "string",
+    },
     "risks": {
-      "description": "What could make it fail: technical, legal, market.",
+      "description": "What could make it fail: technical, legal (such as the licence of the data or content it needs), privacy, market. Say when each bites.",
       "items": {
         "description": "One risk. At most 300 characters.",
         "maxLength": 300,
@@ -590,13 +955,19 @@ exports[`formats JSON Schemas derives the same JSON Schema for the report level 
       "type": "string",
     },
     "sources": {
-      "description": "Pages that back the card up, best first. Leave the list empty rather than add a page you did not see.",
+      "description": "The pages the key claims rest on, most important first, each once. Primary pages where they exist: official documentation, a specification, a paper, the maker's own post. Leave the list empty rather than add a page you did not open.",
       "items": {
         "additionalProperties": false,
         "properties": {
+          "supports": {
+            "description": "What in this answer the page backs, in a few words, such as "The limit on file size". At most 160 characters.",
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string",
+          },
           "title": {
-            "description": "The title of the page, as the page itself shows it. At most 200 characters.",
-            "maxLength": 200,
+            "description": "The title of the page, shortened when it is long. At most 300 characters.",
+            "maxLength": 300,
             "minLength": 1,
             "type": "string",
           },
@@ -611,16 +982,17 @@ exports[`formats JSON Schemas derives the same JSON Schema for the report level 
         "required": [
           "title",
           "url",
+          "supports",
         ],
         "type": "object",
       },
-      "maxItems": 10,
+      "maxItems": 12,
       "minItems": 0,
       "type": "array",
     },
     "summary": {
-      "description": "The idea restated in one or two sentences: what it is and for whom. At most 500 characters.",
-      "maxLength": 500,
+      "description": "In two to four sentences: what the idea is and for whom, what makes it hard or crowded, and what you recommend doing about it. At most 700 characters.",
+      "maxLength": 700,
       "minLength": 1,
       "type": "string",
     },
@@ -633,8 +1005,12 @@ exports[`formats JSON Schemas derives the same JSON Schema for the report level 
     "sense",
     "aliases",
     "summary",
+    "background",
+    "example",
     "existing",
+    "noExisting",
     "approaches",
+    "recommendation",
     "risks",
     "firstSteps",
     "gaps",
@@ -662,11 +1038,75 @@ exports[`formats JSON Schemas derives the same JSON Schema for the brief level 1
       "minItems": 0,
       "type": "array",
     },
+    "alternatives": {
+      "description": "Current options to choose instead; usually empty.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "cons": {
+            "description": "What it does worse, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
+            "minLength": 1,
+            "type": "string",
+          },
+          "name": {
+            "description": "The option, by the name people look it up under. At most 80 characters.",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string",
+          },
+          "pros": {
+            "description": "What it does better, in one short concrete phrase. At most 220 characters.",
+            "maxLength": 220,
+            "minLength": 1,
+            "type": "string",
+          },
+          "source": {
+            "anyOf": [
+              {
+                "description": "The address of a page you opened or saw in search results while writing this card. Never an address from memory or one you built yourself.",
+                "format": "uri",
+                "maxLength": 2000,
+                "pattern": "^https?:\\/\\/",
+                "type": "string",
+              },
+              {
+                "type": "null",
+              },
+            ],
+            "description": "The primary page you opened in this task to check that the option is current and does what you say; null only when you cannot search or open pages.",
+          },
+        },
+        "required": [
+          "name",
+          "pros",
+          "cons",
+          "source",
+        ],
+        "type": "object",
+      },
+      "maxItems": 4,
+      "minItems": 0,
+      "type": "array",
+    },
     "explanation": {
-      "description": "A short explanation in two or three sentences. At most 800 characters.",
-      "maxLength": 800,
+      "description": "What it is, how it works or came about, and why it matters, in one or two short paragraphs with one concrete example. At most 1200 characters.",
+      "maxLength": 1200,
       "minLength": 1,
       "type": "string",
+    },
+    "noAlternatives": {
+      "anyOf": [
+        {
+          "maxLength": 240,
+          "minLength": 1,
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "One sentence that says why there are no real alternatives, when the list is empty; null when the list has any. At most 240 characters.",
     },
     "sense": {
       "description": "The meaning of the term this card explains, in a few words, such as "YouTube streaming protocol". Name it even when the term has only one meaning. At most 120 characters.",
@@ -675,13 +1115,19 @@ exports[`formats JSON Schemas derives the same JSON Schema for the brief level 1
       "type": "string",
     },
     "sources": {
-      "description": "Pages that back the card up, best first. Leave the list empty rather than add a page you did not see.",
+      "description": "The pages the key claims rest on, most important first, each once. Primary pages where they exist: official documentation, a specification, a paper, the maker's own post. Leave the list empty rather than add a page you did not open.",
       "items": {
         "additionalProperties": false,
         "properties": {
+          "supports": {
+            "description": "What in this answer the page backs, in a few words, such as "The limit on file size". At most 160 characters.",
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string",
+          },
           "title": {
-            "description": "The title of the page, as the page itself shows it. At most 200 characters.",
-            "maxLength": 200,
+            "description": "The title of the page, shortened when it is long. At most 300 characters.",
+            "maxLength": 300,
             "minLength": 1,
             "type": "string",
           },
@@ -696,6 +1142,7 @@ exports[`formats JSON Schemas derives the same JSON Schema for the brief level 1
         "required": [
           "title",
           "url",
+          "supports",
         ],
         "type": "object",
       },
@@ -712,6 +1159,8 @@ exports[`formats JSON Schemas derives the same JSON Schema for the brief level 1
     "sense",
     "aliases",
     "explanation",
+    "alternatives",
+    "noAlternatives",
     "sources",
     "uncertain",
   ],

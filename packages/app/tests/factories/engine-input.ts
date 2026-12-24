@@ -3,8 +3,10 @@
 
 import { faker } from '@faker-js/faker'
 import { Factory } from 'fishery'
+import * as v from 'valibot'
 
-import { cardFormat } from '#/features/research/shared/formats'
+import { cardFormat, earlierBodies, formats } from '#/features/research/shared/formats'
+import { deriveJsonSchema } from '#/lib/json-schema'
 import type { CardInput, EngineNote, SuggestInput } from '#/server/engines/contract'
 import { suggestionFormat } from '#/server/engines/suggestion'
 
@@ -31,16 +33,25 @@ export const cardInputFactory = Factory.define<CardInput<'explain'>>(() => ({
 	output: cardFormat('technology', 2),
 }))
 
+const { sources, uncertain } = formats.technology.levels[2].schema.entries
+
+const recordedCard = v.strictObject({ ...earlierBodies.technology.entries, sources, uncertain })
+
 /**
- * A first-level technology card, the kind the recorded Gemini responses answer. The format is spread
- * over the factory's rather than passed to `build`, which would merge the two schemas.
+ * The first-level technology card that the recorded Gemini responses answer: the schema of 2026-11-19,
+ * which an engine takes like any other. The format is spread over the factory's rather than passed to
+ * `build`, which would merge the two schemas.
  */
 export function firstCardInput(): CardInput<'explain'> {
 	return {
 		...cardInputFactory.build(),
 		depth: 1,
 		previous: [],
-		output: cardFormat('technology', 1),
+		output: {
+			...cardFormat('technology', 1),
+			schema: recordedCard,
+			jsonSchema: deriveJsonSchema(recordedCard),
+		},
 	}
 }
 

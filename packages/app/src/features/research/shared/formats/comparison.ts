@@ -1,54 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import * as v from 'valibot'
+import { answerLevel } from './answer'
+import { deeperLevel, handsOnLevel, type Format } from './common'
 
-import {
-	deeperLevel,
-	firstLevelInstructions,
-	handsOnLevel,
-	list,
-	senseFields,
-	sources,
-	text,
-	uncertain,
-	type Format,
-} from './common'
-
-const alternative = v.strictObject({
-	name: text(80, 'The alternative.'),
-	pros: text(300, 'Where the subject is better than this alternative.'),
-	cons: text(300, 'Where the subject is worse than this alternative.'),
-})
-
-const card = v.strictObject({
-	...senseFields,
-	summary: text(280, 'What it is, in one sentence.'),
-	alternatives: list(
-		alternative,
-		{ min: 1, max: 4 },
-		'The closest alternatives, compared with the subject: a table with one row each.',
-	),
-	worksWith: list(
-		text(80, 'One tool, platform or format.'),
-		{ min: 0, max: 8 },
-		'Tools, platforms and formats it works with.',
-	),
-	sources: sources(
-		5,
-		'Two or three primary sources to read: the announcement, the paper, the documentation.',
-	),
-	uncertain,
-})
-
-/** A product or model in a crowded field, explained by how it compares with its alternatives. */
+/** A product, model or method in a crowded field, or a choice between several. */
 export const comparison = {
 	task: 'explain',
-	instructions:
-		'Explain a product, model or tool in a fast-moving field by placing it among its alternatives. Prefer facts from primary sources over reviews.',
-	levels: {
-		1: { instructions: firstLevelInstructions, schema: card },
-		2: deeperLevel,
-		3: handsOnLevel,
-	},
+	instructions: [
+		'Explain a product, model, tool or method in a fast-moving field, so that the reader understands it first and can then place it among its alternatives.',
+		'When the note names several options or a whole field rather than one subject, compare the options with each other, evenly: they are the rows of `alternatives`, and outsiders only fill what is left. Open with a recommendation for the situation the note gives. Under `howItWorks`, say what the options share, what really differs and what decides whether one fits, such as a rule for working out the memory it needs. When the note names a whole field, also say which well-known option is made for another situation.',
+	].join('\n\n'),
+	levels: { 1: answerLevel, 2: deeperLevel, 3: handsOnLevel },
 } as const satisfies Format

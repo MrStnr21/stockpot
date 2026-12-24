@@ -12,7 +12,6 @@ import {
 	cardLinks,
 	checkCategory,
 	checkFiller,
-	checkOneSentence,
 	checkPrivate,
 	checkSchema,
 	checkSenses,
@@ -35,6 +34,8 @@ const briefCard = {
 	sense: 'a made-up term',
 	aliases: [],
 	explanation: 'Nothing is known about it.',
+	alternatives: [],
+	noAlternatives: null,
 	sources: [],
 	uncertain: true,
 }
@@ -58,9 +59,19 @@ describe('eval checks', () => {
 				'https://example.com/',
 			])
 		})
+
+		it('lists the pages of the sources and the options once each', () => {
+			const card = {
+				sources: [{ url: 'https://a.example/' }],
+				alternatives: [{ source: 'https://a.example/' }, { source: 'https://b.example/' }],
+				existing: [{ source: null }],
+			}
+
+			expect(cardLinks(card)).toEqual(['https://a.example/', 'https://b.example/'])
+		})
 	})
 
-	describe('checkOneSentence', () => {
+	describe('countSentences', () => {
 		it.each([
 			['Bun is a JavaScript runtime, e.g. for servers.', 1],
 			['Bun is a runtime. It also bundles code.', 2],
@@ -82,16 +93,6 @@ describe('eval checks', () => {
 			['Это среда. Она быстрая.', 2],
 		])('counts %p as %p sentences in Russian', (text, count) => {
 			expect(countSentences(text, 'ru')).toBe(count)
-		})
-
-		it('fails a two-sentence summary of a technology card', () => {
-			const card = { summary: 'It runs code. It is fast.' }
-
-			expect(checkOneSentence('technology', card, 'en')).toMatchObject({ passed: false })
-		})
-
-		it('does not apply to formats without a one-liner', () => {
-			expect(checkOneSentence('brief', briefCard, 'en')).toBeNull()
 		})
 	})
 

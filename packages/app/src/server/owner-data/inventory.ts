@@ -64,7 +64,11 @@ const jsonValue: v.GenericSchema<JsonValue> = v.lazy(() =>
 	]),
 )
 
-const source = v.strictObject({ title: v.string(), url: v.string() })
+const source = v.strictObject({
+	title: v.string(),
+	url: v.string(),
+	supports: v.optional(v.string()),
+})
 
 const finiteNumber = v.pipe(v.number(), v.finite())
 

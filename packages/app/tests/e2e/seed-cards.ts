@@ -3,6 +3,7 @@
 
 import { Database } from 'bun:sqlite'
 
+import { answerFrame } from './card-frame-answer'
 import { readyFrames } from './card-frames'
 import { stateFrames } from './card-frames-states'
 
@@ -11,7 +12,7 @@ import { stateFrames } from './card-frames-states'
  * into a running server's database: the notes, their cards at each level, and the jobs behind the
  * waiting ones. Answers the id of each frame's note.
  */
-const notes = [...readyFrames, ...stateFrames]
+const notes = [...readyFrames, ...stateFrames, answerFrame]
 
 const minute = 60_000
 

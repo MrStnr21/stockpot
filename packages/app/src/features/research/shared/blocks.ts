@@ -41,6 +41,10 @@ export const blockHeadings = [
 	'prototype',
 	'milestones',
 	'tools',
+	'code',
+	'options',
+	'howToUse',
+	'background',
 ] as const
 
 export type BlockHeading = (typeof blockHeadings)[number]
@@ -59,6 +63,8 @@ export interface CompareItem {
 	readonly name: string
 	readonly pros: string
 	readonly cons: string
+	/** The page that shows the option is current; `null` when nobody checked, absent on older cards. */
+	readonly source?: string | null
 }
 
 export interface ExerciseItem {
@@ -168,7 +174,8 @@ export function pairsBlock(heading: BlockHeading, values: readonly PairItem[]): 
 
 export function compareBlock(heading: BlockHeading, values: readonly CompareItem[]): Block[] {
 	const items = keepFilled(
-		values.map(({ name, pros, cons }) => ({
+		values.map(({ name, pros, cons, ...rest }) => ({
+			...rest,
 			name: name.trim(),
 			pros: pros.trim(),
 			cons: cons.trim(),
