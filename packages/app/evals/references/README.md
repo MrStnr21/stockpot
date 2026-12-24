@@ -41,9 +41,9 @@ The approval covered the cards as they stood; this is how the additions were the
 | [Grocery price tracker](cards.md#grocery-price-tracker)   | My Groceries, Shop, Receipt Box, Grocy                    | OCR                      |
 
 Two cards changed in substance after the approval. Mixture of experts moved from 2024 models to current ones. The
-flashcards report no longer suggests keeping the learner's own sentence as the gap, because Readlang already does that;
-it now suggests words the learner hears. The cards are now 390–513 words, and the two idea
-reports 700 and 658.
+flashcards report no longer names a gap to build for: Readlang already keeps the learner's own sentence, so the report now
+says that it found no clear gap. The cards are now 390–513 words, and the two idea
+reports 720 and 658.
 
 **Still open:** which engine and model wrote the cards that read as weak. The baseline ran on a strong model; if those
 came from a smaller one, part of the problem is the model.

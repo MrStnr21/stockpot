@@ -545,21 +545,21 @@ and space the questions.
 
 **What exists**
 
-| Product   | Better at                                                                                                     | Worse at                                                                 |
-| --------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| ReWord    | Closest match for a Russian speaker: ready word lists, own words, offline; 13,000 ratings [3]                 | Its word lists come without your own context                             |
-| EveryWord | Builds a card from a typed word or a photo, with audio and example sentences [4]                              | The example sentence is generated; a scan keeps a picture of the context |
-| Readlang  | Click a word on almost any web page; it becomes a flashcard, and words export to Anki with their sentence [5] | Starts from reading on a screen; free plan limits phrases                |
-| Anki      | Mature spacing with the FSRS scheduler, shared decks, release 26.11 [6]                                       | Making a good card is manual work                                        |
+| Product   | Better at                                                                                                     | Worse at                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| ReWord    | Closest match for a Russian speaker: ready word lists, own words, offline; 13,000 ratings [3]                 | Its word lists come without your own context                                       |
+| EveryWord | Builds a card from a typed word or a photo, with audio and example sentences [4]                              | The example sentence is generated; a scan keeps a picture of the context           |
+| Readlang  | Click a word on almost any web page; it becomes a flashcard, and words export to Anki with their sentence [5] | Starts from text on a screen, video transcripts included; free plan limits phrases |
+| Anki      | Mature spacing with the FSRS scheduler, shared decks, release 26.11 [6]                                       | Making a good card is manual work                                                  |
 
 FSRS is the Free Spaced Repetition Scheduler, an algorithm that predicts when you are about to forget a card.
 The last column is _judgement_. Quizlet is missing because its pages could not be opened.
 
-**What is left.** The obvious promise, a card with your own sentence and no typing, is what Readlang already does
-on the web. _Judgement:_ the gap worth testing is words the learner hears, in a talk, a podcast or a
-conversation. EveryWord already scans paper pages.
+**What is left.** No clear gap turned up. Readlang makes cards from your own sentences on the web and has videos with
+synced transcripts; EveryWord scans paper pages. _An untested guess:_ speech with no transcript, such as a conversation
+or a live talk. Other apps may cover that too, so search for them before relying on it.
 
-**Example.** The learner hears "She was reluctant to sign the lease" in a podcast and says the sentence into the
+**Example.** The learner hears "She was reluctant to sign the lease" in a conversation and says the sentence into the
 phone. The card asks: "She was \_\_\_ to sign the lease (не хотела, сомневалась)". The answer is _reluctant_, with a
 note: "reluctant **to do** something, not _reluctant for_". The sentence is one the learner remembers; a generated one
 would be new to them.
@@ -592,15 +592,15 @@ audio file has its own licence [9]. Both ask for credit.
 
 1. Use ReWord and Readlang daily for two weeks, and try EveryWord for words from paper. Write down each moment
    they fail you.
-2. If the failures point to one gap, test it by hand: save 5 words a day with their sentence into Anki and
-   time each card.
+2. If the failures point to one gap, test it by hand: save 5 such words a day with their sentence into Anki and
+   time each card. If they point to none, stop here.
 3. Write a script for that one step and give it to five learners. Continue if at least three still
    review in week three.
 4. Only then choose between B and C.
 
 The numbers in these steps are proposed thresholds, not findings.
 
-**Still open.** What Quizlet offers today; whether learners would pay for this one gap; how many everyday words have
+**Still open.** What Quizlet offers today; whether any app covers untranscribed speech; how many everyday words have
 freely licensed audio.
 
 **Sources**
