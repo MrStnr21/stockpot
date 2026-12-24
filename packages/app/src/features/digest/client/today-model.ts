@@ -90,13 +90,18 @@ export function labels(progress: TodayProgress, locale: Locale): ProgressLabels 
 	}
 }
 
-export function reasonLabel(reason: TodayReason, locale: Locale, timeZone: string): string {
+/** Why the card is here; a repeat names its level only when the card has levels to go through. */
+export function reasonLabel(
+	{ reason, canGoDeeper }: { reason: TodayReason; canGoDeeper: boolean },
+	locale: Locale,
+	timeZone: string,
+): string {
 	const strings = t(locale).today
 
 	if (reason.kind === 'repeat') {
-		return reason.level === null
-			? strings.reasonRepeat
-			: strings.reasonRepeatLevel.replace('{level}', `${reason.level}`)
+		return canGoDeeper
+			? strings.reasonRepeatLevel.replace('{level}', `${reason.level}`)
+			: strings.reasonRepeat
 	}
 
 	if (reason.kind === 'leaves') {

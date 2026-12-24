@@ -141,7 +141,7 @@
 				{/if}
 				{#if reason !== null}
 					<Badge icon={reasonIcons[reason.kind]} class="border-line-strong! bg-transparent!">
-						{reasonLabel(reason, locale, timeZone)}
+						{reasonLabel({ reason, canGoDeeper: card.canGoDeeper }, locale, timeZone)}
 					</Badge>
 				{/if}
 				{#if card.isPrivate}

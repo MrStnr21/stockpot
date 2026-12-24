@@ -17,11 +17,8 @@ const day = v.pipe(v.string(), v.isoDate())
 
 const timestamp = v.pipe(v.string(), v.isoTimestamp())
 
-/** The level written so far; `null` for a card that has only one. */
-const repeatLevel = v.nullable(v.picklist([1, 2, 3]))
-
 const reasonSchema = v.variant('kind', [
-	v.object({ kind: v.literal('repeat'), level: repeatLevel }),
+	v.object({ kind: v.literal('repeat'), level: v.picklist([1, 2, 3]) }),
 	v.object({ kind: v.literal('leaves'), at: timestamp }),
 	v.object({ kind: v.literal('researchNow') }),
 ])

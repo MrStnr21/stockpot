@@ -24,8 +24,7 @@ export const cardEn = {
 	answer: 'Answer',
 	unreadableTitle: 'This card can’t be shown',
 	unreadable: 'It was written in an older format. Deeper or Try again writes a new one.',
-	unreadableKept:
-		'It is still stored, in an older format that this version can’t show. Save the note again to get a new card.',
+	unreadableKept: 'It is still stored, but in an older format that this version can’t show.',
 	loading: 'Loading the card',
 	actions: 'Card actions',
 	got: 'Got it',

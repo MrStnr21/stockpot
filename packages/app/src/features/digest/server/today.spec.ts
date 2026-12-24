@@ -160,55 +160,45 @@ describe('readToday', () => {
 		expect(itemQueries[0]).toContain('max("explanations"."depth")')
 	})
 
-	it.each([
-		[true, 2],
-		[false, null],
-	] as const)(
-		'uses repeat, expiry and research in priority order, with a level for a word (%p)',
-		async (isWord, level) => {
-			const digest = await digestRowFactory.transient({ db }).create({ day })
-			const term = await termRowFactory.transient({ db }).create()
-			const factory = noteRowFactory.transient({ db })
-			await factory.create({ termId: term.id, firstShownAt: new Date('2026-11-15T00:00:00Z') })
+	it('uses repeat, expiry and research in priority order and keeps privacy independent', async () => {
+		const digest = await digestRowFactory.transient({ db }).create({ day })
+		const term = await termRowFactory.transient({ db }).create()
+		const factory = noteRowFactory.transient({ db })
+		await factory.create({ termId: term.id, firstShownAt: new Date('2026-11-15T00:00:00Z') })
 
-			const expiresAt = new Date('2026-11-21T00:00:00Z')
-			const repeat = await factory.create({ termId: term.id, createdAt: now, expiresAt })
-			const leaving = await factory.create({ expiresAt })
-			const research = await factory.create()
-			const privateNote = await factory.create({ isPrivate: true })
-			const rows = [repeat, leaving, research, privateNote]
+		const expiresAt = new Date('2026-11-21T00:00:00Z')
+		const repeat = await factory.create({ termId: term.id, createdAt: now, expiresAt })
+		const leaving = await factory.create({ expiresAt })
+		const research = await factory.create()
+		const privateNote = await factory.create({ isPrivate: true })
+		const rows = [repeat, leaving, research, privateNote]
 
-			await Promise.all(
-				rows.map(async ({ id }, position) =>
-					digestItemRowFactory
-						.transient({ db })
-						.create({ digestId: digest.id, noteId: id, position }),
-				),
-			)
+		await Promise.all(
+			rows.map(async ({ id }, position) =>
+				digestItemRowFactory
+					.transient({ db })
+					.create({ digestId: digest.id, noteId: id, position }),
+			),
+		)
 
-			await explanationRowFactory.transient({ db }).create({ noteId: repeat.id, depth: 2 })
+		await explanationRowFactory.transient({ db }).create({ noteId: repeat.id, depth: 2 })
 
-			const result = readToday(
-				{
-					db,
-					researchedNow: () => new Set([repeat.id, leaving.id, research.id]),
-					cardOf: (noteId) =>
-						todayCardFactory.build({
-							noteId,
-							isPrivate: noteId === privateNote.id,
-							canGoDeeper: isWord,
-						}),
-				},
-				input,
-			)
+		const result = readToday(
+			{
+				db,
+				researchedNow: () => new Set([repeat.id, leaving.id, research.id]),
+				cardOf: (noteId) =>
+					todayCardFactory.build({ noteId, isPrivate: noteId === privateNote.id }),
+			},
+			input,
+		)
 
-			expect(result.items.map(({ card }) => card.reason)).toEqual([
-				{ kind: 'repeat', level },
-				{ kind: 'leaves', at: expiresAt.toISOString() },
-				{ kind: 'researchNow' },
-				null,
-			])
-			expect(result.items[3]?.card.isPrivate).toBe(true)
-		},
-	)
+		expect(result.items.map(({ card }) => card.reason)).toEqual([
+			{ kind: 'repeat', level: 2 },
+			{ kind: 'leaves', at: expiresAt.toISOString() },
+			{ kind: 'researchNow' },
+			null,
+		])
+		expect(result.items[3]?.card.isPrivate).toBe(true)
+	})
 })

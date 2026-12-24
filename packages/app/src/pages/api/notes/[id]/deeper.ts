@@ -28,8 +28,8 @@ function noteId(params: NoteContext['params']) {
 
 /**
  * Asks for the next depth level of a word's card. The body is `{}` for tonight's batch or
- * `{ now: true }` for at once. 202 when a job was queued, 200 when there is one or no level is left,
- * which is always so for a card that is not a word's. With `{ now: true, redo: 2 | 3 }` it rewrites that level's draft at once instead.
+ * `{ now: true }` for at once. 202 when a job was queued, 200 when there is one or the last level
+ * is written already, 409 for a card that is not a word's, which has no levels to ask for. With `{ now: true, redo: 2 | 3 }` it rewrites that level's draft at once instead.
  */
 export const POST = route.authorized<NoteContext>(async ({ params, request }) => {
 	const id = noteId(params)
@@ -46,6 +46,14 @@ export const POST = route.authorized<NoteContext>(async ({ params, request }) =>
 		throw new HttpError(409, {
 			code: 'no_card',
 			message: 'The note has no card to go deeper from yet.',
+		})
+	}
+
+	// An older page may still ask; an error keeps it from saying that research started.
+	if (result.outcome === 'deepest' && result.depth === null) {
+		throw new HttpError(409, {
+			code: 'one_level',
+			message: 'This card is one whole answer: there is no deeper level to ask for.',
 		})
 	}
 

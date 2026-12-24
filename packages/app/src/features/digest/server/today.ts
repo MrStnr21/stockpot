@@ -106,7 +106,6 @@ interface ItemContext {
 
 function reasonOf(
 	row: ItemRow,
-	canGoDeeper: boolean,
 	{ bound, repeats, researchedNow }: ItemContext,
 ): TodayReason | null {
 	const candidate: DigestCandidate = { ...row, isRepeat: repeats.has(row.noteId) }
@@ -115,7 +114,7 @@ function reasonOf(
 		groupOf(candidate, bound) === 'repeat' &&
 		(row.depth === 1 || row.depth === 2 || row.depth === 3)
 	) {
-		return { kind: 'repeat', level: canGoDeeper ? row.depth : null }
+		return { kind: 'repeat', level: row.depth }
 	}
 
 	if (row.expiresAt !== null && row.expiresAt < bound) {
@@ -175,7 +174,7 @@ function itemOf(
 
 	return {
 		position,
-		card: { ...compactCard, reason: reasonOf(row, compactCard.canGoDeeper, context) },
+		card: { ...compactCard, reason: reasonOf(row, context) },
 		action,
 		actedBy: action === null ? null : source,
 		deeperLevel: action === 'deeper' ? deeperLevel : null,

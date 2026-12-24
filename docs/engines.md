@@ -209,8 +209,8 @@ a retry, and the tab says the engine rejected its key, or that the agent command
 and links to Engine settings. If every category was deleted, the job fails at once as well, and the
 tab says to add one.
 
-**Any other card.** A repeat gets a first card of its own. `POST /api/notes/:id/deeper` answers `deepest`
-with a null `depth` and queues nothing. Levels 2 and 3 written before WEB-10 stay in the database and
+**Any other card.** A repeat gets a first card of its own. `POST /api/notes/:id/deeper` answers 409
+`one_level` and queues nothing. Levels 2 and 3 written before WEB-10 stay in the database and
 follow the first card on the same page, each under its own title, with every source listed once at the end.
 Their schemas and instructions stay too, for three uses: reading those levels, finishing a job that was
 queued before the upgrade, and rewriting a draft the backup engine left. The card says that such a job

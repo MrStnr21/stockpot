@@ -139,14 +139,14 @@ describe('POST /api/notes/:id/deeper', () => {
 		expect(deeperRows()).toEqual([])
 	})
 
-	it('answers 200 deepest and queues nothing for a card that has one level', async () => {
+	it('answers 409 one_level and queues nothing for a card that has one level', async () => {
 		const note = await noteRowFactory.transient({ db }).create({ status: 'read' })
 
 		await storeCard(db, { noteId: note.id, depth: 1, format: 'technology' })
 
 		const response = await send({ id: note.id, body: { now: true } })
 
-		expect(await answer(response)).toEqual([200, { id: note.id, outcome: 'deepest', depth: null }])
+		expect(await answer(response)).toMatchObject([409, { error: { code: 'one_level' } }])
 		expect(deeperRows()).toEqual([])
 	})
 

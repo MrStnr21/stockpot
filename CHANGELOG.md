@@ -50,7 +50,7 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 
 - A card is now one page to read from top to bottom. Every card but a word's loses the depth switch and
   **Deeper**, in the card, in Today and in capture: its first card is the whole answer. Levels written
-  before follow it on the same page, and one asked for before the upgrade is still added. A term
+  before follow it on the same page, and one asked for before the upgrade is added when its job succeeds. A term
   captured again gets a card of its own. English words keep their card, Nuance and Practice
   ([#204](https://github.com/MrStnr21/stockpot/issues/204)).
 
