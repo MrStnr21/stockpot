@@ -27,7 +27,7 @@ function languageName(code: string) {
 function rules(language: string, { canSearch }: PromptOptions) {
 	const links = canSearch
 		? 'Link only to pages you opened or saw in search results during this task, never to an address from memory or one you built, and only to http or https addresses.'
-		: 'You cannot search or open pages, so leave every list of sources empty.'
+		: 'You cannot search or open pages, so leave every list of sources empty, and never say that you searched or checked something.'
 
 	return [
 		'# Rules',

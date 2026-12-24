@@ -11,7 +11,7 @@ import { deriveJsonSchema } from '#/lib/json-schema'
 
 import { redactPrivate } from './contract'
 import { createOpenAiCompatibleEngine } from './openai-compatible'
-import { withoutPages } from './unsearched'
+import { withoutPages, withSeenPages } from './seen-pages'
 
 const option = v.strictObject({ name: v.string(), source: v.nullable(v.string()) })
 
@@ -19,7 +19,7 @@ const page = v.strictObject({ url: v.string() })
 
 const schema = v.strictObject({ alternatives: v.array(option), sources: v.array(page) })
 
-describe('withoutPages', () => {
+describe('seen pages', () => {
 	let endpoint: FakeEndpoint
 
 	beforeAll(() => {
@@ -36,6 +36,31 @@ describe('withoutPages', () => {
 			null,
 			[1],
 		])
+	})
+
+	it('keeps a source the engine saw, and checks an option only by a page it opened', () => {
+		const answer = {
+			alternatives: [
+				{ name: 'Opened', source: 'https://a.example/docs#top' },
+				{ name: 'Found', source: 'https://b.example/' },
+				{ name: 'Made up', source: 'https://c.example/' },
+			],
+			sources: [{ url: 'https://b.example' }, { url: 'https://c.example/' }],
+		}
+
+		const pages = [
+			{ uri: 'https://a.example/docs/', isOpened: true },
+			{ uri: 'https://b.example/', isOpened: false },
+		]
+
+		expect(withSeenPages(answer, pages)).toEqual({
+			alternatives: [
+				{ name: 'Opened', source: 'https://a.example/docs#top' },
+				{ name: 'Found', source: null },
+				{ name: 'Made up', source: null },
+			],
+			sources: [{ url: 'https://b.example' }],
+		})
 	})
 
 	it('keeps an engine that cannot search from claiming pages it never opened', async () => {

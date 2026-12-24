@@ -34,7 +34,7 @@ export function checkSummary(
 /**
  * A first card names at least two options, each with the page that shows it is current, or says why
  * there are none. Whether the page was opened and the option matters is for a person to judge. A card
- * whose options all lack a page is an engine's that cannot search, and says so: not verifiable.
+ * without any page is an engine's that cannot search, and says so: not verifiable.
  */
 export function checkAlternatives(format: string, card: JsonValue): CheckResult | null {
 	const fields = sharedCardFields(card)
@@ -57,7 +57,7 @@ export function checkAlternatives(format: string, card: JsonValue): CheckResult 
 
 	const unchecked = named.filter(({ source }) => source === null).length
 
-	if (unchecked === named.length) {
+	if (unchecked === named.length && fields.sources.length === 0) {
 		return { check: 'alternatives', passed: null, detail: 'not checked by the engine' }
 	}
 

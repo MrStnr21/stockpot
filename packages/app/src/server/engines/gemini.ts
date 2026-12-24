@@ -38,6 +38,7 @@ import {
 } from './gemini-usage'
 import { buildPrompt } from './prompt'
 import { abortReason, oneAtATime, recordRun, type Line, type RunReport } from './runs'
+import { withSeenPages } from './seen-pages'
 import type { EngineId, EngineSettings } from './settings'
 
 export { geminiSchema } from './gemini-schema'
@@ -181,7 +182,9 @@ async function writeCard<TSchema extends v.GenericSchema>(
 
 	addUsage(report, response)
 
-	return parseOutput(input.output, parseJsonText(answerText(response)))
+	const answer = parseJsonText(answerText(response))
+
+	return parseOutput(input.output, withSeenPages(answer, facts.sources))
 }
 
 export interface GeminiOptions {

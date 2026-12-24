@@ -26,8 +26,8 @@ import {
 import { strictSchema } from './openai-strict-schema'
 import { buildPrompt } from './prompt'
 import { abortReason, oneAtATime, recordRun, type RunReport } from './runs'
+import { withoutPages } from './seen-pages'
 import type { EngineId, EngineSettings } from './settings'
-import { withoutPages } from './unsearched'
 
 const engineId = 'openai-compatible' satisfies EngineId
 

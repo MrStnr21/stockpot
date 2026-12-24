@@ -34,6 +34,11 @@ describe('answer checks', () => {
 			['none, with the reason', { alternatives: [], noAlternatives: 'It is a law.' }, true],
 			['none, without a reason', { alternatives: [], noAlternatives: null }, false],
 			['an engine that cannot search', { alternatives: [unchecked, unchecked] }, null],
+			[
+				'options left unchecked by an engine that searched',
+				{ alternatives: [unchecked, unchecked], sources: [{ url: 'https://example.com/' }] },
+				false,
+			],
 			['a report with two', { existing: [checked, checked], noExisting: null }, true],
 		])('judges %s', (_name, card, passed) => {
 			expect(checkAlternatives('technology', card)).toMatchObject({ passed })

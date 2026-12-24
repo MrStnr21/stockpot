@@ -171,7 +171,7 @@ in their instructions.
 | Format                                | Fields after `sense` and `aliases`                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vocabulary`                          | `translation` (into the card language); `partOfSpeech` (noun, verb, adjective, adverb, phrasal verb, idiom, phrase, other); `difficulty` (easy, medium, hard); `examples` (2–3 `{ text, translation }`); `modelSentences` (2–3 sentences to reuse); `mistake` (the typical learner's mistake, or `null`); `sources` (up to 3, usually empty)                                                                                           |
-| `technology`, `comparison`, `concept` | `summary` (two or three sentences, answering the context); `howItWorks` (the mechanism, 2–4 short paragraphs); `example` (one worked through); `code` (up to 20 lines, or `null`); `seenIn` (1–4 uses); `tradeoffs` (2–5); `alternatives` (0–4 `{ name, pros, cons, source }`); `noAlternatives` (one sentence when the list is empty, or `null`); `howToUse` (when to choose it, when not and what to do first); `sources` (up to 10) |
+| `technology`, `comparison`, `concept` | `summary` (two or three sentences, answering the context); `howItWorks` (the mechanism, 2–3 short paragraphs); `example` (one worked through); `code` (up to 20 lines, or `null`); `seenIn` (1–3 uses); `tradeoffs` (2–4); `alternatives` (0–4 `{ name, pros, cons, source }`); `noAlternatives` (one sentence when the list is empty, or `null`); `howToUse` (when to choose it, when not and what to do first); `sources` (up to 10) |
 | `report`                              | `summary` (what, for whom and the advice); `background` (evidence, the hard part, what is left open); `example`; `existing` (0–4 `{ name, pros, cons, source }`); `noExisting` (one sentence, or `null`); `approaches` (1–4, each with its trade-off); `recommendation`; `risks` (1–5); `firstSteps` (1–5, in order); `gaps` (0–6 open questions); `sources` (up to 12)                                                                |
 | `brief`                               | `explanation` (one or two short paragraphs); `alternatives` and `noAlternatives`, usually empty; `sources`                                                                                                                                                                                                                                                                                                                             |
 
@@ -399,9 +399,9 @@ The Gemini engine
   the tier also writes vocabulary cards, which search (see
   [What the real calls showed](#what-the-real-calls-showed)).
 - **Cards** (`explain`) are two requests to the tier's model. The first has Google Search and URL
-  context and no schema, and writes down the facts the card needs as plain notes; the second writes
-  the card as structured output from those facts, and may cite only the pages the first searched or
-  opened. Two requests, because the models a free key could search with refused structured output
+  context and no schema, and writes down the facts the card needs as plain notes; the second writes the card as structured output from those facts. The engine drops a source the first did not
+  search or open, and marks an alternative as not checked unless URL context opened its page
+  (`withSeenPages`). Two requests, because the models a free key could search with refused structured output
   together with search (see [What the real calls showed](#what-the-real-calls-showed)).
 - **Idea reports** (`research`) are a loop of up to seven requests
   ([`gemini-research.ts`](../packages/app/src/server/engines/gemini-research.ts)), because Deep
@@ -595,7 +595,8 @@ ENG-5) posts to `<base URL>/chat/completions` on any endpoint that speaks that A
   sources empty and every alternative's `source` null, and it writes from what the call carries, such as
   the earlier cards. A model may still write an address from memory, so the engine clears those fields
   itself (`withoutPages` in
-  [`unsearched.ts`](../packages/app/src/server/engines/unsearched.ts)): its cards never claim a check.
+  [`seen-pages.ts`](../packages/app/src/server/engines/seen-pages.ts)): its cards name no page. The prompt also
+  tells it never to say that it searched.
 - **Strict schema.** The format's schema goes in `response_format` as `json_schema` with `strict`,
   adapted as [Provider schemas](#provider-schemas) says.
 - **One request at a time**, with one `engine_runs` row each, recording the reported model and the
