@@ -752,8 +752,7 @@ login errors.
   and no local notes, so they do not accept an engine by the rubric.
 
 A later baseline, on other notes and another model, sits next to the
-[candidate reference cards](../packages/app/evals/references/README.md), which wait for the owner's approval
-(ENG-8).
+[reference cards](../packages/app/evals/references/README.md) that the owner approved as the target (ENG-8).
 
 To repeat this eval, copy the lines with these ids from
 [`notes.jsonl`](../packages/app/evals/notes.jsonl) into two files outside the repository, set

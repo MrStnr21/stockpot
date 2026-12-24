@@ -15,7 +15,7 @@ the [rubric](rubric.md). The engines themselves are described in [docs/engines.m
 | `checks.ts`       | The automatic checks, as pure functions; `links.ts` holds the one that opens links  |
 | `report.ts`       | The summary and the Markdown report                                                 |
 | `score-sheet.ts`  | The manual score sheet                                                              |
-| `references/`     | Candidate reference cards, a baseline and their rubric, waiting for approval        |
+| `references/`     | The approved reference cards, a baseline and their rubric                           |
 | `engines.ts`      | The engines the eval can run and the variables each reads                           |
 | `record-agent.ts` | Records what the agent command receives, then runs it                               |
 

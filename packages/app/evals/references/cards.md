@@ -1,14 +1,16 @@
-# Candidate reference cards
+# Reference cards
 
-Ten candidate answers to the notes in [`notes.jsonl`](notes.jsonl), two per format. **None is approved
-yet**: the owner decides in the [checklist](README.md#approval-checklist). They were written outside
+Ten target answers to the notes in [`notes.jsonl`](notes.jsonl), two per format. The owner approved them as
+the target on 2026-12-24, with two additions that are now worked in: current alternatives and expanded
+abbreviations ([what was decided](README.md#what-the-owner-decided)). They were written outside
 stockpot from pages opened on 2026-12-24, before the baseline answers were read. The two idea reports
 were then revised once: the baseline had found closer competitors, which were checked on their own pages
 and added.
 
 Every card ends with **Must hold**: the points a generated card has to get across to match the
 reference. The wording, order and headings are free. Text marked _Judgement_ is a recommendation, not
-a sourced fact. The Rust sample was compiled to get its error, and the SQLite and idempotency examples were run.
+a sourced fact. Alternatives were checked on 2026-12-24 for a recent release or a maintained page; a generated
+card has to check again on the day it is written. The Rust sample was compiled to get its error, and the SQLite and idempotency examples were run.
 
 - Technology: [Rust](#rust), [SQLite WAL](#sqlite-wal)
 - AI: [Mixture of experts](#mixture-of-experts), [RAG](#rag)
@@ -24,8 +26,8 @@ a sourced fact. The Rust sample was compiled to get its error, and the SQLite an
 a garbage collector, and rejects most memory and data-race bugs at compile time. Teams pick it when
 they need predictable latency or a small footprint and cannot afford memory bugs.
 
-**What sets it apart.** Go, Java and C# buy memory safety with a garbage collector; C and C++ skip the
-collector and leave safety to the programmer. Rust moves the work into the compiler.
+**What sets it apart.** Most languages buy memory safety with a garbage collector or leave it to the
+programmer. Rust moves the work into the compiler.
 
 **How it works.** Every value has one owner and is freed when the owner goes out of scope [1]. Code may
 borrow a value either through one mutable reference or through any number of read-only ones, never both
@@ -51,7 +53,7 @@ first: share it with `Arc`, copy it, or wait for the thread.
 
 **Where it paid off**
 
-- Discord moved a hot cache service from Go. Go's collector scanned the large cache at least every two
+- Discord moved a hot cache service from Go. In that 2020 version, Go's collector scanned the large cache at least every two
   minutes and caused latency spikes; the Rust version had none, and after tuning beat Go on latency, CPU
   and memory [3].
 - Android reports about 0.2 memory-safety vulnerabilities per million lines of Rust, against roughly
@@ -67,9 +69,19 @@ first: share it with `Arc`, copy it, or wait for the thread.
   possible [6].
   Logic bugs are untouched.
 
+**Current alternatives**
+
+| Instead of Rust | Better at                                                                         | Worse at                                                              |
+| --------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Go 1.27         | Quick to learn and to build; its collector works mostly alongside the program [8] | Data races are found by a test tool, and only on code that runs [9]   |
+| Java 25         | Huge library choice; the Z Garbage Collector pauses for under a millisecond [10]  | Needs memory and CPU to spare for that collector [10]                 |
+| C++23           | Decades of existing code and libraries                                            | Memory safety rests on guidelines and tools, not on the language [11] |
+
+Rows without a source are _judgement_.
+
 **When to choose it.** _Judgement:_ a proxy, a database engine, a command-line tool, an embedded target,
 or a service where collector pauses are a measured problem. For an ordinary web backend that mostly
-waits for a database, Go, TypeScript or C# usually ships sooner.
+waits for a database, Go or Java usually ships sooner.
 
 **Sources**
 
@@ -80,21 +92,26 @@ waits for a database, Go, TypeScript or C# usually ships sooner.
 5. [2024 State of Rust survey](https://blog.rust-lang.org/2025/02/13/2024-State-Of-Rust-Survey-results/), Rust project
 6. [Reference cycles can leak memory](https://doc.rust-lang.org/book/ch15-06-reference-cycles.html), The Rust Book
 7. [Unsafe Rust](https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html), The Rust Book
+8. [A guide to the Go garbage collector](https://go.dev/doc/gc-guide) and [release history](https://go.dev/doc/devel/release), Go
+9. [Data race detector](https://go.dev/doc/articles/race_detector), Go
+10. [JEP 439: Generational ZGC](https://openjdk.org/jeps/439), OpenJDK, and the [Java support roadmap](https://www.oracle.com/java/technologies/java-se-support-roadmap.html)
+11. [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines) and [the current standard](https://isocpp.org/std/the-standard)
 
 **Must hold:** safety without a garbage collector · ownership and borrowing explained, not just named ·
-a concrete example · a reason teams give, with evidence · at least two real costs · when not to pick it.
+a concrete example · a reason teams give, with evidence · at least two real costs · two to four current alternatives, each with a plus and a minus · when not to pick it.
 
 ## SQLite WAL
 
 > Note: "SQLite WAL". Seen: "why a server sets journal_mode to WAL". Link: sqlite.org/wal.html.
 
-**In short.** WAL (write-ahead log) is a SQLite mode in which a commit is appended to a separate `-wal`
+**In short.** WAL stands for write-ahead log: a SQLite mode in which a commit is appended to a separate `-wal`
 file instead of changing the database file in place. A server turns it on so that a write no longer
 blocks page loads, and page loads no longer block a write.
 
 **What changes.** In the default rollback-journal mode, a writer needs the file to itself to commit. In
 WAL mode each reader remembers where the log ended when it started and keeps seeing that snapshot, while
-the writer appends past it. Appending also needs far fewer `fsync` calls [1].
+the writer appends past it. Appending also needs far fewer
+forced disk writes (`fsync`) [1].
 
 **How it works**
 
@@ -128,18 +145,27 @@ are set on each connection.
 - **Check the version.** A rare corruption bug in WAL mode, with two connections writing or
   checkpointing at the same instant, was fixed in 3.51.3 and backported to 3.50.7 and 3.44.6 [1].
 
-**When to use it.** _Judgement:_ by default for a web server on a local disk. Not for a database on a
-network share, nor for single transactions over about 100 MB, where the rollback journal is likely
-faster [1].
+**Current alternatives**
+
+| Instead of WAL                     | Better at                                                   | Worse at                                                           |
+| ---------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| Rollback journal, SQLite's default | One file at rest; single transactions over about 100 MB [1] | A commit and the readers block each other                          |
+| Turso, a SQLite-compatible engine  | Several writers at once with `BEGIN CONCURRENT` [4]         | Young; tracks SQLite 3.50.4 rather than the newest release [4]     |
+| PostgreSQL                         | Many writers, and clients on other machines                 | A server to run; see [PostgreSQL or SQLite](#postgresql-or-sqlite) |
+
+**When to use it.** _Judgement:_ by default for a web server on a local disk. Never for a database on a
+network share.
 
 **Sources**
 
 1. [Write-ahead logging](https://sqlite.org/wal.html), SQLite
 2. [Online backup API](https://sqlite.org/backup.html), SQLite
 3. [`PRAGMA synchronous`](https://sqlite.org/pragma.html#pragma_synchronous), SQLite
+4. [Turso README](https://github.com/tursodatabase/turso)
 
 **Must hold:** readers and the writer stop blocking each other · one writer remains · log, then
-checkpoint · same host only · the `-wal` file matters for backups · answers "why a server sets it".
+checkpoint · same host only · the `-wal` file matters for backups · spells out WAL ·
+the default mode and one real step up as alternatives · answers "why a server sets it".
 
 ## Mixture of experts
 
@@ -152,47 +178,55 @@ computes with per token.
 **What sets it apart.** In a dense model every parameter works on every token, so size and computation
 grow together. MoE separates them:
 
-| Model        | Parameters held | Used per token | Share |
-| ------------ | --------------- | -------------- | ----- |
-| Mixtral 8x7B | 47 B            | 13 B           | 28%   |
-| DeepSeek-V3  | 671 B           | 37 B           | 5.5%  |
+| Model           | Kind  | Parameters held | Used per token | Memory at 4 bits [1] |
+| --------------- | ----- | --------------- | -------------- | -------------------- |
+| Gemma 4 26B A4B | MoE   | 25.2 B          | 3.8 B (15%)    | 14.4 GB              |
+| Gemma 4 31B     | Dense | 30.7 B          | 30.7 B         | 17.5 GB              |
 
-Figures from the models' papers [1][2]; the share is computed from them.
+Both are current models from one family [1][2]; the share is computed. "A4B" in a name means about 4 B
+_active_ parameters. Qwen4-35B-A3B follows the same pattern, with 3 B active [3].
 
 **How it works.** In a transformer, the feed-forward block is replaced with several experts and a small
 _router_. The router scores the experts for each token, the best few run, and their outputs are
-combined. In Mixtral each layer has 8 experts and picks 2, separately for every token and layer [1]. The
-router is trained with the rest of the network, and training has to push it to spread the load, or a
-few experts receive almost everything [3].
+combined. In Gemma 4 26B A4B, 8 of 128 experts run for a token, plus one shared expert [2]. The
+router is trained with the rest of the network, and training has to push it to spread the load, or a few experts receive almost everything [4].
 
 **A common misreading.** Experts are not a "maths expert" and a "law expert". Researchers who looked
 found specialization in kinds of tokens, such as punctuation or proper nouns, mostly in encoders and less in
-decoders, and no expert per language [3]. Nor is MoE several chatbots voting: it is one model.
+decoders, and no expert per language [4]. Nor is MoE several chatbots voting: it is one model.
 
-**Example.** You want to run Mixtral on your own machine. It computes like a 13 B model but must be
-_stored_ like a 47 B one: at 4 bits per weight that is about 23.5 GB for the weights alone. "8x7B" tells
-you little about the memory you need; the total does.
+**Example.** Your laptop has 16 GB of memory. The name "26B A4B" suggests a small model, and it does run
+almost as fast as a 4 B one [2]. But all 25.2 B parameters have to be loaded: 14.4 GB at 4 bits, before the
+context and the system. It does not fit comfortably. The dense Gemma 4 12B needs 6.7 GB [1] and does.
 
 **Trade-offs**
 
 - **For:** more capacity for the same training or inference computation. Switch Transformer reported up to
-  7 times faster pre-training than a dense T5 with the same resources [4].
+  7 times faster pre-training than a dense T5 with the same resources [5].
 - **Against:** all experts have to be in memory; routing between machines costs communication; training
-  can be unstable and fine-tuning harder [3][4].
+  can be unstable and fine-tuning harder [4][5].
+
+**Current alternatives**
+
+| Instead of MoE                           | Better at                                                                                         | Worse at                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Dense model of similar size, Gemma 4 31B | Simpler to fine-tune and to serve [4]                                                             | Slower: every parameter runs for every token |
+| Smaller dense model, Gemma 4 12B         | Fits in about half the memory [1]; usually the better choice with few users and little memory [4] | Less capacity for knowledge and hard tasks   |
 
 **When it matters to you.** _Judgement:_ when you read a model card or size hardware. Use the active
-parameters to guess speed and the total to guess memory. For a small model on one GPU, dense is simpler.
+parameters to guess speed and the total to guess memory.
 
 **Sources**
 
-1. [Mixtral of Experts](https://arxiv.org/abs/2401.04088), 2024
-2. [DeepSeek-V3 technical report](https://arxiv.org/abs/2412.19437), 2024
-3. [Mixture of Experts explained](https://huggingface.co/blog/moe), Hugging Face
-4. [Switch Transformers](https://arxiv.org/abs/2101.03961), 2021; the layer itself comes from
+1. [Gemma 4 overview, with memory needs](https://gemma.ai/models/gemma-4/), Google, 2026
+2. [Gemma 4 model card](https://gemma.ai/models/gemma-4/model-card/), Google, 2026
+3. [Qwen4-35B-A3B model card](https://huggingface.co/Qwen/Qwen4-35B-A3B), Qwen, December 2026
+4. [Mixture of Experts explained](https://huggingface.co/blog/moe), Hugging Face
+5. [Switch Transformers](https://arxiv.org/abs/2101.03961), 2021; the layer itself comes from
    [Shazeer et al.](https://arxiv.org/abs/1701.06538), 2017
 
-**Must hold:** only a few experts run per token · router · total against active parameters, with a real
-model · memory is not saved · experts are not topic specialists · explains the idea before comparing it.
+**Must hold:** only a few experts run per token · router · total against active parameters, with a
+current model · memory is not saved · dense models as the alternative · experts are not topic specialists · explains the idea before comparing it.
 
 ## RAG
 
@@ -214,16 +248,16 @@ of `returns.md`, which says 14 days. The model answers "14 days" and links the s
 changes you re-index one file; nothing is retrained. If retrieval brings back only the general "30 days"
 passage, the answer is confident, cited and wrong. Most of the work is in step 2.
 
-**What to weigh it against**
+**Current alternatives**
 
-| Option                | Choose it when                                        | Weak spot                                                  |
-| --------------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
-| RAG                   | many documents, changing often, answers need a source | only as good as what was retrieved                         |
-| Everything in context | the material fits in the prompt                       | cost per question; models can miss facts in the middle [2] |
-| Fine-tuning           | you need a style, a format or a skill                 | a poor way to store changing facts; no source to show      |
-| Plain search          | people are happy to read the document                 | no direct answer                                           |
+| Instead of RAG           | Better at                                                    | Worse at                                                               |
+| ------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Everything in the prompt | Nothing to build; current models accept very long inputs [6] | You pay for it on each question; facts in the middle can be missed [2] |
+| Fine-tuning              | Teaching a domain, a style or a skill [7]                    | Changing facts need new training; no source to show                    |
+| Plain document search    | Cheap, and nothing is made up                                | People have to read the document themselves                            |
 
-The rows without a source are _judgement_.
+Rows without a source are _judgement_. _Agentic retrieval_ is not a fourth option but a newer form of RAG: a
+model splits a hard question into several searches [8]. It costs more model calls.
 
 **Trade-offs and traps**
 
@@ -231,8 +265,8 @@ The rows without a source are _judgement_.
 - **Embeddings miss exact strings.** Keyword search looks for literal matches, embeddings for meaning [3];
   product codes and error numbers need the first, so many systems combine both.
 - **Permissions:** filter by what this user may read before the text reaches the model [4].
-- **Injected instructions:** a retrieved document can tell the model what to do. OWASP lists this as
-  indirect prompt injection and says RAG does not fully prevent injection [5].
+- **Injected instructions:** a retrieved document can tell the model what to do. The OWASP security project calls this
+  _indirect prompt injection_ and says RAG does not fully prevent injection [5].
 
 **Where to start.** _Judgement:_ collect 30 real questions with the passage that answers each. Measure how
 often that passage is among the top five results before you tune prompts or buy a vector database.
@@ -244,6 +278,9 @@ often that passage is among the top five results before you tune prompts or buy 
 3. [Retrieve and re-rank](https://www.sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html), Sentence Transformers
 4. [Secure multitenant RAG](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/secure-multitenant-rag), Microsoft
 5. [LLM01: prompt injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), OWASP
+6. [Long context](https://ai.google.dev/gemini-api/docs/long-context), Google
+7. [When to fine-tune](https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/fine-tuning-overview), Microsoft
+8. [Agentic retrieval](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview), Microsoft
 
 **Must hold:** retrieve, then generate · why not only the model's memory · against long context and
 fine-tuning · retrieval is the usual point of failure · permissions or injection · a worked question.
@@ -279,6 +316,13 @@ a health check and a data migration (`pg_upgrade` or dump and restore) every maj
 warehouse scanners write all day through three app servers, and PostgreSQL is the only one of the two
 that fits.
 
+**Other current options**, only when they fit better than both:
+
+- **Turso:** compatible with SQLite and still in-process, but lets several writers work at once [8]. Younger,
+  with a smaller track record.
+- **MariaDB:** a server like PostgreSQL. Take it when the app you host expects MySQL or MariaDB [9]; for your own
+  small app it adds the same upkeep.
+
 **What would change the answer**
 
 - Two or more app servers, or a job on another host that needs the data: PostgreSQL.
@@ -296,15 +340,17 @@ that fits.
 5. [SQL dump](https://www.postgresql.org/docs/current/backup-dump.html), PostgreSQL
 6. [Upgrading a cluster](https://www.postgresql.org/docs/current/upgrading.html), PostgreSQL
 7. [About PostgreSQL](https://www.postgresql.org/about/)
+8. [Turso README](https://github.com/tursodatabase/turso)
+9. [About MariaDB](https://mariadb.org/about/)
 
 **Must hold:** a recommendation for this situation, first · library against server · one writer against
-many · operations cost · what would change the answer · both options treated evenly.
+many · operations cost · what would change the answer · both options treated evenly · at most two other current options, in a line each.
 
 ## Local LLM runners
 
 > Note: "local LLM runners". Seen: "want to run a model on my laptop".
 
-**In short.** A runner loads an open-weights model and answers prompts on your own machine. On a laptop:
+**In short.** A runner loads an open-weights large language model (LLM) and answers prompts on your own machine. On a laptop:
 take **LM Studio** if you want a window to chat in, **Ollama** if you want a command and a local API for
 your own scripts, **llama.cpp** if you want full control. _Judgement;_ facts as of December 2026.
 
@@ -312,13 +358,16 @@ your own scripts, **llama.cpp** if you want full control. _Judgement;_ facts as 
 LM Studio runs it too, or MLX on Apple silicon [2]. _Judgement:_ with the same model file
 and settings, expect similar speed; the difference is the experience around the engine.
 
-| Runner    | What it is                           | Good on a laptop because                                    | Watch out                                                                                   |
-| --------- | ------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| LM Studio | Desktop app with a model browser     | nothing to configure; works offline once downloaded [3]     | closed source, though free at work too [4]; no Intel Macs [5]                               |
-| Ollama    | Background service and CLI, MIT      | one command per model; API on port 11434                    | short default context: 4k tokens under 24 GiB of video memory [6]; also offers cloud models |
-| llama.cpp | Engine, CLI and server in C/C++, MIT | every option is exposed; many ways to install [9]           | you choose the files and the flags                                                          |
-| MLX LM    | Python package for Apple silicon     | built for Macs; can also fine-tune [7]                      | made for Apple silicon only                                                                 |
-| vLLM      | Serving engine                       | usually not: it is built for throughput with many users [8] | meant for servers                                                                           |
+| Runner    | What it is                           | Good on a laptop because                                | Watch out                                                                                   |
+| --------- | ------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| LM Studio | Desktop app with a model browser     | nothing to configure; works offline once downloaded [3] | closed source, though free at work too [4]; no Intel Macs [5]                               |
+| Ollama    | Background service and CLI, MIT      | one command per model; API on port 11434                | short default context: 4k tokens under 24 GiB of video memory [6]; also offers cloud models |
+| llama.cpp | Engine, CLI and server in C/C++, MIT | every option is exposed; many ways to install [9]       | you choose the files and the flags                                                          |
+| MLX LM    | Python package for Apple silicon     | built for Macs; can also fine-tune [7]                  | made for Apple silicon only                                                                 |
+
+Ollama, llama.cpp and MLX LM had releases between October and December 2026. LM Studio is still offered and
+documented, but its changelog now mostly covers a newer app from the same company, Bionic [10]. vLLM is current too, but it is built to
+serve many users at once [8], so it suits a shared server rather than a laptop.
 
 **What decides whether it works: memory.** Weights take about _parameters × bits ÷ 8_. An 8-billion
 model quantized to 4 bits needs roughly 4 GB, the same model at 16 bits 16 GB, plus room for the context
@@ -347,9 +396,10 @@ models for privacy, turn off the cloud features in Ollama.
 7. [MLX LM README](https://github.com/ml-explore/mlx-lm)
 8. [vLLM docs](https://docs.vllm.ai/en/latest/)
 9. [llama.cpp README](https://github.com/ggml-org/llama.cpp)
+10. [Changelog](https://lmstudio.ai/changelog), LM Studio
 
 **Must hold:** compares the runners with each other, not one with the rest · a pick per need · they share
-engines · memory sizing with a number · one runner that does not fit a laptop · steps to a first result.
+engines · each is current · memory sizing with a number · one runner that does not fit a laptop · steps to a first result.
 
 ## Goodhart's law
 
@@ -373,8 +423,8 @@ four mechanisms [1]. Cheating is not required: pick only the top scorers and you
 - **Banking.** Wells Fargo staff opened deposit and credit card accounts that customers had not authorized;
   its regulator fined the bank $35 million in 2016 for these sales practices [4]. Accounts per customer
   had stopped measuring customer interest.
-- **Software.** Reward test coverage and you get tests that run the code and assert nothing. The DORA
-  guide warns that a goal such as "Every application must deploy multiple times per day by year's end" invites teams to game the metric [5].
+- **Software.** Reward test coverage and you get tests that run the code and assert nothing. The guide from DevOps Research and
+  Assessment (DORA) warns that a goal such as "Every application must deploy multiple times per day by year's end" invites teams to game the metric [5].
 - **AI.** Models tuned hard against a learned reward score keep gaining on the score while real quality
   falls; researchers have measured the curve [6].
 
@@ -391,17 +441,20 @@ the goal and costly to fake, such as money received, holds up better than a dist
 from the **cobra effect**, where an incentive makes the original problem worse: under Goodhart's law the
 measure stops telling you the truth.
 
+**Alternatives.** None: it is an observation about measures, not a method you could swap for another.
+
 **Sources**
 
 1. [Categorizing Variants of Goodhart's Law](https://arxiv.org/abs/1803.04585), Manheim and Garrabrant, 2018
 2. [Strathern, "Improving ratings"](https://ideas.repec.org/a/cup/eurrev/v5y1997i03p305-321_00.html), European Review, 1997 (abstract)
 3. [The quotation with its page number](https://reagle.org/joseph/pelican/2014/measure-manage-manipulate.html), Joseph Reagle, 2014
-4. [OCC news release 2016-106](https://www.occ.gov/news-issuances/news-releases/2016/nr-occ-2016-106.html)
+4. [Office of the Comptroller of the Currency, news release 2016-106](https://www.occ.gov/news-issuances/news-releases/2016/nr-occ-2016-106.html)
 5. [DORA metrics guide](https://dora.dev/guides/dora-metrics/)
 6. [Scaling Laws for Reward Model Overoptimization](https://arxiv.org/abs/2210.10760), 2022
 
 **Must hold:** the proxy and why it breaks under pressure · correct attribution of the two wordings · a
-real, checkable case · an example from the reader's own work · what to do about it · where it does not apply.
+real, checkable case · an example from the reader's own work · what to do about it · where it does not apply ·
+no invented alternatives.
 
 ## Idempotency
 
@@ -459,15 +512,25 @@ run twice, database migrations, infrastructure tools that apply a desired state.
 **What it costs.** Storage for the keys, a rule for expiry, and care with effects outside your database: an
 email or another company's API cannot join your transaction, so pass the key on to it if it accepts one.
 
+**Current alternatives to a key**
+
+| Instead of a key                                | Better at                                            | Worse at                                            |
+| ----------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| `PUT` to an address with an id the client chose | Nothing extra to store; idempotent by definition [1] | Fits "create or replace", not "add €5"              |
+| `If-Match` with the version you last read [5]   | Also stops you overwriting someone else's change     | Needs a version on every resource; no help creating |
+| Ask first, retry if it is not there             | Works with an API that offers neither                | A slow first request can still land after you asked |
+
 **Sources**
 
 1. [RFC 9110, section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2), IETF
 2. [Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/), Amazon
 3. [Idempotent requests](https://docs.stripe.com/api/idempotent_requests), Stripe
 4. [The Idempotency-Key HTTP header field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/), IETF draft 09, November 2026
+5. [RFC 9110, section 13.1.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1), IETF
 
 **Must hold:** same effect, not same response · the lost-response story · how a key works on the server ·
-key and effect saved together · one key per intention · where else it applies.
+key and effect saved together · one key per intention · where else it applies ·
+other ways to retry safely, with a limit each.
 
 ## English flashcards app
 
@@ -484,14 +547,14 @@ and space the questions.
 
 **What exists**
 
-| Product   | What it does                                                                               | Difference from the idea                          |
-| --------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| ReWord    | Swipe cards for Russian speakers; ready word lists, own words, offline; 13,000 ratings [3] | Closest match for this reader                     |
-| EveryWord | Builds a card from a typed word or a photo, with audio and example sentences [4]           | Already removes the typing; its text is generated |
-| Readlang  | Click a word while reading; it is translated and becomes a flashcard [5]                   | Needs the text to be opened in it                 |
-| Anki      | Mature spacing with the FSRS scheduler and shared decks [6]                                | Making a good card is manual work                 |
-| Memrise   | Thousands of short videos of native speakers [7]                                           | Its content rather than yours                     |
+| Product   | Better at                                                                                     | Worse at                                      |
+| --------- | --------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| ReWord    | Closest match for a Russian speaker: ready word lists, own words, offline; 13,000 ratings [3] | Its word lists come without your own context  |
+| EveryWord | Builds a card from a typed word or a photo, with audio and example sentences [4]              | The example is generated, not the one you met |
+| Readlang  | Click a word while reading; it is translated and becomes a flashcard [5]                      | Needs the text to be opened in it             |
+| Anki      | Mature spacing with the FSRS scheduler, shared decks, release 26.11 [6]                       | Making a good card is manual work             |
 
+FSRS is the Free Spaced Repetition Scheduler, an algorithm that predicts when you are about to forget a card.
 The last column is _judgement_. Quizlet is missing because its pages could not be opened.
 
 **A gap worth testing.** _Judgement:_ keep the learner's own sentence, the one where the word was met, instead
@@ -507,14 +570,15 @@ generated card would ask about a sentence they have never seen.
 | Approach                                  | Main trade-off                                                                                            |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | **A. Card maker that exports to Anki**    | Smallest: no scheduler, sync or mobile app. But users must already accept Anki.                           |
-| **B. Web app, data on the device**        | No server and private; `ts-fsrs` gives the scheduler (MIT) [8]. But sync and backup become the hard part. |
+| **B. Web app, data on the device**        | No server and private; `ts-fsrs` gives the scheduler (MIT) [7]. But sync and backup become the hard part. |
 | **C. Web app with accounts and a server** | Works across devices. But hosting, passwords and other people's data from day one.                        |
 
 _Recommendation:_ A, then C if people keep using it. B only if a single device is enough.
 
 **Content you can use.** Wiktionary data comes as JSON from Wiktextract, with meanings, pronunciations and
-translations; the text is under CC BY-SA [9]. Tatoeba offers example sentences under CC BY 2.0, while each
-audio file has its own licence [10]. Both require credit, and CC BY-SA also covers adapted text you publish.
+translations; the text is under CC BY-SA, a licence that asks for credit and the
+same terms on what you adapt [8]. Tatoeba offers example sentences under CC BY 2.0, while each
+audio file has its own licence [9]. Both ask for credit.
 
 **What could make it fail**
 
@@ -522,7 +586,7 @@ audio file has its own licence [10]. Both require credit, and CC BY-SA also cove
 - **Bad cards.** A word without its sentence teaches a translation, not a use.
 - **Nothing new.** ReWord and EveryWord cover most of the note as written.
 - **iPhone storage.** Safari deletes a site's local data after seven days of use without a visit; an app
-  added to the Home Screen has its own counter [11]. Approach B needs an export from day one.
+  added to the Home Screen has its own counter [10]. Approach B needs an export from day one.
 - **Generated examples** can be wrong or unnatural; show where each sentence came from.
 
 **First steps**
@@ -546,12 +610,11 @@ freely licensed audio.
 3. [ReWord](https://apps.apple.com/ru/app/id1324697387), App Store, in Russian
 4. [EveryWord](https://everyword.study/)
 5. [Readlang](https://readlang.com/)
-6. Anki manual: [background](https://docs.ankiweb.net/manual/background), [getting started](https://docs.ankiweb.net/manual/getting-started)
-7. [Memrise](https://www.memrise.com/)
-8. [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs)
-9. [Wiktextract](https://github.com/tatuylonen/wiktextract) and [Wiktionary's licence](https://en.wiktionary.org/wiki/Wiktionary:Copyrights)
-10. [Tatoeba downloads](https://tatoeba.org/en/downloads)
-11. [Seven-day cap on script-writable storage](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/), WebKit
+6. Anki manual: [background](https://docs.ankiweb.net/manual/background), [getting started](https://docs.ankiweb.net/manual/getting-started), [releases](https://github.com/ankitects/anki/releases)
+7. [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs)
+8. [Wiktextract](https://github.com/tatuylonen/wiktextract) and [Wiktionary's licence](https://en.wiktionary.org/wiki/Wiktionary:Copyrights)
+9. [Tatoeba downloads](https://tatoeba.org/en/downloads)
+10. [Seven-day cap on script-writable storage](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/), WebKit
 
 **Must hold:** says the market is full and names the closest rivals for a Russian speaker · evidence that the method works · real products
 with a difference each · a recommended approach · data licences · a cheap test with a stop rule ·
@@ -567,14 +630,15 @@ your own receipts first and build only what it gets wrong.
 
 **What exists**
 
-| Project          | What it does                                                                                                | Difference from the idea                               |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| My Groceries     | Reads receipts with a vision model on your machine, remembers matched lines per chain, unit prices; MIT [1] | Closest match; new and little used, slow without a GPU |
-| Shop             | Local OCR checked against the printed total; price per kg, litre or piece [2]                               | Built for Dutch receipts; non-commercial licence       |
-| Receipt Box      | Purchase history and normalized prices per item; MIT [3]                                                    | You enter or import the lines                          |
-| Grocy            | Household manager with stock, price tracking and a REST API; MIT [4]                                        | Much broader; you enter the purchases                  |
-| Receipt Wrangler | Extracts receipt data with AI, splits costs between people [5]                                              | Made for expenses, not product prices over time        |
-| Open Prices      | Public price database with an API and daily exports under ODbL [6]                                          | Shared data, not your private history                  |
+| Project      | Better at                                                                                                        | Worse at                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| My Groceries | Closest match: reads receipts with a vision model on your machine, remembers matched lines, unit prices; MIT [1] | New and little used; slow without a GPU          |
+| Shop         | Text recognition on your server, checked against the printed total; price per kg, litre or piece [2]             | Built for Dutch receipts; non-commercial licence |
+| Receipt Box  | Purchase history and normalized prices per item; MIT [3]                                                         | You enter or import the lines                    |
+| Grocy        | Mature household manager with price tracking and a REST API; MIT [4]                                             | Much broader; you enter the purchases            |
+
+All four changed in December 2026. Two near misses: Receipt Wrangler splits expenses rather than tracking prices [5],
+and Open Prices is a public database, not your own history [6].
 
 The last column is _judgement_ from the projects' own pages; none of them was installed.
 
@@ -591,11 +655,11 @@ size and the price as separate fields.
 
 **Ways to read a receipt**
 
-| Approach                              | For                                  | Against                                                                                           |
-| ------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| **A. Tesseract and rules per shop**   | Local and free                       | Wants about 300 dpi and straight images, and is weak on tables [7]; every shop layout needs rules |
-| **B. A model that reads images**      | Handles new layouts; can return JSON | Can invent a line; a hosted one sees your shopping; a local one needs hardware                    |
-| **C. Digital receipts from the shop** | No image reading at all              | Depends on each shop                                                                              |
+| Approach                                                                      | For                                  | Against                                                                                           |
+| ----------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **A. Optical character recognition (OCR) with Tesseract, and rules per shop** | Local and free                       | Wants about 300 dpi and straight images, and is weak on tables [7]; every shop layout needs rules |
+| **B. A model that reads images**                                              | Handles new layouts; can return JSON | Can invent a line; a hosted one sees your shopping; a local one needs hardware                    |
+| **C. Digital receipts from the shop**                                         | No image reading at all              | Depends on each shop                                                                              |
 
 _Recommendation:_ B, plus a check that the lines minus the discounts add up to the printed total. A sum that
 fails means a mistake; a sum that fits proves nothing, because models have been seen changing a price or
