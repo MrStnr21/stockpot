@@ -45,8 +45,7 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 
 - The first card of every format but a word's is now one full answer: how the thing works, a worked
   example, what it costs, two to four current alternatives with a pro and a con each, and how to
-  decide. The engine checks each alternative on a page it opens for the card; one that nobody could
-  check says **Not checked**. Sources say what they back, and helpful abbreviations are spelled out. Cards written
+  decide. The engine is asked to check each alternative on a page it opens, and the card links that page. One without a page says **Not checked**, and a card from the agent command says that stockpot cannot confirm the pages were opened. Sources say what they back, and helpful abbreviations are spelled out. Cards written
   before keep their old layout ([#203](https://github.com/MrStnr21/stockpot/issues/203)).
 
 ### Removed

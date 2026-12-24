@@ -17,10 +17,12 @@
 		/** Says "None" when a card has no sources; a word's card leaves the section out. */
 		showsNoSources: boolean
 		suggestions: string | null
+		/** What to say about the pages next to a card's options, when nobody can vouch for them. */
+		optionPagesNote: string | null
 		strings: CardMessages
 	}
 
-	const { blocks, sources, showsNoSources, suggestions, strings }: Props = $props()
+	const { blocks, sources, showsNoSources, suggestions, optionPagesNote, strings }: Props = $props()
 
 	const blockClass = 'flex flex-col gap-1.5'
 
@@ -132,6 +134,9 @@
 		{:else if block.kind === 'compare'}
 			<section class={blockClass}>
 				{@render heading(block)}
+				{#if optionPagesNote !== null && block.items.some(({ source }) => typeof source === 'string')}
+					<p class="font-ui text-caption text-ink-3">{optionPagesNote}</p>
+				{/if}
 				{#each block.items as item, at (at)}
 					<div
 						class="grid gap-1 rounded-md bg-fill px-3.5 py-3 @card-wide:grid-cols-[var(--spacing-compare-name)_minmax(0,1fr)_minmax(0,1fr)] @card-wide:items-start @card-wide:gap-4"
@@ -146,7 +151,7 @@
 									target="_blank"
 									rel="noopener noreferrer"
 									referrerpolicy="no-referrer"
-									class="truncate rounded-xs font-ui text-caption text-accent-ink outline-focus focus-visible:outline-2 focus-visible:outline-offset-2"
+									class="relative truncate rounded-xs font-ui text-caption text-accent-ink outline-focus focus-visible:outline-2 focus-visible:outline-offset-2"
 								>
 									{shownAddress(item.source)}<span class="sr-only">, {strings.opensNewTab}</span>
 								</a>

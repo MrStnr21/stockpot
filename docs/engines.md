@@ -180,7 +180,7 @@ people choose today. `pros` and `cons` belong to the option, not to the subject,
 several options they are the rows. Before it names one, the engine opens a primary page for it, such as its
 release page or documentation, to check that it is current, and gives that page as `source`; the
 instructions carry today's date, which a model does not know. The card links the page next to the
-option. An option without a page reads **Not checked**: an engine that cannot search leaves every `source`
+option. What stockpot can vouch for depends on the engine. Gemini reports the pages it opened, and an option keeps its page only if it is one of them. The agent command reports none, so the card says that the agent named the pages and that stockpot cannot confirm it opened them. An option without a page reads **Not checked**: an engine that cannot search leaves every `source`
 null, and the server clears one whose page does not open (see [Links](#links)). A pure concept names no
 alternatives and says so in `noAlternatives`.
 
@@ -275,15 +275,14 @@ prompt changes.
 
 ## Links
 
-- A card links only to pages the engine opened or saw in search results during that call, never to
-  an address from memory or one it built.
+- A card links only to pages the engine opened or saw in search results during that call, never to an address from memory or one it built. The server enforces this for Gemini and the OpenAI-compatible engine; for the agent command it is only an instruction.
 - Only `http` and `https` addresses; the schema rejects any other scheme.
 - Before saving a card, the server checks its sources (RES-2). It keeps the first source for each
   URL and connects to a checked public IP address for each request and redirect, preserving the
-  original hostname for HTTP and TLS. It reads no response body and gives each link 10 seconds for
+  original hostname for HTTP and TLS. It asks with `HEAD`, and again with `GET` when that answers 400, 403, 404, 405 or 501. It reads no response body and gives each link 10 seconds for
   DNS and all requests. It keeps links that answer with 2xx, 401, 403 or 429 and drops dead or
   refused links. A card left without sources is flagged `uncertain`. The page of each alternative is checked
-  the same way; an alternative whose page does not open stays on the card as not checked.
+  the same way; an alternative whose page does not open stays on the card as not checked. An answer shows that a page exists, not that the engine read it. The claim a dropped source backed stays in the text.
 - Links the app can build itself, such as a word's pronunciation page, are not asked of the engine.
 - Gemini's search sources are Google redirect URLs (`https://vertexaisearch.cloud.google.com/grounding-api-redirect/…`).
   A card keeps them as given and the server leaves them unchecked until the owner decides whether

@@ -97,39 +97,69 @@ Three full runs of the twelve notes on 2026-12-24 (UTC), level 1, with prompt ve
 command, model, effort and tools as the baseline. Calls ran one at a time. What the judge found in runs 1 and 2 led to a few more
 sentences in the instructions each time; run 3 is the only one on the final wording and the one in [`generated.md`](generated.md).
 
-| Measure                                   | Before         | Run 1           | Run 2            | Run 3, final wording |
-| ----------------------------------------- | -------------- | --------------- | ---------------- | -------------------- |
-| Cards that pass the rubric, of ten        | 0              | 8               | 8                | 8                    |
-| Rubric total, mean of 18                  | 10.0           | 17.2            | 16.9             | 17.1                 |
-| Cards with a wrong detail                 | 2              | 2               | 2                | 2                    |
-| `technology`, `comparison`, `concept`     | 15.1–27.7 s    | 43.7–75.5 s     | 47.2–63.2 s      | 50.8–82.0 s          |
-| The same, p50                             | 18.3 s         | 52.9 s          | 53.7 s           | 59.7 s               |
-| All cards, p50 (budget: under 60 s)       | 16.3 s         | 52.2 s          | 53.5 s           | 54.3 s               |
-| `report` (budget: 15 min)                 | 69.8 s, 95.9 s | 93.4 s, 101.8 s | 102.6 s, 133.6 s | 106.1 s, 114.7 s     |
-| `vocabulary` (control)                    | 6.4 s, 7.9 s   | 6.3 s, 7.0 s    | 6.4 s, 6.8 s     | 6.3 s, 6.6 s         |
-| Words, cards                              | 143–255        | 571–722         | 602–716          | 585–768              |
-| Words, reports                            | 913, 1,075     | 1,068, 1,122    | 1,100, 1,101     | 1,072, 1,149         |
-| Alternatives whose page the engine opened | not recorded   | 30 of 30        | 30 of 30         | 29 of 29             |
-| Engine calls per card                     | 1              | 1               | 1                | 1                    |
+| Measure                                                                        | Before         | Run 1           | Run 2            | Run 3, final wording |
+| ------------------------------------------------------------------------------ | -------------- | --------------- | ---------------- | -------------------- |
+| Cards that pass the rubric, of ten                                             | 0              | 8               | 8                | 8                    |
+| Rubric total, mean of 18                                                       | 10.0           | 17.2            | 16.9             | 17.1                 |
+| Cards with a wrong detail                                                      | 2              | 2               | 2                | 2                    |
+| `technology`, `comparison`, `concept`                                          | 15.1–27.7 s    | 43.7–75.5 s     | 47.2–63.2 s      | 50.8–82.0 s          |
+| The same, p50                                                                  | 18.3 s         | 52.9 s          | 53.7 s           | 59.7 s               |
+| All cards, p50 (budget: under 60 s)                                            | 16.3 s         | 52.2 s          | 53.5 s           | 54.3 s               |
+| `report` (budget: 15 min)                                                      | 69.8 s, 95.9 s | 93.4 s, 101.8 s | 102.6 s, 133.6 s | 106.1 s, 114.7 s     |
+| `vocabulary` (control)                                                         | 6.4 s, 7.9 s   | 6.3 s, 7.0 s    | 6.4 s, 6.8 s     | 6.3 s, 6.6 s         |
+| Words, cards                                                                   | 143–255        | 571–722         | 602–716          | 585–768              |
+| Words, reports                                                                 | 913, 1,075     | 1,068, 1,122    | 1,100, 1,101     | 1,072, 1,149         |
+| Alternatives whose page the engine opened, by the log of the measuring wrapper | not recorded   | 30 of 30        | 30 of 30         | 29 of 29             |
+| Engine calls per card                                                          | 1              | 1               | 1                | 1                    |
 
-The price of a complete first card is more than three times the wait, still inside the budget. In exchange the reader no longer has to ask
-for a level 2, which took another 20.6–34.0 s in the baseline. The number of engine calls and the effort did not change.
+**Run 3 does not meet every bar.** Nothing below was rescored or run again to look better, and the owner decides whether it is enough:
+
+| Bar                          | Asked         | Run 3                                                                                     |
+| ---------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
+| Rubric pass rule             | every card    | 8 of 10; `sqlite-wal` and `mixture-of-experts` fail                                       |
+| `links` pass rate            | ≥ 90%         | 80%: `flashcards-app` and `rag` each cite one page that did not answer                    |
+| Card pass rate, `comparison` | ≥ 80%         | 75%, because of `rag`                                                                     |
+| Card pass rate, `report`     | ≥ 80%         | 50%, because of `flashcards-app`                                                          |
+| Length of a card             | 400–550 words | 585–768; every card is over                                                               |
+| Length of a report           | 650–900 words | 1,072 and 1,149                                                                           |
+| Card latency, p50            | under 60 s    | 54.3 s with the two word cards, 59.7 s without; 4 of 8 took over 60 s, the slowest 82.0 s |
+
+One card written through the app took 111 s from the button to the page, while other work ran on the machine. The price of a complete first
+card is more than three times the wait. In exchange the reader no longer has to ask for a level 2, which took another 20.6–34.0 s in the baseline. The
+number of engine calls and the effort did not change.
+
+**The two links.** The Google help page answered `HEAD` with 404 and `GET` with 200. The link check now confirms a 404 with `GET`, as it already
+did for four other statuses, so it keeps such a page. The Uber page answers 406 to both and still counts as dead. The app drops
+a dead source when it saves a card, and the claim it backed stays in the text without it.
 
 **How it was scored.** Three judges, each a fresh agent without the earlier scores, used the rubric above and opened cited pages to
 check figures and quotations. The first got each before card and its after card in random order, without being told which was which; the
 length still gives them away. The other two scored one run each. The owner has not scored any.
 
-**What the rubric says.** Every card of the ten is far above its baseline, and no row but accuracy fails a card. The strict pass rule is
-not met by the whole set: in every run two cards had one wrong detail, each time in other places, so accuracy got 1 and
-the card failed. No main claim was wrong. The details in run 3:
+**What the judge of run 3 gave:**
 
-- `sqlite-wal` calls the rollback journal faster for transactions above 100 MB. Its source has that sentence struck out, which
-  the text a model reads does not show.
-- `mixture-of-experts` gives the size of one model without its extra embeddings, so the memory estimate is too low.
+| Note                    | Accuracy | Alternatives | Sources | Plain terms | No repetition | Other four rows | Total | Result |
+| ----------------------- | -------- | ------------ | ------- | ----------- | ------------- | --------------- | ----- | ------ |
+| `rust`                  | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `sqlite-wal`            | 1        | 1            | 2       | 2           | 2             | 8               | 16    | fail   |
+| `mixture-of-experts`    | 1        | 1            | 2       | 2           | 1             | 8               | 15    | fail   |
+| `rag`                   | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `postgres-or-sqlite`    | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `local-llm-runners`     | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `goodharts-law`         | 2        | 2            | 1       | 2           | 2             | 8               | 17    | pass   |
+| `idempotency`           | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `flashcards-app`        | 2        | 2            | 2       | 1           | 1             | 8               | 16    | pass   |
+| `grocery-price-tracker` | 2        | 2            | 2       | 2           | 1             | 8               | 17    | pass   |
 
-In runs 1 and 2 they were a figure from 2015 given as current, a partial price list, a feature that a product
-was wrongly said to lack, and a figure for another quantity. More instructions moved the errors but did not lower their number, so a
-check of each claim against its page would need another engine call. That is a cost to decide on, not a wording to tune.
+- `sqlite-wal` calls the rollback journal faster for transactions above 100 MB. That is an outdated claim: its source has the sentence struck
+  out, which the text a model reads does not show. It is also the advantage given for that alternative.
+- `mixture-of-experts` gives the wrong size for one model: 35 billion parameters without its extra embeddings, about 57 billion with them, so
+  its memory estimate is too low. Its model router is not a real alternative to the architecture.
+- `flashcards-app` never spells out FSRS.
+
+In runs 1 and 2 two cards failed on accuracy as well: a figure from 2015 given as current, a partial price list, a feature that a product
+was wrongly said to lack, and a figure for another quantity. More instructions moved the errors but did not lower their number.
+Checking each claim against its page would need another engine call.
 
 **Must-holds.** The idempotency card explains that the key has to be claimed in one step, but in no run says that the key and the
 effect are saved together. No card misses more than one.
@@ -158,9 +188,16 @@ These cards were not scored by a judge. Reading them showed that the idempotency
 final wording corrects. **The final wording was not measured on this engine**: its usage limit ran out first. The invalid report
 had a page title over 200 characters; the limit is now 300 and the model is told to shorten it.
 
+### What the app cannot see
+
+The agent command does not tell stockpot which pages it opened. The counts above come from a wrapper made for the measurement.
+In the app a link next to an alternative is the agent's word, and the card says so. A page that answers the link check exists; that does not show that anyone read it.
+
 ### What was not measured
 
 - **Gemini and an OpenAI-compatible engine.** Specs cover how each gets the new format; no real call was made.
+- **Changes after run 3.** The description of a report's `noExisting` field no longer asks an engine that cannot search what it searched for.
+  The field was empty in every measured report. No other text that an agent receives changed.
 - **Russian cards, `brief`, level 2 after a new first card, and private notes.**
 - **Variation.** Three runs on one engine, each with a slightly different wording, are too few for rates.
 

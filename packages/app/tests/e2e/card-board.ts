@@ -34,7 +34,7 @@ export const frames: readonly Frame[] = [
 		title: 'Local-first software',
 		texts: ['Next in line', 'One note is ahead of it.', 'Research now · asked at'],
 	},
-	{ key: '09', title: 'WebTransport', texts: ['Researching', 'Usually under a minute.'] },
+	{ key: '09', title: 'WebTransport', texts: ['Researching', 'Usually one to two minutes.'] },
 	// The board also lists the idea's steps; they live in memory while a job runs and cannot be seeded.
 	{ key: '10', title: 'A shared reading list for friends', texts: ['Researching the idea'] },
 	{
@@ -78,7 +78,8 @@ export const frames: readonly Frame[] = [
 			'How it works',
 			'In code',
 			'Current options',
-			'postgresql.org/docs/current/tutorial-arch.html',
+			'postgresql.org/docs/current/tutorial-arch',
+			'The agent named these pages.',
 			'Not checked',
 			'How to use it',
 			'Snapshots and checkpoints',

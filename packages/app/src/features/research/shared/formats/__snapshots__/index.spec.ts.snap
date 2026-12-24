@@ -928,7 +928,7 @@ exports[`formats JSON Schemas derives the same JSON Schema for the report level 
           "type": "null",
         },
       ],
-      "description": "One sentence that says what you searched for, when you found no existing solution; null when the list has any. At most 240 characters.",
+      "description": "One sentence for an empty list: that you found no existing solution and, only if you could search, what you searched for; null when the list has any. At most 240 characters.",
     },
     "recommendation": {
       "description": "The approach you would take, why, and what would change your mind. Building nothing, or building on an existing project, can be the answer. At most 600 characters.",

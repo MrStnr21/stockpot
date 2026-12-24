@@ -13,6 +13,7 @@ export const answerFrame: SeedNote = {
 	cards: [
 		{
 			depth: 1,
+			engine: 'agent-command',
 			body: {
 				sense: 'SQLite’s write-ahead log mode',
 				aliases: ['WAL mode'],
@@ -30,7 +31,9 @@ export const answerFrame: SeedNote = {
 						name: 'PostgreSQL',
 						pros: 'Many writers, on many machines.',
 						cons: 'A server to run and upgrade.',
-						source: 'https://www.postgresql.org/docs/current/tutorial-arch.html',
+						// Longer than a phone is wide, as real store and documentation links are.
+						source:
+							'https://www.postgresql.org/docs/current/tutorial-arch.html/%D0%B0%D0%BD%D0%B3%D0%BB%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9-%D1%8F%D0%B7%D1%8B%D0%BA-%D1%83%D1%87%D0%B8%D1%82%D1%8C-%D1%81%D0%BB%D0%BE%D0%B2%D0%B0',
 					},
 					{
 						name: 'Rollback journal',

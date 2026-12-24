@@ -35,7 +35,7 @@ const landscape = v.strictObject({
 	),
 	noExisting: textOrNull(
 		240,
-		'One sentence that says what you searched for, when you found no existing solution; null when the list has any.',
+		'One sentence for an empty list: that you found no existing solution and, only if you could search, what you searched for; null when the list has any.',
 	),
 	approaches: list(
 		approach,

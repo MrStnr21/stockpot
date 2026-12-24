@@ -7,7 +7,7 @@
  */
 import type { CardMessages } from '#/lib/i18n/card-en'
 
-import type { CardSource, CardView } from '../shared/card-view'
+import type { CardSource, CardView, LevelCard } from '../shared/card-view'
 import type { CardAction } from './card-actions'
 import { bannerTexts, type BannerTexts } from './card-banner'
 import type { CardLayout, LevelTab, WaitButton, WaitPanel } from './card-panel'
@@ -200,6 +200,17 @@ export function shownAddress(url: string): string {
 /** The sources with the addresses they show. */
 export function sourceLinks(sources: readonly CardSource[]): SourceLink[] {
 	return sources.map((source) => ({ ...source, host: shownAddress(source.url) }))
+}
+
+/**
+ * The agent command reports no page it opened, so a link next to an option is only its word. Gemini
+ * reports them, and an engine that cannot search names none (docs/engines.md, "Links").
+ */
+export function optionPagesNote(
+	{ engine }: Pick<LevelCard, 'engine'>,
+	strings: CardMessages,
+): string | null {
+	return engine === 'agent-command' ? strings.optionPagesUnconfirmed : null
 }
 
 /** Whether a card with no sources says so: every format but a word's (board 13 against 01). */

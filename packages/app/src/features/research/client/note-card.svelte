@@ -18,6 +18,7 @@
 		difficultyText,
 		levelControls,
 		metaScreen,
+		optionPagesNote,
 		readingTime,
 		senseLine,
 		showsNoSources,
@@ -163,6 +164,7 @@
 			sources={sourceLinks(panel.card.sources)}
 			showsNoSources={showsNoSources(view)}
 			suggestions={panel.card.searchSuggestions}
+			optionPagesNote={optionPagesNote(panel.card, strings)}
 			{strings}
 		/>
 		<p class="font-ui text-caption text-ink-3">{meta}</p>

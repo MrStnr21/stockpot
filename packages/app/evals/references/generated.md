@@ -3,8 +3,7 @@
 What stockpot answers to the notes in [`notes.jsonl`](notes.jsonl) with prompt version 4, as recorded by the eval
 runner on 2026-12-24, on the same engine, model and effort as the [baseline](baseline.md). How it was run and
 scored is in the [README](README.md#the-result-of-res-6). The answers are unedited, except that `[vendor]` replaces
-a model vendor's name and that vendor's links are withheld, as in the baseline. They are raw output, not checked
-facts: do not cite them.
+a model vendor's name and that vendor's links are withheld, as in the baseline. They are raw output, not checked facts: do not cite them. `sqlite-wal` and `mixture-of-experts` hold known errors, listed in the README.
 
 ## rust
 
