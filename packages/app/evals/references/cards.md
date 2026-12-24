@@ -545,18 +545,19 @@ and space the questions.
 
 **What exists**
 
-| Product   | Better at                                                                                                     | Worse at                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| ReWord    | Closest match for a Russian speaker: ready word lists, own words, offline; 13,000 ratings [3]                 | Its word lists come without your own context              |
-| EveryWord | Builds a card from a typed word or a photo, with audio and example sentences [4]                              | The example is generated, not the one you met             |
-| Readlang  | Click a word on almost any web page; it becomes a flashcard, and words export to Anki with their sentence [5] | Starts from reading on a screen; free plan limits phrases |
-| Anki      | Mature spacing with the FSRS scheduler, shared decks, release 26.11 [6]                                       | Making a good card is manual work                         |
+| Product   | Better at                                                                                                     | Worse at                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| ReWord    | Closest match for a Russian speaker: ready word lists, own words, offline; 13,000 ratings [3]                 | Its word lists come without your own context                             |
+| EveryWord | Builds a card from a typed word or a photo, with audio and example sentences [4]                              | The example sentence is generated; a scan keeps a picture of the context |
+| Readlang  | Click a word on almost any web page; it becomes a flashcard, and words export to Anki with their sentence [5] | Starts from reading on a screen; free plan limits phrases                |
+| Anki      | Mature spacing with the FSRS scheduler, shared decks, release 26.11 [6]                                       | Making a good card is manual work                                        |
 
 FSRS is the Free Spaced Repetition Scheduler, an algorithm that predicts when you are about to forget a card.
 The last column is _judgement_. Quizlet is missing because its pages could not be opened.
 
 **What is left.** The obvious promise, a card with your own sentence and no typing, is what Readlang already does
-on the web. _Judgement:_ the gap worth testing is words met off the screen: in a paper book, a talk or a podcast.
+on the web. _Judgement:_ the gap worth testing is words the learner hears, in a talk, a podcast or a
+conversation. EveryWord already scans paper pages.
 
 **Example.** The learner hears "She was reluctant to sign the lease" in a podcast and says the sentence into the
 phone. The card asks: "She was \_\_\_ to sign the lease (не хотела, сомневалась)". The answer is _reluctant_, with a

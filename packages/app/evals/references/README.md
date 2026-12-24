@@ -42,8 +42,8 @@ The approval covered the cards as they stood; this is how the additions were the
 
 Two cards changed in substance after the approval. Mixture of experts moved from 2024 models to current ones. The
 flashcards report no longer suggests keeping the learner's own sentence as the gap, because Readlang already does that;
-it now suggests words met off the screen. The cards are now 390–513 words, and the two idea
-reports 693 and 658.
+it now suggests words the learner hears. The cards are now 390–513 words, and the two idea
+reports 700 and 658.
 
 **Still open:** which engine and model wrote the cards that read as weak. The baseline ran on a strong model; if those
 came from a smaller one, part of the problem is the model.
