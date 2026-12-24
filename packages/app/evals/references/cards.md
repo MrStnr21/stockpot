@@ -147,11 +147,11 @@ are set on each connection.
 
 **Current alternatives**
 
-| Instead of WAL                     | Better at                                                   | Worse at                                                           |
-| ---------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
-| Rollback journal, SQLite's default | One file at rest; single transactions over about 100 MB [1] | A commit and the readers block each other                          |
-| Turso, a SQLite-compatible engine  | Several writers at once with `BEGIN CONCURRENT` [4]         | Young; tracks SQLite 3.50.4 rather than the newest release [4]     |
-| PostgreSQL                         | Many writers, and clients on other machines                 | A server to run; see [PostgreSQL or SQLite](#postgresql-or-sqlite) |
+| Instead of WAL                     | Better at                                                                                           | Worse at                                                           |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Rollback journal, SQLite's default | No extra files beside the database at rest; perhaps 1–2% faster when almost all work is reading [1] | A commit and the readers block each other                          |
+| Turso, a SQLite-compatible engine  | Several writers at once with `BEGIN CONCURRENT` [4]                                                 | Young; tracks SQLite 3.50.4 rather than the newest release [4]     |
+| PostgreSQL                         | Many writers, and clients on other machines                                                         | A server to run; see [PostgreSQL or SQLite](#postgresql-or-sqlite) |
 
 **When to use it.** _Judgement:_ by default for a web server on a local disk. Never for a database on a
 network share.
@@ -184,16 +184,16 @@ grow together. MoE separates them:
 | Gemma 4 31B     | Dense | 30.7 B          | 30.7 B         | 17.5 GB              |
 
 Both are current models from one family [1][2]; the share is computed. "A4B" in a name means about 4 B
-_active_ parameters. Qwen4-35B-A3B follows the same pattern, with 3 B active [3].
+_active_ parameters.
 
 **How it works.** In a transformer, the feed-forward block is replaced with several experts and a small
 _router_. The router scores the experts for each token, the best few run, and their outputs are
 combined. In Gemma 4 26B A4B, 8 of 128 experts run for a token, plus one shared expert [2]. The
-router is trained with the rest of the network, and training has to push it to spread the load, or a few experts receive almost everything [4].
+router is trained with the rest of the network, and training has to push it to spread the load, or a few experts receive almost everything [3].
 
 **A common misreading.** Experts are not a "maths expert" and a "law expert". Researchers who looked
 found specialization in kinds of tokens, such as punctuation or proper nouns, mostly in encoders and less in
-decoders, and no expert per language [4]. Nor is MoE several chatbots voting: it is one model.
+decoders, and no expert per language [3]. Nor is MoE several chatbots voting: it is one model.
 
 **Example.** Your laptop has 16 GB of memory. The name "26B A4B" suggests a small model, and it does run
 almost as fast as a 4 B one [2]. But all 25.2 B parameters have to be loaded: 14.4 GB at 4 bits, before the
@@ -202,16 +202,16 @@ context and the system. It does not fit comfortably. The dense Gemma 4 12B needs
 **Trade-offs**
 
 - **For:** more capacity for the same training or inference computation. Switch Transformer reported up to
-  7 times faster pre-training than a dense T5 with the same resources [5].
+  7 times faster pre-training than a dense T5 with the same resources [4].
 - **Against:** all experts have to be in memory; routing between machines costs communication; training
-  can be unstable and fine-tuning harder [4][5].
+  can be unstable and fine-tuning harder [3][4].
 
 **Current alternatives**
 
 | Instead of MoE                           | Better at                                                                                         | Worse at                                     |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Dense model of similar size, Gemma 4 31B | Simpler to fine-tune and to serve [4]                                                             | Slower: every parameter runs for every token |
-| Smaller dense model, Gemma 4 12B         | Fits in about half the memory [1]; usually the better choice with few users and little memory [4] | Less capacity for knowledge and hard tasks   |
+| Dense model of similar size, Gemma 4 31B | Simpler to fine-tune and to serve [3]                                                             | Slower: every parameter runs for every token |
+| Smaller dense model, Gemma 4 12B         | Fits in about half the memory [1]; usually the better choice with few users and little memory [3] | Less capacity for knowledge and hard tasks   |
 
 **When it matters to you.** _Judgement:_ when you read a model card or size hardware. Use the active
 parameters to guess speed and the total to guess memory.
@@ -220,9 +220,8 @@ parameters to guess speed and the total to guess memory.
 
 1. [Gemma 4 overview, with memory needs](https://gemma.ai/models/gemma-4/), Google, 2026
 2. [Gemma 4 model card](https://gemma.ai/models/gemma-4/model-card/), Google, 2026
-3. [Qwen4-35B-A3B model card](https://huggingface.co/Qwen/Qwen4-35B-A3B), Qwen, December 2026
-4. [Mixture of Experts explained](https://huggingface.co/blog/moe), Hugging Face
-5. [Switch Transformers](https://arxiv.org/abs/2101.03961), 2021; the layer itself comes from
+3. [Mixture of Experts explained](https://huggingface.co/blog/moe), Hugging Face
+4. [Switch Transformers](https://arxiv.org/abs/2101.03961), 2021; the layer itself comes from
    [Shazeer et al.](https://arxiv.org/abs/1701.06538), 2017
 
 **Must hold:** only a few experts run per token · router · total against active parameters, with a
@@ -537,9 +536,8 @@ other ways to retry safely, with a limit each.
 > Note, in Russian: "an app for learning English with cards".
 
 **In short.** An app that teaches English vocabulary with flashcards; the note is in Russian, so this report
-assumes a Russian speaker. The method is proven and the market is full: even cards generated from the
-words you meet already exist. _Recommendation:_ use the two closest apps for two weeks, and build only if you
-can name what they get wrong.
+assumes a Russian speaker. The method is proven and the market is full: even cards made from the sentences you read already exist. _Recommendation:_ use the closest apps for two
+weeks, and build only if you can name what they get wrong.
 
 **Why cards work.** Being tested gave much better recall after two days and a week than rereading did [1],
 and a review of 317 experiments supports spreading the repetitions out [2]. An app has to do both: ask,
@@ -547,23 +545,23 @@ and space the questions.
 
 **What exists**
 
-| Product   | Better at                                                                                     | Worse at                                      |
-| --------- | --------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| ReWord    | Closest match for a Russian speaker: ready word lists, own words, offline; 13,000 ratings [3] | Its word lists come without your own context  |
-| EveryWord | Builds a card from a typed word or a photo, with audio and example sentences [4]              | The example is generated, not the one you met |
-| Readlang  | Click a word while reading; it is translated and becomes a flashcard [5]                      | Needs the text to be opened in it             |
-| Anki      | Mature spacing with the FSRS scheduler, shared decks, release 26.11 [6]                       | Making a good card is manual work             |
+| Product   | Better at                                                                                                     | Worse at                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| ReWord    | Closest match for a Russian speaker: ready word lists, own words, offline; 13,000 ratings [3]                 | Its word lists come without your own context              |
+| EveryWord | Builds a card from a typed word or a photo, with audio and example sentences [4]                              | The example is generated, not the one you met             |
+| Readlang  | Click a word on almost any web page; it becomes a flashcard, and words export to Anki with their sentence [5] | Starts from reading on a screen; free plan limits phrases |
+| Anki      | Mature spacing with the FSRS scheduler, shared decks, release 26.11 [6]                                       | Making a good card is manual work                         |
 
 FSRS is the Free Spaced Repetition Scheduler, an algorithm that predicts when you are about to forget a card.
 The last column is _judgement_. Quizlet is missing because its pages could not be opened.
 
-**A gap worth testing.** _Judgement:_ keep the learner's own sentence, the one where the word was met, instead
-of a generated example, and put the card into the Anki collection they already have.
+**What is left.** The obvious promise, a card with your own sentence and no typing, is what Readlang already does
+on the web. _Judgement:_ the gap worth testing is words met off the screen: in a paper book, a talk or a podcast.
 
-**Example.** The learner reads "She was reluctant to sign the lease" and marks _reluctant_. The card asks:
-"She was \_\_\_ to sign the lease (не хотела, сомневалась)". The answer is _reluctant_, with a note: "reluctant
-**to do** something, not _reluctant for_". It took two taps, and the sentence is one the learner remembers. A
-generated card would ask about a sentence they have never seen.
+**Example.** The learner hears "She was reluctant to sign the lease" in a podcast and says the sentence into the
+phone. The card asks: "She was \_\_\_ to sign the lease (не хотела, сомневалась)". The answer is _reluctant_, with a
+note: "reluctant **to do** something, not _reluctant for_". The sentence is one the learner remembers; a generated one
+would be new to them.
 
 **Ways to build it**
 
@@ -584,14 +582,15 @@ audio file has its own licence [9]. Both ask for credit.
 
 - **People stop reviewing.** This is the main risk, and no scheduler fixes it.
 - **Bad cards.** A word without its sentence teaches a translation, not a use.
-- **Nothing new.** ReWord and EveryWord cover most of the note as written.
+- **Nothing new.** ReWord, EveryWord and Readlang cover the note as written.
 - **iPhone storage.** Safari deletes a site's local data after seven days of use without a visit; an app
   added to the Home Screen has its own counter [10]. Approach B needs an export from day one.
 - **Generated examples** can be wrong or unnatural; show where each sentence came from.
 
 **First steps**
 
-1. Use ReWord and EveryWord daily for two weeks. Write down each moment they fail you.
+1. Use ReWord and Readlang daily for two weeks, and try EveryWord for words from paper. Write down each moment
+   they fail you.
 2. If the failures point to one gap, test it by hand: save 5 words a day with their sentence into Anki and
    time each card.
 3. Write a script for that one step and give it to five learners. Continue if at least three still
@@ -609,7 +608,7 @@ freely licensed audio.
 2. [Distributed practice in verbal recall tasks](https://pubmed.ncbi.nlm.nih.gov/16719566/), Cepeda et al., 2006
 3. [ReWord](https://apps.apple.com/ru/app/id1324697387), App Store, in Russian
 4. [EveryWord](https://everyword.study/)
-5. [Readlang](https://readlang.com/)
+5. [Readlang](https://readlang.com/), its [features](https://readlang.com/features) and [Anki export](https://forum.readlang.com/t/exporting-flashcards-to-anki/40)
 6. Anki manual: [background](https://docs.ankiweb.net/manual/background), [getting started](https://docs.ankiweb.net/manual/getting-started), [releases](https://github.com/ankitects/anki/releases)
 7. [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs)
 8. [Wiktextract](https://github.com/tatuylonen/wiktextract) and [Wiktionary's licence](https://en.wiktionary.org/wiki/Wiktionary:Copyrights)

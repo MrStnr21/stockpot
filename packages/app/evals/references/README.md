@@ -40,8 +40,10 @@ The approval covered the cards as they stood; this is how the additions were the
 | [English flashcards app](cards.md#english-flashcards-app) | ReWord, EveryWord, Readlang, Anki                         | FSRS, CC BY-SA           |
 | [Grocery price tracker](cards.md#grocery-price-tracker)   | My Groceries, Shop, Receipt Box, Grocy                    | OCR                      |
 
-Mixture of experts also moved from 2024 models to current ones. The cards are now 390–513 words, and the two idea
-reports 670 and 658.
+Two cards changed in substance after the approval. Mixture of experts moved from 2024 models to current ones. The
+flashcards report no longer suggests keeping the learner's own sentence as the gap, because Readlang already does that;
+it now suggests words met off the screen. The cards are now 390–513 words, and the two idea
+reports 693 and 658.
 
 **Still open:** which engine and model wrote the cards that read as weak. The baseline ran on a strong model; if those
 came from a smaller one, part of the problem is the model.
@@ -52,7 +54,8 @@ came from a smaller one, part of the problem is the model.
   claims can be traced to.
 - The two rules above, for every format except `vocabulary`.
 - Alternatives checked at query time: the engine opens a primary source for each, such as a release page or the
-  official documentation. It leaves out one it cannot confirm, and says when it found none.
+  official documentation. It leaves out one it cannot confirm, and says when it found none. An engine
+  that cannot search, such as the OpenAI-compatible one, says that the alternatives were not checked.
 - No new tab, second card or manual depth choice to reach this content.
 - The same twelve notes scored with the rubric below, before and after, on one engine and model, with latency.
 - Vocabulary cards unchanged in behaviour.
@@ -134,11 +137,13 @@ ask for.
 | Local LLM runners          | A comparison of the runners: the table sets them, as a group, against cloud chatbots, hosted APIs and vLLM. LM Studio, Ollama and llama.cpp get one sentence between them. It quotes 16 GB of RAM but no way to size a model                                     | The same: a field of products has no single subject                                                                                     |
 | Goodhart's law             | A real case and what to do about it. Its two sources are an encyclopedia and a marketing site                                                                                                                                                                    | `concept` level 1 asks for "one concrete example", not a real case; it has no field for what to do and does not ask for primary sources |
 | Idempotency                | The server's side: saving the key together with the effect, a reused key, overlapping retries. Otherwise the closest to its reference                                                                                                                            | No field for how it works, which waits for level 2                                                                                      |
-| Flashcards, grocery prices | A recommended approach, which waits for level 2, and a link from each claim to its source. About 1.4 and 1.6 times as long as the references                                                                                                                     | `report` level 1 has no recommendation; sources are one list of up to 10 with nothing pointing into it                                  |
+| Flashcards, grocery prices | A recommended approach, which waits for level 2, and a link from each claim to its source. About 1.3 and 1.6 times as long as the references                                                                                                                     | `report` level 1 has no recommendation; sources are one list of up to 10 with nothing pointing into it                                  |
 
 **Against the two added rules**, which did not exist when the baseline ran:
 
-- The Rust and SQLite WAL cards compare no alternatives; the `technology` format has no field for them.
+- The Rust, SQLite WAL and idempotency cards compare no alternatives; the `technology` and `concept` formats have
+  no field for them.
+- The `report` format has one free note per existing product, with no place for a pro and a con.
 - The comparison cards do name alternatives, but nothing in the format asks for a check that they are current.
 - The idea reports use FSRS and OCR without spelling them out.
 
