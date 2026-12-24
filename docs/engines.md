@@ -751,7 +751,10 @@ login errors.
 - **It is not the full set.** The runs used 8 of the 27 public notes, each once, with Russian cards
   and no local notes, so they do not accept an engine by the rubric.
 
-To repeat it, copy the lines with these ids from
+A later baseline, on other notes and another model, sits next to the
+[reference cards](../packages/app/evals/references/README.md) that the owner approved as the target (ENG-8).
+
+To repeat this eval, copy the lines with these ids from
 [`notes.jsonl`](../packages/app/evals/notes.jsonl) into two files outside the repository, set
 `STOCKPOT_AGENT_COMMAND` as in the [example](#example), and run from the repository root:
 
