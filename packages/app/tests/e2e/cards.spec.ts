@@ -49,6 +49,13 @@ async function checkFrame(page: Page, frame: Frame, id: number | undefined) {
 		// oxlint-disable-next-line no-await-in-loop -- Each text of the frame, one after the other.
 		await expect(page.getByText(text, { exact: false }).first()).toBeVisible()
 	}
+
+	// Nothing on a card may make the page scroll sideways.
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+	)
+
+	expect(overflow).toBe(0)
 }
 
 /** A note's row in the list, by its title. */

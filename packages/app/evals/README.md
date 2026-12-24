@@ -4,20 +4,20 @@ The eval set, the rubric and the runner that measure how well an engine answers.
 (ENG-3, ENG-4, ENG-5) is accepted on a report from this runner, measured against the thresholds in
 the [rubric](rubric.md). The engines themselves are described in [docs/engines.md](../../../docs/engines.md).
 
-| File              | What it holds                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| `notes.jsonl`     | The public notes, one JSON object per line                                          |
-| `local/`          | Each owner's private notes and every report; ignored by Git, never committed        |
-| `rubric.md`       | The automatic checks, the filler phrases, the manual score sheet and the thresholds |
-| `run.ts`          | The command line                                                                    |
-| `evaluate.ts`     | One run: the calls and the checks                                                   |
-| `categories.ts`   | The built-in categories a suggestion picks from                                     |
-| `checks.ts`       | The automatic checks, as pure functions; `links.ts` holds the one that opens links  |
-| `report.ts`       | The summary and the Markdown report                                                 |
-| `score-sheet.ts`  | The manual score sheet                                                              |
-| `references/`     | The approved reference cards, a baseline and their rubric                           |
-| `engines.ts`      | The engines the eval can run and the variables each reads                           |
-| `record-agent.ts` | Records what the agent command receives, then runs it                               |
+| File              | What it holds                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notes.jsonl`     | The public notes, one JSON object per line                                                                                                              |
+| `local/`          | Each owner's private notes and every report; ignored by Git, never committed                                                                            |
+| `rubric.md`       | The automatic checks, the filler phrases, the manual score sheet and the thresholds                                                                     |
+| `run.ts`          | The command line                                                                                                                                        |
+| `evaluate.ts`     | One run: the calls and the checks                                                                                                                       |
+| `categories.ts`   | The built-in categories a suggestion picks from                                                                                                         |
+| `checks.ts`       | The automatic checks, as pure functions; `answer-checks.ts` holds those of a first card's summary and alternatives, `links.ts` the one that opens links |
+| `report.ts`       | The summary and the Markdown report                                                                                                                     |
+| `score-sheet.ts`  | The manual score sheet                                                                                                                                  |
+| `references/`     | The approved reference cards, a baseline and their rubric                                                                                               |
+| `engines.ts`      | The engines the eval can run and the variables each reads                                                                                               |
+| `record-agent.ts` | Records what the agent command receives, then runs it                                                                                                   |
 
 ## Running an eval
 

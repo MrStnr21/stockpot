@@ -56,10 +56,11 @@ describe('openLink HTTP responses', () => {
 			hits,
 		}).toMatchObject({
 			gone: { kind: 'dead', reason: 'status 404' },
-			targets: [`http://${ipv4}:${server.port}/page`],
+			// HEAD, then the GET that confirms a 404.
+			targets: [`http://${ipv4}:${server.port}/page`, `http://${ipv4}:${server.port}/page`],
 			refused: { kind: 'refused' },
 			additionalHits: 0,
-			hits: 1,
+			hits: 2,
 		})
 	})
 
@@ -167,6 +168,7 @@ describe('openLink HTTP responses', () => {
 		it.each([
 			[400, 204],
 			[403, 403],
+			[404, 200],
 			[405, 200],
 			[501, 429],
 			[401, 401],

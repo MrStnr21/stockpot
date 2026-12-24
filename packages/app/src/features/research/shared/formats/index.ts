@@ -8,12 +8,14 @@ import { deriveJsonSchema } from '#/lib/json-schema'
 import type { Depth, OutputFormat } from '#/server/engines/contract'
 
 import { brief } from './brief'
-import type { Format } from './common'
+import type { Format, Level } from './common'
 import { comparison } from './comparison'
 import { concept } from './concept'
 import { report } from './report'
 import { technology } from './technology'
 import { vocabulary } from './vocabulary'
+
+export { earlierBodies, type EarlierBody, type EarlierFormat } from './earlier'
 
 export { earlierCard, sourceSchema, type Format, type Level, type Source } from './common'
 
@@ -41,13 +43,21 @@ export type Card<F extends FormatId, D extends Depth> = v.InferOutput<CardSchema
 export function cardFormat<F extends FormatId, D extends Depth>(
 	id: F,
 	depth: D,
+	now: Date = new Date(),
 ): OutputFormat<CardSchema<F, D>> {
 	const format: Format = formats[id]
 	const level = formats[id].levels[depth]
+	const { isDated = false }: Level = level
+	const instructions = [format.instructions, level.instructions]
+
+	if (isDated) {
+		// A model does not know the date, and "current" means nothing without it.
+		instructions.push(`Today is ${now.toISOString().slice(0, 10)}.`)
+	}
 
 	return {
 		id,
-		instructions: `${format.instructions}\n\n${level.instructions}`,
+		instructions: instructions.join('\n\n'),
 		schema: level.schema,
 		jsonSchema: deriveJsonSchema(level.schema),
 	}

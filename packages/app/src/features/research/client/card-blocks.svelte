@@ -8,7 +8,7 @@
 	import type { CardMessages } from '#/lib/i18n/card-en'
 
 	import type { Block } from '../shared/blocks'
-	import { headingText, type SourceLink } from './card-screen'
+	import { headingText, shownAddress, type SourceLink } from './card-screen'
 	import SearchSuggestions from './search-suggestions.svelte'
 
 	interface Props {
@@ -17,10 +17,12 @@
 		/** Says "None" when a card has no sources; a word's card leaves the section out. */
 		showsNoSources: boolean
 		suggestions: string | null
+		/** What to say about the pages next to a card's options, when nobody can vouch for them. */
+		optionPagesNote: string | null
 		strings: CardMessages
 	}
 
-	const { blocks, sources, showsNoSources, suggestions, strings }: Props = $props()
+	const { blocks, sources, showsNoSources, suggestions, optionPagesNote, strings }: Props = $props()
 
 	const blockClass = 'flex flex-col gap-1.5'
 
@@ -44,7 +46,8 @@
 			<section class={blockClass}>
 				{@render heading(block)}
 				{#each block.paragraphs as paragraph, at (at)}
-					<p class={readClass}>{paragraph}</p>
+					<!-- A worked example may number its steps, one a line. -->
+					<p class={[readClass, 'whitespace-pre-line']}>{paragraph}</p>
 				{/each}
 			</section>
 		{:else if block.kind === 'note'}
@@ -131,11 +134,29 @@
 		{:else if block.kind === 'compare'}
 			<section class={blockClass}>
 				{@render heading(block)}
+				{#if optionPagesNote !== null && block.items.some(({ source }) => typeof source === 'string')}
+					<p class="font-ui text-caption text-ink-3">{optionPagesNote}</p>
+				{/if}
 				{#each block.items as item, at (at)}
 					<div
 						class="grid gap-1 rounded-md bg-fill px-3.5 py-3 @card-wide:grid-cols-[var(--spacing-compare-name)_minmax(0,1fr)_minmax(0,1fr)] @card-wide:items-start @card-wide:gap-4"
 					>
-						<p class="font-ui text-list-title text-ink">{item.name}</p>
+						<div class="flex min-w-0 flex-col">
+							<p class="font-ui text-list-title wrap-anywhere text-ink">{item.name}</p>
+							{#if item.source === null}
+								<p class="font-ui text-caption text-ink-3">{strings.optionUnchecked}</p>
+							{:else if item.source !== undefined}
+								<a
+									href={item.source}
+									target="_blank"
+									rel="noopener noreferrer"
+									referrerpolicy="no-referrer"
+									class="relative truncate rounded-xs font-ui text-caption text-accent-ink outline-focus focus-visible:outline-2 focus-visible:outline-offset-2"
+								>
+									{shownAddress(item.source)}<span class="sr-only">, {strings.opensNewTab}</span>
+								</a>
+							{/if}
+						</div>
 						<p class="flex gap-2 font-read text-read-quote text-ink">
 							<span class="w-3 shrink-0 font-ui font-bold text-ink-3">
 								<span aria-hidden="true">+</span><span class="sr-only">{strings.pros}:</span>
@@ -186,6 +207,9 @@
 				<Icon name="link" size={16} class="mt-0.5" />
 				<span class="flex min-w-0 flex-col">
 					<span class="font-ui text-label wrap-anywhere">{source.title}</span>
+					{#if source.supports !== undefined}
+						<span class="font-ui text-caption wrap-anywhere text-ink-2">{source.supports}</span>
+					{/if}
 					<span class="truncate font-ui text-caption text-ink-3">{source.host}</span>
 					<span class="sr-only">{strings.opensNewTab}</span>
 				</span>

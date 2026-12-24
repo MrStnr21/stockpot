@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import { describe, expect, it } from 'bun:test'
-import { storedBody, type StoredBodyJson } from '#tests/factories/card-bodies'
+import { earlierStoredBodies, storedBody, type StoredBodyJson } from '#tests/factories/card-bodies'
 
 import type { Block } from '#/features/research/shared/blocks'
 import { depths } from '#/features/research/shared/formats'
@@ -15,27 +15,39 @@ const deeper = ['text howItWorks', 'list tradeoffs']
 
 const handsOn = ['steps steps', 'code example']
 
+const answer = [
+	'text inShort',
+	'text howItWorks',
+	'text example',
+	'list seenIn',
+	'list tradeoffs',
+	'compare options',
+	'text howToUse',
+]
+
 /* Each format and depth with the blocks its sample card becomes, in the order the Cards boards draw
- * them. A sample's `null` fields and empty lists are left out (technology relevance, report gaps). */
+ * them. A sample's `null` fields and empty lists are left out (a card's code, a report's gaps). */
 const expected: Record<FormatId, Record<Depth, string[]>> = {
 	vocabulary: {
 		1: ['text translation', 'examples examples', 'list modelSentences', 'note mistake'],
 		2: ['text nuance', 'pairs synonyms', 'tags collocations'],
 		3: ['exercises exercises'],
 	},
-	technology: { 1: ['text whatItIs', 'text analogy'], 2: deeper, 3: handsOn },
-	comparison: {
-		1: ['text whatItIs', 'compare alternatives', 'tags worksWith'],
-		2: deeper,
-		3: handsOn,
-	},
-	concept: {
-		1: ['text explanation', 'text analogy', 'text example', 'list seenIn'],
-		2: deeper,
-		3: handsOn,
-	},
+	technology: { 1: answer.toSpliced(3, 0, 'code code'), 2: deeper, 3: handsOn },
+	comparison: { 1: answer, 2: deeper, 3: handsOn },
+	// The sample is a law, so one sentence stands where its options would.
+	concept: { 1: answer.with(5, 'text options'), 2: deeper, 3: handsOn },
 	report: {
-		1: ['text inShort', 'pairs existing', 'pairs approaches', 'list risks', 'steps firstSteps'],
+		1: [
+			'text inShort',
+			'text background',
+			'text example',
+			'compare existing',
+			'pairs approaches',
+			'text recommendation',
+			'list risks',
+			'steps firstSteps',
+		],
 		2: ['text recommendation', 'text architecture', 'list unknowns', 'text effort'],
 		3: ['text prototype', 'pairs milestones', 'tags tools'],
 	},
@@ -63,11 +75,7 @@ describe('readCardBody', () => {
 	)
 
 	it('keeps an optional field in its place once it is filled', () => {
-		expect(outline(read('technology', 1, { relevance: 'It runs your tests.' }))).toEqual([
-			'text whatItIs',
-			'text analogy',
-			'text relevance',
-		])
+		expect(outline(read('comparison', 1, { code: 'docker run' }))?.at(3)).toBe('code code')
 		expect(outline(read('report', 1, { gaps: ['Who pays for it?'] }))?.at(-1)).toBe('list gaps')
 	})
 
@@ -84,7 +92,7 @@ describe('readCardBody', () => {
 			milestones: [{ name: 'Parser', outcome: 'Units come out right.' }],
 		})
 
-		expect([synonyms?.[1], approaches?.[2], milestones?.[1]]).toEqual([
+		expect([synonyms?.[1], approaches?.[4], milestones?.[1]]).toEqual([
 			{
 				kind: 'pairs',
 				heading: 'synonyms',
@@ -101,6 +109,38 @@ describe('readCardBody', () => {
 				items: [{ name: 'Parser', note: 'Units come out right.' }],
 			},
 		])
+	})
+
+	it.each([
+		['technology', ['text whatItIs', 'text analogy']],
+		['comparison', ['text whatItIs', 'compare alternatives', 'tags worksWith']],
+		['concept', ['text explanation', 'text analogy', 'text example', 'list seenIn']],
+		[
+			'report',
+			['text inShort', 'pairs existing', 'pairs approaches', 'list risks', 'steps firstSteps'],
+		],
+		['brief', ['text explanation']],
+	] as const)('still reads a first %s card from before prompt version 4', (format, blocks) => {
+		expect(outline(readCardBody(format, 1, { body: earlierStoredBodies[format] }))).toEqual([
+			...blocks,
+		])
+	})
+
+	it('keeps the page of each option, and null for one nobody checked', () => {
+		const option = { name: 'Podman', pros: 'No daemon.', cons: 'Fewer guides.' }
+
+		const items = [
+			{ ...option, source: 'https://podman.io/' },
+			{ ...option, source: null },
+		]
+
+		const blocks = read('technology', 1, { alternatives: items })
+
+		expect(blocks?.find(({ heading }) => heading === 'options')).toEqual({
+			kind: 'compare',
+			heading: 'options',
+			items,
+		})
 	})
 
 	it('splits text on blank lines and trims it', () => {

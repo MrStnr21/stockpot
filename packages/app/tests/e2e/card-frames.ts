@@ -17,7 +17,11 @@ export type Status = 'new' | 'queued' | 'researching' | 'ready' | 'read' | 'fail
 export interface SeedCard {
 	readonly depth: 1 | 2 | 3
 	readonly body: Readonly<Record<string, Json>>
-	readonly sources?: readonly { readonly title: string; readonly url: string }[]
+	readonly sources?: readonly {
+		readonly title: string
+		readonly url: string
+		readonly supports?: string
+	}[]
 	readonly language?: string
 	readonly engine?: string
 	readonly isDraft?: boolean

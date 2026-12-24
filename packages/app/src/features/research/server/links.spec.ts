@@ -2,7 +2,12 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import { describe, expect, it } from 'bun:test'
-import { briefCardFactory, sourceFactory } from '#tests/factories/cards'
+import {
+	briefCardFactory,
+	citedSourceFactory,
+	optionFactory,
+	reportCardFactory,
+} from '#tests/factories/cards'
 
 import type { LinkOutcome } from '#/server/links/open-link'
 
@@ -16,10 +21,10 @@ describe('checkSources', () => {
 	const { signal } = new AbortController()
 
 	it('checks sources in parallel and keeps open sources in card order', async () => {
-		const first = sourceFactory.build()
-		const dead = sourceFactory.build()
-		const refused = sourceFactory.build()
-		const last = sourceFactory.build()
+		const first = citedSourceFactory.build()
+		const dead = citedSourceFactory.build()
+		const refused = citedSourceFactory.build()
+		const last = citedSourceFactory.build()
 		const card = briefCardFactory.build({ sources: [first, dead, refused, last] })
 		const firstLink = Promise.withResolvers<LinkOutcome>()
 
@@ -50,8 +55,8 @@ describe('checkSources', () => {
 	})
 
 	it('checks a duplicate URL once and keeps the first title', async () => {
-		const first = sourceFactory.build()
-		const duplicate = sourceFactory.build({ url: first.url })
+		const first = citedSourceFactory.build()
+		const duplicate = citedSourceFactory.build({ url: first.url })
 		const card = briefCardFactory.build({ sources: [first, duplicate] })
 		const calls: string[] = []
 
@@ -71,7 +76,7 @@ describe('checkSources', () => {
 	})
 
 	it('keeps Gemini grounding redirects without opening them', async () => {
-		const grounding = sourceFactory.build({ url: groundingUrl })
+		const grounding = citedSourceFactory.build({ url: groundingUrl })
 		const card = briefCardFactory.build({ sources: [grounding] })
 
 		const checked = await checkSources(card, {
@@ -89,7 +94,7 @@ describe('checkSources', () => {
 		'https://vertexaisearch.cloud.google.com.example/grounding-api-redirect/source',
 		'https://vertexaisearch.cloud.google.com/grounding-api-redirect',
 	])('checks %s as an ordinary link', async (url) => {
-		const card = briefCardFactory.build({ sources: [sourceFactory.build({ url })] })
+		const card = briefCardFactory.build({ sources: [citedSourceFactory.build({ url })] })
 
 		const checked = await checkSources(card, {
 			signal,
@@ -113,6 +118,42 @@ describe('checkSources', () => {
 		const checked = await checkSources(card, { signal, open: async () => opened })
 
 		expect(checked).toEqual(card)
+	})
+
+	it('checks the pages of the options too, and marks one that does not open as not checked', async () => {
+		const [current, gone, unchecked] = [
+			optionFactory.build(),
+			optionFactory.build(),
+			optionFactory.build({ source: null }),
+		]
+
+		const existing = [current, gone, unchecked]
+		const card = reportCardFactory.build({ existing })
+
+		const checked = await checkSources(card, {
+			signal,
+			open: async (url) => (url === gone.source ? { kind: 'dead', reason: 'HTTP 404' } : opened),
+		})
+
+		expect(checked).toEqual({ ...card, existing: [current, { ...gone, source: null }, unchecked] })
+	})
+
+	it('opens a page once when a source and an option share it', async () => {
+		const source = citedSourceFactory.build()
+		const alternatives = optionFactory.buildList(2, { source: source.url })
+		const card = briefCardFactory.build({ sources: [source], alternatives })
+		const calls: string[] = []
+
+		const checked = await checkSources(card, {
+			signal,
+			open: async (url) => {
+				calls.push(url)
+
+				return opened
+			},
+		})
+
+		expect({ checked, calls }).toEqual({ checked: card, calls: [source.url] })
 	})
 
 	it('propagates a rejected link check', async () => {

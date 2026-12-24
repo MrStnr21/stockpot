@@ -84,7 +84,7 @@ describe('card text', () => {
 			const view = queued(ahead)
 
 			expect(waitTexts(view, waitOf(view), context).text).toBe(
-				`${line} A card usually takes about a minute.`,
+				`${line} A card usually takes one to two minutes.`,
 			)
 		})
 

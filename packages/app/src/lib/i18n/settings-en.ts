@@ -130,11 +130,12 @@ export const settingsEn = {
 			'A word in a language you are learning: translation, examples, the typical mistake.',
 		technology: 'Technology',
 		technologyText:
-			'A technology or a technical term: what it is, an analogy, why it matters to you.',
+			'A technology or a technical term: how it works, an example, current alternatives.',
 		comparison: 'Comparison',
-		comparisonText: 'A product in a crowded field, against its alternatives.',
+		comparisonText:
+			'A product or method in a crowded field: how it works, against its alternatives.',
 		concept: 'Concept',
-		conceptText: 'An idea from any field: an explanation, an analogy, an example.',
+		conceptText: 'An idea from any field: how it works, a real case, how to use it.',
 		report: 'Report',
 		reportText: 'An idea you might build: a researched report that takes a few minutes.',
 		brief: 'Brief',

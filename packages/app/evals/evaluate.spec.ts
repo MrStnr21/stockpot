@@ -30,7 +30,11 @@ function answerWell(input: Redacted<EngineInput>): Reply {
 	const card =
 		input.output.id === 'brief'
 			? briefCardFactory.build({ sources: [], uncertain: true })
-			: technologyCardFactory.build({ summary: 'It runs code. We delve into it.', sources: [] })
+			: technologyCardFactory.build({
+					summary: 'It runs code. We delve into it. It is fast. It is new.',
+					alternatives: [],
+					sources: [],
+				})
 
 	return { delayMs: 20_000, answer: card }
 }
@@ -148,7 +152,12 @@ describe('runEval', () => {
 		})
 
 		it('fails the checks a card breaks and passes the rest', () => {
-			expect(checksOf(calls.at(1))).toEqual({ schema: true, oneSentence: false, filler: false })
+			expect(checksOf(calls.at(1))).toEqual({
+				schema: true,
+				summary: false,
+				alternatives: false,
+				filler: false,
+			})
 		})
 
 		it('passes an uncertain card for an unknowable note', () => {

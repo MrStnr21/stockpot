@@ -7,7 +7,7 @@
  */
 import type { CardMessages } from '#/lib/i18n/card-en'
 
-import type { CardSource, CardView } from '../shared/card-view'
+import type { CardSource, CardView, LevelCard } from '../shared/card-view'
 import type { CardAction } from './card-actions'
 import { bannerTexts, type BannerTexts } from './card-banner'
 import type { CardLayout, LevelTab, WaitButton, WaitPanel } from './card-panel'
@@ -186,18 +186,31 @@ export function metaScreen(view: CardView, layout: CardLayout, context: ScreenCo
 	return layout.panel.kind === 'blocks' ? metaLine(view, layout.panel, context) : ''
 }
 
-/** A source with the address it shows; an address that does not parse shows as stored. */
-export function sourceLinks(sources: readonly CardSource[]): SourceLink[] {
-	return sources.map(({ title, url }) => {
-		try {
-			const parsed = new URL(url)
-			const path = parsed.pathname.replace(/\/$/u, '')
+/** An address as the card shows it: host and path; one that does not parse shows as stored. */
+export function shownAddress(url: string): string {
+	try {
+		const parsed = new URL(url)
 
-			return { title, url, host: `${parsed.host.replace(/^www\./u, '')}${path}` }
-		} catch {
-			return { title, url, host: url }
-		}
-	})
+		return `${parsed.host.replace(/^www\./u, '')}${parsed.pathname.replace(/\/$/u, '')}`
+	} catch {
+		return url
+	}
+}
+
+/** The sources with the addresses they show. */
+export function sourceLinks(sources: readonly CardSource[]): SourceLink[] {
+	return sources.map((source) => ({ ...source, host: shownAddress(source.url) }))
+}
+
+/**
+ * The agent command reports no page it opened, so a link next to an option is only its word. Gemini
+ * reports them, and an engine that cannot search names none (docs/engines.md, "Links").
+ */
+export function optionPagesNote(
+	{ engine }: Pick<LevelCard, 'engine'>,
+	strings: CardMessages,
+): string | null {
+	return engine === 'agent-command' ? strings.optionPagesUnconfirmed : null
 }
 
 /** Whether a card with no sources says so: every format but a word's (board 13 against 01). */

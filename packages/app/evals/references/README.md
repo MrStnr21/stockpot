@@ -1,14 +1,15 @@
 # Reference research cards
 
-**Status: approved as the target on 2026-12-24, with two additions.** The prompts, schemas and pipeline are
-unchanged. [RES-6 (#203)](https://github.com/MrStnr21/stockpot/issues/203) improves them until generated cards
-reach this target.
+**Status: approved as the target on 2026-12-24, with two additions.**
+[RES-6 (#203)](https://github.com/MrStnr21/stockpot/issues/203) changed the prompts, schemas and pipeline to reach
+it; [its result](#the-result-of-res-6) is below. The baseline and its gaps describe stockpot before that change.
 
-| File                         | What it holds                                                         |
-| ---------------------------- | --------------------------------------------------------------------- |
-| [`cards.md`](cards.md)       | Ten reference cards, two per format, each with sources and must-holds |
-| [`baseline.md`](baseline.md) | What stockpot answered to the same notes                              |
-| [`notes.jsonl`](notes.jsonl) | The twelve notes: ten with a reference and two vocabulary controls    |
+| File                           | What it holds                                                         |
+| ------------------------------ | --------------------------------------------------------------------- |
+| [`cards.md`](cards.md)         | Ten reference cards, two per format, each with sources and must-holds |
+| [`baseline.md`](baseline.md)   | What stockpot answered to the same notes                              |
+| [`generated.md`](generated.md) | What it answers after RES-6, on the same engine, model and effort     |
+| [`notes.jsonl`](notes.jsonl)   | The twelve notes: ten with a reference and two vocabulary controls    |
 
 ## What the owner decided
 
@@ -45,8 +46,9 @@ flashcards report no longer names a gap to build for: Readlang already keeps the
 says that it found no clear gap. The cards are now 390–513 words, and the two idea
 reports 720 and 658.
 
-**Still open:** which engine and model wrote the cards that read as weak. The baseline ran on a strong model; if those
-came from a smaller one, part of the problem is the model.
+**Part of the problem was the model.** The baseline ran on a strong model. On the Codex setup of
+[the agent command eval](../../../../docs/engines.md#the-agent-command-eval) the old first cards were thinner still, at 85–127
+words; see [the second engine](#a-second-engine).
 
 ## What RES-6 has to deliver
 
@@ -63,9 +65,8 @@ came from a smaller one, part of the problem is the model.
 ## Rubric
 
 For each card, a person scores the nine rows 0, 1 or 2 against its reference. This adds to the
-[eval rubric](../rubric.md), which still applies, with one open point: its `oneSentence` check covers the
-`summary` field, and most references open with two or three sentences. If RES-6 adopts that, it changes the check in
-the same pull request.
+[eval rubric](../rubric.md), which still applies. Most references open with two or three sentences, so RES-6 replaced
+its one-sentence check of the `summary` with one that allows three.
 
 | Criterion         | 0                                                                       | 1                                                                | 2                                                                                                                       |
 | ----------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -89,6 +90,116 @@ still pass every automatic check, and the owner should not prefer the old card.
 
 **Latency.** The [existing thresholds](../rubric.md#thresholds) stay. Report the time before and after for the
 same notes, engine and model; a longer first card will take longer, so its cost has to be shown.
+
+## The result of RES-6
+
+Three full runs of the twelve notes on 2026-12-24 (UTC), level 1, with prompt version 4, English cards and the same
+command, model, effort and tools as the baseline. Calls ran one at a time. What the judge found in runs 1 and 2 led to a few more
+sentences in the instructions each time; run 3 is the only one on the final wording and the one in [`generated.md`](generated.md).
+
+| Measure                                                                        | Before         | Run 1           | Run 2            | Run 3, final wording |
+| ------------------------------------------------------------------------------ | -------------- | --------------- | ---------------- | -------------------- |
+| Cards that pass the rubric, of ten                                             | 0              | 8               | 8                | 8                    |
+| Rubric total, mean of 18                                                       | 10.0           | 17.2            | 16.9             | 17.1                 |
+| Cards with a wrong detail                                                      | 2              | 2               | 2                | 2                    |
+| `technology`, `comparison`, `concept`                                          | 15.1–27.7 s    | 43.7–75.5 s     | 47.2–63.2 s      | 50.8–82.0 s          |
+| The same, p50                                                                  | 18.3 s         | 52.9 s          | 53.7 s           | 59.7 s               |
+| All cards, p50 (budget: under 60 s)                                            | 16.3 s         | 52.2 s          | 53.5 s           | 54.3 s               |
+| `report` (budget: 15 min)                                                      | 69.8 s, 95.9 s | 93.4 s, 101.8 s | 102.6 s, 133.6 s | 106.1 s, 114.7 s     |
+| `vocabulary` (control)                                                         | 6.4 s, 7.9 s   | 6.3 s, 7.0 s    | 6.4 s, 6.8 s     | 6.3 s, 6.6 s         |
+| Words, cards                                                                   | 143–255        | 571–722         | 602–716          | 585–768              |
+| Words, reports                                                                 | 913, 1,075     | 1,068, 1,122    | 1,100, 1,101     | 1,072, 1,149         |
+| Alternatives whose page the engine opened, by the log of the measuring wrapper | not recorded   | 30 of 30        | 30 of 30         | 29 of 29             |
+| Engine calls per card                                                          | 1              | 1               | 1                | 1                    |
+
+**Run 3 does not meet every bar.** Nothing below was rescored or run again to look better, and the owner decides whether it is enough:
+
+| Bar                          | Asked         | Run 3                                                                                     |
+| ---------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
+| Rubric pass rule             | every card    | 8 of 10; `sqlite-wal` and `mixture-of-experts` fail                                       |
+| `links` pass rate            | ≥ 90%         | 80%: `flashcards-app` and `rag` each cite one page that did not answer                    |
+| Card pass rate, `comparison` | ≥ 80%         | 75%, because of `rag`                                                                     |
+| Card pass rate, `report`     | ≥ 80%         | 50%, because of `flashcards-app`                                                          |
+| Length of a card             | 400–550 words | 585–768; every card is over                                                               |
+| Length of a report           | 650–900 words | 1,072 and 1,149                                                                           |
+| Card latency, p50            | under 60 s    | 54.3 s with the two word cards, 59.7 s without; 4 of 8 took over 60 s, the slowest 82.0 s |
+
+One card written through the app took 111 s from the button to the page, while other work ran on the machine. The price of a complete first
+card is more than three times the wait. In exchange the reader no longer has to ask for a level 2, which took another 20.6–34.0 s in the baseline. The
+number of engine calls and the effort did not change.
+
+**The two links.** The Google help page answered `HEAD` with 404 and `GET` with 200. The link check now confirms a 404 with `GET`, as it already
+did for four other statuses, so it keeps such a page. The Uber page answers 406 to both and still counts as dead. The app drops
+a dead source when it saves a card, and the claim it backed stays in the text without it.
+
+**How it was scored.** Three judges, each a fresh agent without the earlier scores, used the rubric above and opened cited pages to
+check figures and quotations. The first got each before card and its after card in random order, without being told which was which; the
+length still gives them away. The other two scored one run each. The owner has not scored any.
+
+**What the judge of run 3 gave:**
+
+| Note                    | Accuracy | Alternatives | Sources | Plain terms | No repetition | Other four rows | Total | Result |
+| ----------------------- | -------- | ------------ | ------- | ----------- | ------------- | --------------- | ----- | ------ |
+| `rust`                  | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `sqlite-wal`            | 1        | 1            | 2       | 2           | 2             | 8               | 16    | fail   |
+| `mixture-of-experts`    | 1        | 1            | 2       | 2           | 1             | 8               | 15    | fail   |
+| `rag`                   | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `postgres-or-sqlite`    | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `local-llm-runners`     | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `goodharts-law`         | 2        | 2            | 1       | 2           | 2             | 8               | 17    | pass   |
+| `idempotency`           | 2        | 2            | 2       | 2           | 2             | 8               | 18    | pass   |
+| `flashcards-app`        | 2        | 2            | 2       | 1           | 1             | 8               | 16    | pass   |
+| `grocery-price-tracker` | 2        | 2            | 2       | 2           | 1             | 8               | 17    | pass   |
+
+- `sqlite-wal` calls the rollback journal faster for transactions above 100 MB. That is an outdated claim: its source has the sentence struck
+  out, which the text a model reads does not show. It is also the advantage given for that alternative.
+- `mixture-of-experts` gives the wrong size for one model: 35 billion parameters without its extra embeddings, about 57 billion with them, so
+  its memory estimate is too low. Its model router is not a real alternative to the architecture.
+- `flashcards-app` never spells out FSRS.
+
+In runs 1 and 2 two cards failed on accuracy as well: a figure from 2015 given as current, a partial price list, a feature that a product
+was wrongly said to lack, and a figure for another quantity. More instructions moved the errors but did not lower their number.
+Checking each claim against its page would need another engine call.
+
+**Must-holds.** The idempotency card explains that the key has to be claimed in one step, but in no run says that the key and the
+effect are saved together. No card misses more than one.
+
+**Vocabulary.** Its instructions and schema are unchanged, which a spec pins, and both controls pass every automatic check. The
+blind judge found `bite-the-bullet` equal and preferred the old `though`; as the prompt is the same, that is
+variation between runs.
+
+### A second engine
+
+The first version of the new prompts was measured on the Codex setup from
+[docs/engines.md](../../../../docs/engines.md#the-agent-command-eval), the twelve notes before and after at the same model and effort
+(medium for cards, high for reports).
+
+| Measure                               | Before                   | After                   |
+| ------------------------------------- | ------------------------ | ----------------------- |
+| `technology`, `comparison`, `concept` | 8.4–24.3 s, p50 12.9 s   | 38.1–51.9 s, p50 44.4 s |
+| `report`                              | 56.6 s, 64.8 s (invalid) | 84.3 s, 84.2 s          |
+| `vocabulary`                          | 8.4 s, 9.3 s             | 8.4 s, 8.4 s            |
+| Words, cards / reports                | 85–127 / 532             | 458–586 / 850, 851      |
+| Failed automatic checks               | `links` 1, `schema` 1    | none                    |
+| Input tokens, all 24 calls            | 1.11 M                   | 1.73 M                  |
+| Web calls, all 24 calls               | 44                       | 113                     |
+
+These cards were not scored by a judge. Reading them showed that the idempotency card claimed to have no alternatives, which the
+final wording corrects. **The final wording was not measured on this engine**: its usage limit ran out first. The invalid report
+had a page title over 200 characters; the limit is now 300 and the model is told to shorten it.
+
+### What the app cannot see
+
+The agent command does not tell stockpot which pages it opened. The counts above come from a wrapper made for the measurement.
+In the app a link next to an alternative is the agent's word, and the card says so. A page that answers the link check exists; that does not show that anyone read it.
+
+### What was not measured
+
+- **Gemini and an OpenAI-compatible engine.** Specs cover how each gets the new format; no real call was made.
+- **Changes after run 3.** The description of a report's `noExisting` field no longer asks an engine that cannot search what it searched for.
+  The field was empty in every measured report. No other text that an agent receives changed.
+- **Russian cards, `brief`, level 2 after a new first card, and private notes.**
+- **Variation.** Three runs on one engine, each with a slightly different wording, are too few for rates.
 
 ## Baseline
 

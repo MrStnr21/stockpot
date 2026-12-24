@@ -17,6 +17,7 @@ import {
 	plainBlock,
 	textBlock,
 	type Block,
+	type CompareItem,
 } from './blocks'
 import type { Card } from './formats'
 
@@ -31,6 +32,30 @@ export type CardBody<F extends FormatId, D extends Depth> = F extends FormatId
 	: never
 
 type LevelBlocks = { [F in FormatId]: { [D in Depth]: (body: CardBody<F, D>) => Block[] } }
+
+/** The options as a table, or the one sentence that says why there are none. */
+function optionsBlock(
+	heading: 'options' | 'existing',
+	options: readonly CompareItem[],
+	none: string | null,
+): Block[] {
+	const table = compareBlock(heading, options)
+
+	return table.length === 0 ? textBlock(heading, none) : table
+}
+
+function answer(body: CardBody<'technology', 1>): Block[] {
+	return [
+		...textBlock('inShort', body.summary),
+		...textBlock('howItWorks', body.howItWorks),
+		...textBlock('example', body.example),
+		...plainBlock('code', 'code', body.code),
+		...itemsBlock('list', 'seenIn', body.seenIn),
+		...itemsBlock('list', 'tradeoffs', body.tradeoffs),
+		...optionsBlock('options', body.alternatives, body.noAlternatives),
+		...textBlock('howToUse', body.howToUse),
+	]
+}
 
 function deeper(body: CardBody<'technology', 2>): Block[] {
 	return [
@@ -64,42 +89,20 @@ const levelBlocks: LevelBlocks = {
 		],
 		3: (body) => exercisesBlock('exercises', body.exercises),
 	},
-	technology: {
-		1: (body) => [
-			...textBlock('whatItIs', body.summary),
-			...textBlock('analogy', body.analogy),
-			...textBlock('relevance', body.relevance),
-		],
-		2: deeper,
-		3: handsOn,
-	},
-	comparison: {
-		1: (body) => [
-			...textBlock('whatItIs', body.summary),
-			...compareBlock('alternatives', body.alternatives),
-			...itemsBlock('tags', 'worksWith', body.worksWith),
-		],
-		2: deeper,
-		3: handsOn,
-	},
-	concept: {
-		1: (body) => [
-			...textBlock('explanation', body.explanation),
-			...textBlock('analogy', body.analogy),
-			...textBlock('example', body.example),
-			...itemsBlock('list', 'seenIn', body.seenIn),
-		],
-		2: deeper,
-		3: handsOn,
-	},
+	technology: { 1: answer, 2: deeper, 3: handsOn },
+	comparison: { 1: answer, 2: deeper, 3: handsOn },
+	concept: { 1: answer, 2: deeper, 3: handsOn },
 	report: {
 		1: (body) => [
 			...textBlock('inShort', body.summary),
-			...pairsBlock('existing', body.existing),
+			...textBlock('background', body.background),
+			...textBlock('example', body.example),
+			...optionsBlock('existing', body.existing, body.noExisting),
 			...pairsBlock(
 				'approaches',
 				body.approaches.map(({ name, tradeoff }) => ({ name, note: tradeoff })),
 			),
+			...textBlock('recommendation', body.recommendation),
 			...itemsBlock('list', 'risks', body.risks),
 			...itemsBlock('steps', 'firstSteps', body.firstSteps),
 			...itemsBlock('list', 'gaps', body.gaps),
@@ -120,7 +123,10 @@ const levelBlocks: LevelBlocks = {
 		],
 	},
 	brief: {
-		1: (body) => textBlock('explanation', body.explanation),
+		1: (body) => [
+			...textBlock('explanation', body.explanation),
+			...optionsBlock('options', body.alternatives, body.noAlternatives),
+		],
 		2: deeper,
 		3: handsOn,
 	},

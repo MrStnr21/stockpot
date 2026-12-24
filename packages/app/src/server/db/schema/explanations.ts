@@ -10,6 +10,8 @@ import { notes, terms } from './notes'
 export interface CardSource {
 	title: string
 	url: string
+	/** The claim the page backs; absent on older cards and on formats that do not ask for it. */
+	supports?: string
 }
 
 /*

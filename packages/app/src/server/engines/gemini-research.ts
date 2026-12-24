@@ -37,6 +37,7 @@ import { structured } from './gemini-schema'
 import { researchThinking } from './gemini-thinking'
 import { buildPrompt } from './prompt'
 import type { RunReport } from './runs'
+import { withSeenPages } from './seen-pages'
 
 /** One request of a call; `step` stops that request alone, and the call goes on. */
 export type Generate = (
@@ -198,7 +199,7 @@ async function searchQuestion(loop: Loop, research: Research, question: string):
 	research.findings.push({ question, text: found.text.slice(0, findingChars) })
 
 	for (const source of found.sources) {
-		if (!research.sources.has(source.uri)) {
+		if (source.isOpened || !research.sources.has(source.uri)) {
 			research.sources.set(source.uri, source)
 		}
 	}
@@ -225,7 +226,7 @@ async function writeReport<TSchema extends v.GenericSchema>(
 
 	addUsage(call.report, response)
 
-	const answer = parseJsonText(answerText(response))
+	const answer = withSeenPages(parseJsonText(answerText(response)), parts.sources)
 
 	return parseOutput(input.output, unanswered.length === 0 ? answer : markUncertain(answer))
 }

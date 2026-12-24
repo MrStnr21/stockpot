@@ -15,7 +15,8 @@ import { termOf, type EvalNote } from './notes'
 export const checkIds = [
 	'schema',
 	'links',
-	'oneSentence',
+	'summary',
+	'alternatives',
 	'uncertain',
 	'filler',
 	'repeats',
@@ -34,11 +35,11 @@ export interface CheckResult {
 	readonly detail: string | null
 }
 
-function pass(check: CheckId): CheckResult {
+export function pass(check: CheckId): CheckResult {
 	return { check, passed: true, detail: null }
 }
 
-function fail(check: CheckId, detail: string): CheckResult {
+export function fail(check: CheckId, detail: string): CheckResult {
 	return { check, passed: false, detail }
 }
 
@@ -60,8 +61,19 @@ export function invalidAnswer(issues: readonly string[]): CheckResult {
 
 const sourceUrl = v.object({ url: v.string() })
 
+const nullableText = v.nullable(v.string())
+
+const option = v.object({ source: v.optional(nullableText, null) })
+
+const options = v.optional(v.array(option))
+
 const sharedFields = v.looseObject({
 	sources: v.optional(v.array(sourceUrl), []),
+	/** The options of a card and of a report, and the sentence that stands in for an empty list. */
+	alternatives: options,
+	noAlternatives: v.optional(nullableText),
+	existing: options,
+	noExisting: v.optional(nullableText),
 	uncertain: v.optional(v.boolean()),
 	summary: v.optional(v.string()),
 })
@@ -75,13 +87,13 @@ export function sharedCardFields(card: JsonValue): SharedFields {
 	return result.success ? result.output : { sources: [] }
 }
 
-/** The addresses a card cites, each once. */
+/** The addresses a card gives, as sources and next to its options, each once. */
 export function cardLinks(card: JsonValue): string[] {
-	return [...new Set(sharedCardFields(card).sources.map(({ url }) => url))]
-}
+	const { sources, alternatives = [], existing = [] } = sharedCardFields(card)
+	const pages = [...alternatives, ...existing].flatMap(({ source }) => source ?? [])
 
-// The formats whose `summary` is "What it is, in one sentence."
-const oneLinerFormats = new Set(['technology', 'comparison'])
+	return [...new Set([...sources.map(({ url }) => url), ...pages])]
+}
 
 /*
  * Abbreviations whose dot the Unicode sentence rules may take for a sentence end, per card language.
@@ -130,23 +142,6 @@ export function countSentences(text: string, language: string): number {
 	const segments = segmenter.segment(withoutAbbreviationDots(text, language))
 
 	return [...segments].filter(({ segment }) => segment.trim() !== '').length
-}
-
-/** The one-liner of a `technology` or `comparison` card is a single sentence. */
-export function checkOneSentence(
-	format: string,
-	card: JsonValue,
-	language: string,
-): CheckResult | null {
-	const { summary } = sharedCardFields(card)
-
-	if (!oneLinerFormats.has(format) || summary === undefined) {
-		return null
-	}
-
-	const sentences = countSentences(summary, language)
-
-	return sentences === 1 ? pass('oneSentence') : fail('oneSentence', `${sentences} sentences`)
 }
 
 /** A note composed to be unknowable gets a card marked `uncertain`, with no invented sources. */

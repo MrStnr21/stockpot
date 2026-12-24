@@ -24,7 +24,7 @@ export const explanationRowFactory = Factory.define<
 	return {
 		format: 'technology',
 		language: 'en',
-		body: { summary: faker.lorem.sentence(), analogy: faker.lorem.sentence() },
+		body: { summary: faker.lorem.sentence() },
 		engine: 'agent-command',
 		promptVersion: 'v1',
 	}

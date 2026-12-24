@@ -26,6 +26,7 @@ import {
 import { strictSchema } from './openai-strict-schema'
 import { buildPrompt } from './prompt'
 import { abortReason, oneAtATime, recordRun, type RunReport } from './runs'
+import { withoutPages } from './seen-pages'
 import type { EngineId, EngineSettings } from './settings'
 
 const engineId = 'openai-compatible' satisfies EngineId
@@ -211,7 +212,7 @@ function readCompletion<TSchema extends v.GenericSchema>(
 		throw invalid('The answer was cut off at the token limit')
 	}
 
-	return parseOutput(output, parseJsonText(content))
+	return parseOutput(output, withoutPages(parseJsonText(content)))
 }
 
 type Settings = EngineSettings['openai-compatible']

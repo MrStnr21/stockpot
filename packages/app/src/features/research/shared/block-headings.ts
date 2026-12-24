@@ -38,6 +38,10 @@ const headingKeys = {
 	prototype: 'headingPrototype',
 	milestones: 'headingMilestones',
 	tools: 'headingTools',
+	code: 'headingCode',
+	options: 'headingOptions',
+	howToUse: 'headingHowToUse',
+	background: 'headingBackground',
 } as const satisfies Record<BlockHeading, keyof CardMessages>
 
 export function headingText(strings: CardMessages, heading: BlockHeading): string {

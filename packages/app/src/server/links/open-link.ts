@@ -31,7 +31,8 @@ interface LinkContext {
 
 const maxRedirects = 5
 
-const retryWithGet = new Set([400, 403, 405, 501])
+// 404 too: a Google help page answered HEAD with 404 and GET with 200 (2026-12-24). GET decides.
+const retryWithGet = new Set([400, 403, 404, 405, 501])
 
 const browserStatuses = new Set([401, 403, 429])
 

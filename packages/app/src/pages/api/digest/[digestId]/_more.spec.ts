@@ -72,7 +72,7 @@ describe('POST /api/digest/:digestId/more', () => {
 
 		expect(response.status).toBe(200)
 		expect(view.items.map(({ card }) => card.noteId)).toEqual([noteId, id])
-		expect(view.items[1]?.card.block?.heading).toBe(t('ru').card.headingWhatItIs)
+		expect(view.items[1]?.card.block?.heading).toBe(t('ru').card.headingInShort)
 		expect(view.tomorrow).toEqual({ count: 0, terms: [] })
 	})
 })

@@ -57,13 +57,34 @@ export const vocabularyPracticeFactory = Factory.define<Card<'vocabulary', 3>>((
 	uncertain: false,
 }))
 
+/** A source as a full answer cites it: with the claim it backs. */
+export const citedSourceFactory = Factory.define<Card<'technology', 1>['sources'][number]>(() => ({
+	...sourceFactory.build(),
+	supports: faker.lorem.words(5),
+}))
+
+/** An option a card names, with the page that shows it is current. */
+export const optionFactory = Factory.define<Card<'technology', 1>['alternatives'][number]>(() => ({
+	name: faker.commerce.productName(),
+	pros: faker.lorem.sentence(),
+	cons: faker.lorem.sentence(),
+	source: faker.internet.url(),
+}))
+
 export const technologyCardFactory = Factory.define<Card<'technology', 1>>(() => ({
 	sense: 'Embedded SQL database engine',
 	aliases: ['SQLite3'],
 	summary: 'A SQL database engine that runs inside the application and keeps data in one file.',
-	analogy: 'Like localStorage with tables, transactions and SQL, but on the server.',
-	relevance: null,
-	sources: sourceFactory.buildList(2),
+	howItWorks:
+		'The library reads and writes pages of one file.\n\nA lock lets one writer in at a time.',
+	example: 'A notes app saves a note and reads it back after a restart, with no server running.',
+	code: 'CREATE TABLE note (id INTEGER PRIMARY KEY, text TEXT NOT NULL);',
+	seenIn: ['Phones, browsers and small web servers.'],
+	tradeoffs: ['One writer at a time.', 'The file has to be on a local disk.'],
+	alternatives: optionFactory.buildList(2),
+	noAlternatives: null,
+	howToUse: 'Take it for an app on one machine; take a server when several machines write.',
+	sources: citedSourceFactory.buildList(2),
 	uncertain: false,
 }))
 
@@ -71,26 +92,31 @@ export const comparisonCardFactory = Factory.define<Card<'comparison', 1>>(() =>
 	sense: 'Container runtime',
 	aliases: [],
 	summary: 'A tool that builds and runs applications in isolated containers.',
-	alternatives: [
-		{
-			name: 'Virtual machines',
-			pros: 'Starts in seconds and shares the host kernel.',
-			cons: 'Weaker isolation than a separate kernel.',
-		},
-	],
-	worksWith: ['Linux', 'Kubernetes'],
-	sources: sourceFactory.buildList(2),
+	howItWorks: 'Containers share the host kernel; namespaces and control groups keep them apart.',
+	example: 'An image built on a laptop starts the same way on a server.',
+	code: null,
+	seenIn: ['Build servers.'],
+	tradeoffs: ['Weaker isolation than a separate kernel.', 'Images need regular updates.'],
+	alternatives: optionFactory.buildList(3),
+	noAlternatives: null,
+	howToUse: 'Take it to ship a service with its dependencies.',
+	sources: citedSourceFactory.buildList(2),
 	uncertain: false,
 }))
 
 export const conceptCardFactory = Factory.define<Card<'concept', 1>>(() => ({
-	sense: 'Repeating an operation without changing the result',
-	aliases: ['idempotent'],
-	explanation: 'An operation is idempotent when doing it twice leaves things as doing it once.',
-	analogy: 'Pressing a lift call button again does not call a second lift.',
-	example: 'An HTTP PUT that sets a value can be retried safely.',
-	seenIn: ['HTTP methods', 'job retries'],
-	sources: [],
+	sense: 'A measure that stops measuring once it is a target',
+	aliases: ["Goodhart's law"],
+	summary: 'Once people are rewarded for a number, the number stops telling the truth.',
+	howItWorks: 'A number stands in for the goal. Pressure pays for any way of raising the number.',
+	example: 'A help desk paid per closed ticket closes tickets without solving them.',
+	code: null,
+	seenIn: ['Sales targets.', 'Test coverage goals.'],
+	tradeoffs: ['It does not say that measuring is useless.', 'A costly number is harder to game.'],
+	alternatives: [],
+	noAlternatives: 'None: it is an observation, not a method to swap for another.',
+	howToUse: 'Ask for the cheapest way to raise the number without doing the work.',
+	sources: citedSourceFactory.buildList(1),
 	uncertain: false,
 }))
 
@@ -98,19 +124,21 @@ export const reportCardFactory = Factory.define<Card<'report', 1>>(() => ({
 	sense: 'A recipe scaler',
 	aliases: [],
 	summary: 'A web app that rescales a recipe to any number of servings, for home cooks.',
-	existing: [
-		{ name: 'Recipe sites', note: 'Many scale servings, but only for their own recipes.' },
-	],
+	background: 'Quantities scale; baking times and pan sizes do not.',
+	example: 'Two eggs for four people become three for six.',
+	existing: optionFactory.buildList(2),
+	noExisting: null,
 	approaches: [
 		{
 			name: 'Rule-based parser',
 			tradeoff: 'Predictable, but brittle on odd recipe formats.',
 		},
 	],
+	recommendation: 'Start with rules, and stop if the existing sites are good enough.',
 	risks: ['Units that do not scale linearly, such as baking times.'],
 	firstSteps: ['Collect twenty recipes in different formats.'],
 	gaps: [],
-	sources: sourceFactory.buildList(3),
+	sources: citedSourceFactory.buildList(3),
 	uncertain: true,
 }))
 
@@ -118,7 +146,9 @@ export const briefCardFactory = Factory.define<Card<'brief', 1>>(() => ({
 	sense: 'Unit of typographic measure',
 	aliases: [],
 	explanation: 'An em is a length equal to the current font size, used for spacing in type.',
-	sources: sourceFactory.buildList(1),
+	alternatives: [],
+	noAlternatives: null,
+	sources: citedSourceFactory.buildList(1),
 	uncertain: false,
 }))
 

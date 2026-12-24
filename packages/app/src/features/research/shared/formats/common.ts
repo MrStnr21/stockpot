@@ -16,12 +16,12 @@ import { list, pattern, text, textOrNull, type List } from '#/lib/json-schema'
 import type { Depth } from '#/server/engines/contract'
 
 // The field helpers live in lib/ because the suggestion schema in server/engines uses them too.
-export { list, text, textOrNull } from '#/lib/json-schema'
+export { list, text, textOrNull, type List } from '#/lib/json-schema'
 
 // HTTP(S) only, also in the JSON Schema, so a provider never offers another scheme.
 const httpUrl = pattern('^https?://')
 
-const url = v.pipe(
+export const pageUrl = v.pipe(
 	v.string(),
 	v.url(),
 	v.regex(httpUrl),
@@ -34,7 +34,7 @@ const url = v.pipe(
 /** A page the engine opened while it wrote the card (the link policy in docs/engines.md). */
 export const sourceSchema = v.strictObject({
 	title: text(200, 'The title of the page, as the page itself shows it.'),
-	url,
+	url: pageUrl,
 })
 
 export type Source = v.InferOutput<typeof sourceSchema>
@@ -70,6 +70,8 @@ export const senseFields = {
 export interface Level {
 	readonly instructions: string
 	readonly schema: v.GenericSchema
+	/** Adds today's date to the instructions, for an answer that has to say what is current. */
+	readonly isDated?: boolean
 }
 
 /**
@@ -88,7 +90,7 @@ export const firstLevelInstructions =
 /** Level 2, shared by every format that has no level of its own: how it works and its trade-offs. */
 export const deeperLevel = {
 	instructions:
-		'This is the second card about the term. The reader has read the earlier card: build on it and do not repeat it. Explain how it works and what it trades off.',
+		'This is the second card about the term. The reader has read the earlier card: build on it and do not repeat it. Go further into how it works and what it trades off: the parts, the failure cases and the costs the earlier card left out.',
 	schema: v.strictObject({
 		howItWorks: text(
 			2000,

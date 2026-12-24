@@ -132,7 +132,7 @@ describe('gemini', () => {
 
 			it('returns the card with the Search Suggestions to show with it', () => {
 				expect(result).toMatchObject({
-					output: { aliases: ['Wasm'] },
+					output: { aliases: ['Wasm'], sources: [{ url: 'https://webassembly.org/' }] },
 					model: 'gemini-2.5-flash',
 				})
 				expect(result.searchSuggestions).toContain('<style>')

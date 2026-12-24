@@ -25,9 +25,11 @@ export function withoutSourceNumbers<T extends { readonly sources: readonly Sour
 ): T {
 	const { sources, ...rest } = card
 
-	const cleaned: unknown = JSON.parse(JSON.stringify(rest), (_key, value: JsonValue) =>
-		// A text that was only a number stays: the format allows no empty one.
-		v.is(cardText, value) ? value.replaceAll(sourceNumbers, '').trim() || value : value,
+	const cleaned: unknown = JSON.parse(JSON.stringify(rest), (key, value: JsonValue) =>
+		// An option's address stays as it is. So does a text that was only a number: no format allows an empty one.
+		key !== 'source' && v.is(cardText, value)
+			? value.replaceAll(sourceNumbers, '').trim() || value
+			: value,
 	)
 
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: a card is plain JSON, and only the text inside its strings changed.

@@ -67,6 +67,8 @@ export function answerText(response: GenerateContentResponse): string {
 interface Source {
 	readonly title: string
 	readonly uri: string
+	/** URL context opened it; a search alone only found it. */
+	readonly isOpened: boolean
 }
 
 export interface Facts {
@@ -84,7 +86,7 @@ export function readFacts(response: GenerateContentResponse, report: RunReport):
 	report.searchSuggestions = grounding?.searchEntryPoint?.renderedContent ?? null
 
 	const searched = (grounding?.groundingChunks ?? []).flatMap(({ web }): Source[] =>
-		web?.uri === undefined ? [] : [{ title: web.title ?? web.uri, uri: web.uri }],
+		web?.uri === undefined ? [] : [{ title: web.title ?? web.uri, uri: web.uri, isOpened: false }],
 	)
 
 	const opened = (candidate?.urlContextMetadata?.urlMetadata ?? []).flatMap(
@@ -93,12 +95,19 @@ export function readFacts(response: GenerateContentResponse, report: RunReport):
 
 			return retrievedUrl === undefined || !isOpened
 				? []
-				: [{ title: retrievedUrl, uri: retrievedUrl }]
+				: [{ title: retrievedUrl, uri: retrievedUrl, isOpened: true }]
 		},
 	)
 
 	// URL context's page also comes back as a grounding chunk, with a better title, which wins.
-	const byUri = new Map([...opened, ...searched].map((source) => [source.uri, source]))
+	const openedUris = new Set(opened.map(({ uri }) => uri))
+
+	const byUri = new Map(
+		[...opened, ...searched].map((source) => [
+			source.uri,
+			{ ...source, isOpened: openedUris.has(source.uri) },
+		]),
+	)
 
 	return { text, sources: [...byUri.values()] }
 }
