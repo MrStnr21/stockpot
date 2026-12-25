@@ -195,17 +195,26 @@ so it cannot be a made-up address.
 
 ### Depth levels
 
-"Deeper" on a card queues the next level for the nightly batch, where it runs ahead of that night's
-research; Research now, or "Deeper now" in capture, runs it at once. A repeat after the card was shown
-queues it the same way (DIG-5). Each level is a separate card, in the format of the first card; the
-engine gets the lower levels with the call and must not repeat them. A new level makes a read note
-`ready` again, as it is unread (RES-4).
+Only a word has further levels, Nuance and Practice. The first card of every other format is the whole
+answer, so the app shows it as one page without a depth switch and offers no Deeper, in the card, in
+Today or in capture (WEB-10).
 
-When a level's last job failed, its tab explains why, offers **Try again**, and links to Engine
+**A word.** "Deeper" on its card queues the next level for the nightly batch, where it runs ahead of
+that night's research; Research now, or "Deeper now" in capture, runs it at once. A repeat after the card
+was shown queues it the same way (DIG-5). Each level is a separate card; the engine gets the lower levels
+with the call and must not repeat them. A new level makes a read note `ready` again, as it is unread
+(RES-4). When a level's last job failed, its tab explains why, offers **Try again**, and links to Engine
 settings if no engine is configured. If the engines reject their keys, the job fails at once without
 a retry, and the tab says the engine rejected its key, or that the agent command is not signed in,
 and links to Engine settings. If every category was deleted, the job fails at once as well, and the
 tab says to add one.
+
+**Any other card.** A repeat gets a first card of its own. `POST /api/notes/:id/deeper` answers 409
+`one_level` and queues nothing. Levels 2 and 3 written before WEB-10 stay in the database and
+follow the first card on the same page, each under its own title, with every source listed once at the end.
+Their schemas and instructions stay too, for three uses: reading those levels, finishing a job that was
+queued before the upgrade, and rewriting a draft the backup engine left. The card says that such a job
+is on its way, and shows nothing for one that failed, since nobody can ask for it again.
 
 | Level | Purpose                                          | Fields                                                                                                                        |
 | ----- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -213,15 +222,15 @@ tab says to add one.
 | 2     | Further into how it works and what it trades off | `howItWorks` (a few short paragraphs); `tradeoffs` (1–6); `sources` (up to 5); `uncertain`                                    |
 | 3     | Hands-on, with sources                           | `steps` (1–8, a walkthrough under an hour); `example` (code or a worked example, or `null`); `sources` (up to 8); `uncertain` |
 
-Levels 2 and 3 are shared by every format except `vocabulary` and `report`. A word has levels of
-its own:
+Levels 2 and 3 above were shared by every format except `vocabulary` and `report`. A word has levels
+of its own:
 
 | Level | Purpose  | Fields                                                                                                                     |
 | ----- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
 | 2     | Nuance   | `nuance` (register and connotation); `synonyms` (0–5 `{ word, difference }`); `collocations` (0–8); `sources`; `uncertain` |
 | 3     | Practice | `exercises` (3–6 `{ prompt, answer }`, easy to hard); `sources`; `uncertain`                                               |
 
-A `report` moves from the landscape towards building the idea instead:
+A `report` moved from the landscape towards building the idea instead:
 
 | Level | Purpose     | Fields                                                                                                                                                                                                         |
 | ----- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -350,7 +359,7 @@ single category, and set the fallback order.
   stored, so one from a fallback engine is simply shown.
   If the redo meets a rejected key, its job fails without a retry, the draft stays, and its banner
   says it was not rewritten and what to fix. A draft that nothing is set to rewrite, such as one
-  whose rewrite failed, offers **Rewrite now**: level 1 through Research now, a deeper level through
+  whose rewrite failed, offers **Rewrite now**: level 1 through Research now, a further level through
   `POST /api/notes/:id/deeper` with `{ "now": true, "redo": 2 }` or `3`. Its banner links to Engine
   settings when the rewrite met a rejected key or found no engine. A deeper level's draft whose
   rewrite found no category says so instead.

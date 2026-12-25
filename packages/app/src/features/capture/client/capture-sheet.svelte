@@ -12,7 +12,7 @@
 
 	import type { CaptureCategory } from '../shared/types'
 	import { CaptureController, maxTermLength } from './capture-controller.svelte'
-	import { historyMatch } from './capture-model'
+	import { canGoDeeper, historyMatch } from './capture-model'
 	import CaptureToast from './capture-toast.svelte'
 	import type { CaptureStrings } from './capture-toasts.svelte'
 	import CategoryRow from './category-row.svelte'
@@ -65,7 +65,11 @@
 			return strings.addContextCaption
 		}
 
-		return panel === 'seen' ? strings.repeatCaption : null
+		if (panel !== 'seen') {
+			return null
+		}
+
+		return canGoDeeper(match) ? strings.repeatLevelCaption : strings.repeatCaption
 	}
 
 	const caption = $derived(captionFor(controller.panel))

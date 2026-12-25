@@ -20,6 +20,11 @@ The weekly summary (DIG-7) is an exception: it was removed from the MVP in
 [DIG-8](https://github.com/MrStnr21/stockpot/issues/205). Its frames and its settings row stay in
 this export until the canvas is exported again. Do not implement them.
 
+The depth switch and **Deeper** are an exception too: since
+[WEB-10](https://github.com/MrStnr21/stockpot/issues/204) only a word's card has them. Any other card is one
+page, so frames 14 and 15 of Cards · 390, and the switch and the button on the other boards, hold for
+English words alone until the canvas is exported again.
+
 ## What is here
 
 | Path                     | What it is                                                                                                                                                                                           |

@@ -7,6 +7,7 @@ import { todayItemFactory, todayView } from '#tests/setup/today-controller'
 import {
 	allReadSummary,
 	applyOptimistic,
+	cardActions,
 	doneLabel,
 	doneRows,
 	labels,
@@ -16,6 +17,23 @@ import {
 } from './today-model'
 
 describe('Today model', () => {
+	it('offers Deeper for a word alone', () => {
+		expect(cardActions({ canGoDeeper: true })).toEqual([
+			'understood',
+			'deeper',
+			'kept',
+			'dismissed',
+		])
+		expect(cardActions({ canGoDeeper: false })).toEqual(['understood', 'kept', 'dismissed'])
+	})
+
+	it('names the level of a repeat only for a card that has levels', () => {
+		expect([
+			reasonLabel({ reason: { kind: 'repeat', level: 2 }, canGoDeeper: true }, 'en', 'UTC'),
+			reasonLabel({ reason: { kind: 'repeat', level: 2 }, canGoDeeper: false }, 'en', 'UTC'),
+		]).toEqual(['Repeat · level 2', 'Repeat'])
+	})
+
 	it('gives empty progress without an all-read state', () => {
 		expect(progressOf([])).toEqual({
 			total: 0,
@@ -105,7 +123,11 @@ describe('Today model', () => {
 
 	it('uses the digest time zone when naming the weekday a card leaves', () => {
 		expect(
-			reasonLabel({ kind: 'leaves', at: '2026-11-20T01:00:00.000Z' }, 'en', 'America/New_York'),
+			reasonLabel(
+				{ reason: { kind: 'leaves', at: '2026-11-20T01:00:00.000Z' }, canGoDeeper: false },
+				'en',
+				'America/New_York',
+			),
 		).toBe('Leaves Thursday')
 	})
 })

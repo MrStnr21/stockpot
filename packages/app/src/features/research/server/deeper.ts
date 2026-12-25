@@ -4,6 +4,7 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import * as v from 'valibot'
 
+import { hasDeeperLevels } from '#/lib/format-ids'
 import type { Db } from '#/server/db/client'
 import { explanations } from '#/server/db/schema/explanations'
 import { notes, type NoteStatus } from '#/server/db/schema/notes'
@@ -27,15 +28,15 @@ export const deeperSchema = v.pipe(
 )
 
 /*
- * What a request for a deeper level did: `queued` a job, found one `pending` already, found the
- * `deepest` level written, or found the note has no card to go deeper from or does not exist.
+ * What a request for a deeper level did: `queued` a job, found one `pending` already, found no level
+ * left to write (`deepest`), or found the note has no card to go deeper from or does not exist.
  */
 export type DeeperOutcome = 'queued' | 'pending' | 'deepest' | 'no_card' | 'not_found'
 
 export interface DeeperResult {
 	readonly id: number
 	readonly outcome: DeeperOutcome
-	/** The level asked for, or 3 when it is written already; null when there is no such level to name. */
+	/** The level asked for, or 3 when it is written already; null for a card that has only one level. */
 	readonly depth: 2 | 3 | null
 }
 
@@ -63,8 +64,9 @@ function unarchive(db: Db, noteId: number, status: NoteStatus): void {
 }
 
 /*
- * Asks for the next level of a note's card: one more than the deepest level written, a draft
- * included, so a request never skips a level. At most one `now` and one `batch` job are active per
+ * Asks for the next level of a word's card: one more than the deepest level written, a draft
+ * included, so a request never skips a level. Every other card is one whole answer (WEB-10), so a
+ * request for more of it, as an open older page may still send, changes nothing. At most one `now` and one `batch` job are active per
  * note and level, whoever asks: a `now` request while only a batch job waits adds a `now` job, and
  * the batch job then finds the level written and skips. Reading and enqueueing happen with no await
  * in between, so no other request can add a job for the same level meanwhile.
@@ -85,19 +87,24 @@ export function requestDeeper(
 	}
 
 	const written = db
-		.select({ depth: explanations.depth })
+		.select({ depth: explanations.depth, format: explanations.format })
 		.from(explanations)
 		.where(eq(explanations.noteId, noteId))
 		.all()
-		.map(({ depth }) => depth)
 
-	if (!written.includes(1)) {
+	const first = written.find(({ depth }) => depth === 1)
+
+	if (first === undefined) {
 		return { id: noteId, outcome: 'no_card', depth: null }
+	}
+
+	if (!hasDeeperLevels(first.format)) {
+		return { id: noteId, outcome: 'deepest', depth: null }
 	}
 
 	unarchive(db, noteId, note.status)
 
-	const deepest = Math.max(...written)
+	const deepest = Math.max(...written.map(({ depth }) => depth))
 
 	if (deepest >= 3) {
 		return { id: noteId, outcome: 'deepest', depth: 3 }

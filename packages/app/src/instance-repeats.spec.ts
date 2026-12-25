@@ -76,7 +76,9 @@ describe('instanceRepeatSignal', () => {
 	it('restores the earlier card and queues just one batch job for simultaneous repeats', async () => {
 		await runJobs()
 		const earlier = await earlierNote('archived')
-		await explanationRowFactory.transient({ db }).create({ noteId: earlier.id })
+		await explanationRowFactory
+			.transient({ db })
+			.create({ noteId: earlier.id, format: 'vocabulary' })
 		const first = await capture()
 		const second = await capture()
 
@@ -106,8 +108,8 @@ describe('instanceRepeatSignal', () => {
 		await runJobs()
 		const earlier = await earlierNote()
 		const cards = explanationRowFactory.transient({ db })
-		await cards.create({ noteId: earlier.id })
-		await cards.create({ noteId: earlier.id, depth: 2 })
+		await cards.create({ noteId: earlier.id, format: 'vocabulary' })
+		await cards.create({ noteId: earlier.id, format: 'vocabulary', depth: 2 })
 		const repeat = await capture()
 
 		expect(await instanceRepeatSignal(repeat.id)).toEqual({
@@ -128,7 +130,11 @@ describe('instanceRepeatSignal', () => {
 		const earlier = await earlierNote()
 		const cards = explanationRowFactory.transient({ db })
 
-		await Promise.all(depths.map(async (depth) => cards.create({ noteId: earlier.id, depth })))
+		await Promise.all(
+			depths.map(async (depth) =>
+				cards.create({ noteId: earlier.id, format: 'vocabulary', depth }),
+			),
+		)
 
 		const repeat = await capture()
 
@@ -140,9 +146,22 @@ describe('instanceRepeatSignal', () => {
 		expect(jobRows(db)).toEqual([])
 	})
 
+	it('leaves an earlier card that has one level in the archive, and queues nothing', async () => {
+		await runJobs()
+		const earlier = await earlierNote('archived')
+		await explanationRowFactory.transient({ db }).create({ noteId: earlier.id, format: 'concept' })
+		const repeat = await capture()
+
+		expect(await instanceRepeatSignal(repeat.id)).toMatchObject({ outcome: 'deepest' })
+		expect(jobRows(db)).toEqual([])
+		expect(db.select().from(notes).where(eq(notes.id, earlier.id)).get()?.status).toBe('archived')
+	})
+
 	it('warns and returns a failure when the runner is unavailable', async () => {
 		const earlier = await earlierNote()
-		await explanationRowFactory.transient({ db }).create({ noteId: earlier.id })
+		await explanationRowFactory
+			.transient({ db })
+			.create({ noteId: earlier.id, format: 'vocabulary' })
 		const repeat = await capture()
 		const ids = { noteId: repeat.id, earlierId: earlier.id }
 

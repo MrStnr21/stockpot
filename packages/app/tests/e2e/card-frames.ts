@@ -74,6 +74,13 @@ export const englishCard = {
 		'Using it for any coincidence. Serendipity is a lucky find; a bad coincidence is not serendipity.',
 }
 
+export const englishNuance = {
+	nuance:
+		'Warm and slightly literary. It names the luck of finding something good, not the thing found.',
+	synonyms: [{ word: 'luck', difference: 'Wider: it can be good or bad, and needs no find.' }],
+	collocations: ['pure serendipity', 'a moment of serendipity'],
+}
+
 export const bunCard = {
 	sense: 'A JavaScript runtime and toolkit',
 	aliases: [],

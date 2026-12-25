@@ -17,11 +17,11 @@ async function openCard(page: Page, id: number | undefined) {
 	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(1)
 }
 
-async function expectFailedHandsOn(page: Page, id: number | undefined, heading: string) {
+async function expectFailedPractice(page: Page, id: number | undefined, heading: string) {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await openCard(page, id)
 	// A level queued for the night names its state in the tab too.
-	await page.getByRole('tab', { name: /^Hands-on/u }).click()
+	await page.getByRole('tab', { name: /^Practice/u }).click()
 	await expect(page.getByRole('heading', { name: heading })).toBeVisible()
 
 	const queued = page.waitForResponse(
@@ -46,7 +46,7 @@ async function expectFailedHandsOn(page: Page, id: number | undefined, heading: 
 	await expect(page).toHaveURL(`${origin}/settings/engines`)
 }
 
-test.describe('deeper card levels', () => {
+test.describe('deeper levels of a word', () => {
 	let ids: Map<string, number>
 	let stopServer: (() => Promise<void>) | null = null
 
@@ -62,13 +62,13 @@ test.describe('deeper card levels', () => {
 		await stopServer?.()
 	})
 
-	test('explains the failed Hands-on level and links to Engine settings', async ({ page }) => {
-		await expectFailedHandsOn(page, ids.get('14'), 'Hands-on isn’t written yet')
+	test('explains the failed Practice level and links to Engine settings', async ({ page }) => {
+		await expectFailedPractice(page, ids.get('17'), 'Practice isn’t written yet')
 	})
 
-	test('explains the failed Hands-on run when the level is queued for the night', async ({
+	test('explains the failed Practice run when the level is queued for the night', async ({
 		page,
 	}) => {
-		await expectFailedHandsOn(page, ids.get('15'), 'Hands-on comes tonight')
+		await expectFailedPractice(page, ids.get('18'), 'Practice comes tonight')
 	})
 })

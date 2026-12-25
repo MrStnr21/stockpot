@@ -18,6 +18,7 @@ export const todayItemFactory = Factory.define<TodayItem>(({ sequence }) => ({
 		minutes: 2,
 		sense: null,
 		block: null,
+		canGoDeeper: false,
 		reason: null,
 	},
 	action: null,

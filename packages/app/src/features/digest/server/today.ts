@@ -161,6 +161,7 @@ function itemOf(
 		minutes: 1,
 		sense: null,
 		block: null,
+		canGoDeeper: false,
 	}
 
 	const source = row.action === null ? 'elsewhere' : 'today'

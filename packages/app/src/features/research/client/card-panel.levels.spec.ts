@@ -14,7 +14,15 @@ const askedNow = jobView({ priority: 'now', ahead: 1 })
 const writing = jobView({ state: 'researching' })
 
 function withLevels(...given: LevelParts[]) {
-	return cardView('technology', { note: { status: 'read' }, levels: levels(...given) })
+	return cardView('vocabulary', { note: { status: 'read' }, levels: levels(...given) })
+}
+
+/** A technology card with these levels, whatever level was picked. */
+function answer(...given: LevelParts[]) {
+	return cardLayout(
+		cardView('technology', { note: { status: 'read' }, levels: levels(...given) }),
+		3,
+	)
 }
 
 function ideaAt(step: 'planning' | 'searching' | 'writing') {
@@ -35,8 +43,8 @@ function summary(layout: CardLayout) {
 }
 
 describe('card panel levels', () => {
-	describe('a deeper level', () => {
-		const first = { card: levelCard('technology', 1) }
+	describe('a deeper level of a word', () => {
+		const first = { card: levelCard('vocabulary', 1) }
 
 		const failure = {
 			kind: 'error',
@@ -46,7 +54,7 @@ describe('card panel levels', () => {
 		} as const
 
 		it('shows a written level 2 with its own flag', () => {
-			const second = levelCard('technology', 2, { isUncertain: true })
+			const second = levelCard('vocabulary', 2, { isUncertain: true })
 			const view = withLevels(first, { card: second })
 
 			expect(summary(cardLayout(view, 2))).toMatchObject({
@@ -59,7 +67,7 @@ describe('card panel levels', () => {
 		it.each([false, true])(
 			'includes the redo failure on a card with isDraft=%p only for the draft',
 			(isDraft) => {
-				const card = levelCard('technology', 2, { isDraft })
+				const card = levelCard('vocabulary', 2, { isDraft })
 				const redoFailure = { ...failure, kind: 'auth', engine: 'gemini' } as const
 				const view = withLevels(first, { card, failure: redoFailure })
 
@@ -175,6 +183,54 @@ describe('card panel levels', () => {
 			const view = withLevels(first, {}, { failure })
 
 			expect(cardLayout(view, 3).panel).toMatchObject({ reason: 'levelAfter', buttons: [] })
+		})
+	})
+
+	describe('a card without a depth switch', () => {
+		const first = { card: levelCard('technology', 1) }
+		const second = { card: levelCard('technology', 2, { isUncertain: true }) }
+		const third = { card: levelCard('technology', 3) }
+
+		it('shows every level written before in order, whatever level was picked', () => {
+			const { panel, parts, flag, levels: tabs, actions } = answer(first, second, third)
+
+			expect(panel).toMatchObject({ kind: 'blocks', depth: 1, card: first.card })
+			expect(parts).toMatchObject([
+				{ kind: 'blocks', depth: 2, card: second.card, banner: 'unsure', canGoDeeper: false },
+				{ kind: 'blocks', depth: 3, card: third.card, banner: null },
+			])
+			expect([flag, tabs]).toEqual([null, null])
+			expect(actions?.map(({ key }) => key)).toEqual(['got', 'keep', 'delete'])
+		})
+
+		it('keeps a place for a part that a job is still to write', () => {
+			const { parts } = answer(first, second, { job: writing })
+
+			expect(parts).toMatchObject([
+				{ kind: 'blocks', depth: 2 },
+				{ kind: 'awaited', depth: 3, job: writing },
+			])
+		})
+
+		it('shows nothing for a part that nobody asked for or that failed', () => {
+			const failure = { kind: 'timeout', attempts: 3, at: '2026-11-19T06:41:00Z' } as const
+
+			expect(answer(first, { failure: { ...failure, cause: null } }).parts).toEqual([])
+		})
+
+		it('says why the draft of a further part was not rewritten', () => {
+			const failure = {
+				kind: 'auth',
+				cause: null,
+				attempts: 1,
+				at: '2026-11-19T06:41:00Z',
+			} as const
+
+			const draft = levelCard('technology', 2, { isDraft: true })
+
+			expect(answer(first, { card: draft, failure }).parts).toMatchObject([
+				{ banner: 'draft', redoFailure: failure },
+			])
 		})
 	})
 

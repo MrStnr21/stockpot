@@ -148,25 +148,21 @@ describe('card text', () => {
 		})
 
 		it('names the levels that wait', () => {
-			const view = cardView('technology', {
+			const view = cardView('vocabulary', {
 				note: { status: 'read' },
-				levels: levels({ card: levelCard('technology', 1) }, { job: jobView() }),
+				levels: levels({ card: levelCard('vocabulary', 1) }, { job: jobView() }),
 			})
 
-			const after = cardView('technology', {
+			const after = cardView('vocabulary', {
 				note: { status: 'read' },
-				levels: levels({ card: levelCard('technology', 1) }),
+				levels: levels({ card: levelCard('vocabulary', 1) }),
 			})
 
 			expect([
 				waitTexts(view, waitOf(view, 2), context).title,
 				waitTexts(after, waitOf(after, 2), context).title,
 				waitTexts(after, waitOf(after, 3), context).title,
-			]).toEqual([
-				'How it works comes tonight',
-				'How it works isn’t written yet',
-				'Comes after How it works',
-			])
+			]).toEqual(['Nuance comes tonight', 'Nuance isn’t written yet', 'Comes after Nuance'])
 		})
 
 		it('says an idea is being researched', () => {
@@ -195,11 +191,17 @@ describe('card text', () => {
 		it('explains an unsure card, and its missing sources', () => {
 			const withSources = blocksOf(written('brief', { isUncertain: true }))
 			const without = blocksOf(written('brief', { isUncertain: true, sources: [] }))
+			const word = blocksOf(written('vocabulary', { isUncertain: true }))
+			const bareWord = blocksOf(written('vocabulary', { isUncertain: true, sources: [] }))
 
 			expect([
 				bannerTexts(withSources, context)?.text,
 				bannerTexts(without, context)?.text,
+				bannerTexts(word, context)?.text,
+				bannerTexts(bareWord, context)?.text,
 			]).toEqual([
+				'The engine couldn’t confirm the main facts. Read it with care.',
+				'The engine couldn’t confirm the main facts, and no source passed the link check. Read it with care.',
 				'The engine couldn’t confirm the main facts. Read it with care, or try Deeper.',
 				'The engine couldn’t confirm the main facts, and no source passed the link check. Read it with care, or try Deeper.',
 			])
@@ -241,13 +243,13 @@ describe('card text', () => {
 		})
 
 		it('names a deeper level', () => {
-			const view = cardView('technology', {
+			const view = cardView('vocabulary', {
 				note: { status: 'read' },
-				levels: levels({ card: levelCard('technology', 1) }, { card: levelCard('technology', 2) }),
+				levels: levels({ card: levelCard('vocabulary', 1) }, { card: levelCard('vocabulary', 2) }),
 			})
 
 			expect(metaLine(view, blocksOf(view, 2), context)).toBe(
-				'Level 2 · written by Gemini · 19 Nov, 09:31',
+				'Level 2 · written by Gemini · 19 Nov, 09:31 · translations in Russian, the card language',
 			)
 		})
 

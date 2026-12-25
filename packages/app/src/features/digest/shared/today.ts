@@ -40,6 +40,8 @@ const cardSchema = v.object({
 	minutes: v.pipe(v.number(), v.minValue(1)),
 	sense: v.nullable(v.string()),
 	block: v.nullable(blockSchema),
+	/** Whether the owner can ask for another level: a word's card only. */
+	canGoDeeper: v.boolean(),
 	reason: v.nullable(reasonSchema),
 })
 

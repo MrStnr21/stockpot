@@ -40,7 +40,9 @@ describe('requestDeeper', () => {
 	) {
 		const note = await noteRowFactory.transient({ db }).create({ status: 'read', ...overrides })
 
-		await Promise.all(depths.map(async (depth) => storeCard(db, { noteId: note.id, depth })))
+		await Promise.all(
+			depths.map(async (depth) => storeCard(db, { noteId: note.id, depth, format: 'vocabulary' })),
+		)
 
 		return note.id
 	}
@@ -100,7 +102,7 @@ describe('requestDeeper', () => {
 
 		it('queues level 2 after a draft level 1 as well', async () => {
 			const note = await noteRowFactory.transient({ db }).create({ status: 'read' })
-			await storeCard(db, { noteId: note.id, depth: 1, isDraft: true })
+			await storeCard(db, { noteId: note.id, depth: 1, format: 'vocabulary', isDraft: true })
 
 			expect(request(note.id)).toEqual({ id: note.id, outcome: 'queued', depth: 2 })
 		})
@@ -175,6 +177,19 @@ describe('requestDeeper', () => {
 			expect(statusOf(id)).toBe('archived')
 		})
 	})
+
+	it.each(['technology', 'comparison', 'concept', 'report', 'brief'] as const)(
+		'has no deeper level for a %s card, and leaves it as it is',
+		async (format) => {
+			const note = await noteRowFactory.transient({ db }).create({ status: 'archived' })
+
+			await storeCard(db, { noteId: note.id, depth: 1, format })
+
+			expect(request(note.id, true)).toEqual({ id: note.id, outcome: 'deepest', depth: null })
+			expect(enqueue).not.toHaveBeenCalled()
+			expect(statusOf(note.id)).toBe('archived')
+		},
+	)
 
 	it('leaves the status of a read note alone', async () => {
 		const id = await noteWithCards([1])

@@ -9,17 +9,9 @@ import type { CardMessages } from '#/lib/i18n/card-en'
 
 import type { CardSource, CardView, LevelCard } from '../shared/card-view'
 import type { CardAction } from './card-actions'
-import { bannerTexts, type BannerTexts } from './card-banner'
 import type { CardLayout, LevelTab, WaitButton, WaitPanel } from './card-panel'
 import { stepText } from './card-steps'
-import {
-	counted,
-	levelName,
-	metaLine,
-	waitTexts,
-	type TextContext,
-	type WaitTexts,
-} from './card-text'
+import { counted, levelName, waitTexts, type TextContext, type WaitTexts } from './card-text'
 
 export { headingText } from '../shared/block-headings'
 
@@ -123,7 +115,7 @@ const waitButtons = {
 	{ label: keyof CardMessages } & Pick<WaitControl, 'variant' | 'action' | 'href'>
 >
 
-function waitControl(key: WaitButton, strings: CardMessages): WaitControl {
+export function waitControl(key: WaitButton, strings: CardMessages): WaitControl {
 	const { label, variant, action, href } = waitButtons[key]
 
 	return { key, label: strings[label], variant, action, href }
@@ -143,47 +135,6 @@ export function waitScreen(view: CardView, panel: WaitPanel, context: ScreenCont
 			panel.steps?.map((step) => ({ text: stepText(strings, step), state: step.state })) ?? null,
 		buttons: panel.buttons.map((key) => waitControl(key, strings)),
 	}
-}
-
-export interface BannerScreen extends BannerTexts {
-	readonly buttons: readonly WaitControl[]
-}
-
-export function bannerScreen({ panel }: CardLayout, context: ScreenContext): BannerScreen | null {
-	if (panel.kind !== 'blocks') {
-		return null
-	}
-
-	const texts = bannerTexts(panel, context)
-
-	if (texts === null) {
-		return null
-	}
-
-	const { card, depth, redoFailure } = panel
-	const buttons: WaitControl[] = []
-
-	if (card.isDraft) {
-		if (card.redoAt === null) {
-			buttons.push({
-				key: 'redo',
-				label: context.strings.rewriteNow,
-				variant: 'tonal',
-				action: { kind: 'redo', depth },
-				href: null,
-			})
-		}
-
-		if (redoFailure?.kind === 'auth' || redoFailure?.cause === 'no_engine') {
-			buttons.push(waitControl('engineSettings', context.strings))
-		}
-	}
-
-	return { ...texts, buttons }
-}
-
-export function metaScreen(view: CardView, layout: CardLayout, context: ScreenContext): string {
-	return layout.panel.kind === 'blocks' ? metaLine(view, layout.panel, context) : ''
 }
 
 /** An address as the card shows it: host and path; one that does not parse shows as stored. */
@@ -216,6 +167,11 @@ export function optionPagesNote(
 /** Whether a card with no sources says so: every format but a word's (board 13 against 01). */
 export function showsNoSources(view: CardView): boolean {
 	return view.levelSet !== 'word'
+}
+
+/** What a card says when its stored body cannot be read: only a word can ask for a new level. */
+export function unreadableText(view: CardView, strings: CardMessages): string {
+	return view.levelSet === 'word' ? strings.unreadable : strings.unreadableKept
 }
 
 /** The owner may archive a note from these statuses (notes `ownerTransitions`). */

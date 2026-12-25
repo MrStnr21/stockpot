@@ -2,15 +2,26 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * What an opened card shows for the level the owner picked (the Cards boards and DES-3's decisions):
- * the blocks of a written level, or a wait panel that says why there are none yet, the depth switch,
- * the flag and the actions. Pure, so every format in every state is checked by a spec; card-text.ts
+ * What an opened card shows (the Cards boards, DES-3's decisions and WEB-10): the blocks of a written
+ * card, or a wait panel that says why there are none yet, the flag and the actions. A word's card has
+ * three levels and a switch between them. Any other card is one answer read from top to bottom; the
+ * levels written for it before WEB-10 follow the first as further parts. Pure, so every format in every state is checked by a spec; card-text.ts
  * turns the result into words.
  */
-import type { CardView, FailureView, JobView, LevelCard } from '../shared/card-view'
+import type { CardView, JobView } from '../shared/card-view'
+import {
+	blocksPanel,
+	cardParts,
+	hasLevels,
+	levelOf,
+	type BlocksPanel,
+	type CardFlag,
+	type CardPart,
+	type Depth,
+} from './card-parts'
 import { researchSteps, type ResearchStep } from './card-steps'
 
-export type Depth = 1 | 2 | 3
+export type { AwaitedPart, BlocksPanel, CardFlag, CardPart, Depth } from './card-parts'
 
 export const depths = [1, 2, 3] as const satisfies readonly Depth[]
 
@@ -53,19 +64,7 @@ export interface WaitPanel {
 	readonly job: JobView | null
 }
 
-export interface BlocksPanel {
-	readonly kind: 'blocks'
-	readonly depth: Depth
-	readonly card: LevelCard
-	/** A draft wins over an unsure answer. */
-	readonly banner: CardFlag | null
-	/** A draft's failed redo: its level's failure; `null` for a finished card. */
-	readonly redoFailure: FailureView | null
-}
-
 export type CardPanel = WaitPanel | BlocksPanel
-
-export type CardFlag = 'draft' | 'unsure'
 
 export type LevelState = 'ready' | 'queued' | 'researching' | 'none'
 
@@ -85,24 +84,14 @@ export interface ActionView {
 
 export interface CardLayout {
 	readonly panel: CardPanel
+	/** What follows the panel on a card without a depth switch: older levels, written or on their way. */
+	readonly parts: readonly CardPart[]
 	/** The flag badge next to the status. */
 	readonly flag: CardFlag | null
-	/** The depth switch; `null` while level 1 is neither written nor being written. */
+	/** A word's depth switch; `null` for other cards and while level 1 is not written or being written. */
 	readonly levels: readonly LevelTab[] | null
 	/** The action bar; only a written level has one. */
 	readonly actions: readonly ActionView[] | null
-}
-
-function flagOf(card: LevelCard): CardFlag | null {
-	if (card.isDraft) {
-		return 'draft'
-	}
-
-	return card.isUncertain ? 'unsure' : null
-}
-
-function levelOf(view: CardView, depth: Depth) {
-	return view.levels[depth - 1]
 }
 
 /** Level 1 is being written: its note says so, or its job runs. */
@@ -227,30 +216,31 @@ function deeperLevelWait(view: CardView, depth: 2 | 3): WaitPanel {
 
 /** The panel of the picked level: its blocks once written, else why it waits. */
 export function cardPanel(view: CardView, depth: Depth): CardPanel {
-	const { card, failure } = levelOf(view, depth)
-
-	if (card !== null) {
-		return {
-			kind: 'blocks',
-			depth,
-			card,
-			banner: flagOf(card),
-			redoFailure: card.isDraft ? (failure ?? null) : null,
-		}
-	}
-
-	return depth === 1 ? firstLevelWait(view) : deeperLevelWait(view, depth)
+	return (
+		blocksPanel(view, depth) ?? (depth === 1 ? firstLevelWait(view) : deeperLevelWait(view, depth))
+	)
 }
 
-/** The level to show: the one picked while level 1 has a card or is being written, else level 1. */
+/**
+ * The level to show: for a word the one picked, while level 1 has a card or is being written; else
+ * level 1.
+ */
 export function shownDepth(view: CardView, picked: Depth): Depth {
-	return levelState(view, 1) === 'ready' || levelState(view, 1) === 'researching' ? picked : 1
+	const first = levelState(view, 1)
+
+	return hasLevels(view) && (first === 'ready' || first === 'researching') ? picked : 1
 }
 
 function cardActions(view: CardView): ActionView[] {
+	const deeper: ActionView = {
+		key: 'deeper',
+		disabled: view.levels[2].card !== null,
+		pressed: false,
+	}
+
 	return [
 		{ key: 'got', disabled: view.note.status !== 'ready', pressed: false },
-		{ key: 'deeper', disabled: view.levels[2].card !== null, pressed: false },
+		...(hasLevels(view) ? [deeper] : []),
 		{ key: 'keep', disabled: false, pressed: view.note.isKept },
 		{ key: 'delete', disabled: false, pressed: false },
 	]
@@ -261,10 +251,11 @@ export function cardLayout(view: CardView, picked: Depth): CardLayout {
 	const depth = shownDepth(view, picked)
 	const panel = cardPanel(view, depth)
 	const first = levelState(view, 1)
-	const hasSwitch = first === 'ready' || first === 'researching'
+	const hasSwitch = hasLevels(view) && (first === 'ready' || first === 'researching')
 
 	return {
 		panel,
+		parts: cardParts(view),
 		flag: panel.kind === 'blocks' ? panel.banner : null,
 		levels: hasSwitch
 			? depths.map((level) => ({ depth: level, state: levelState(view, level) }))

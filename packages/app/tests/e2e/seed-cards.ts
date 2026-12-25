@@ -8,7 +8,7 @@ import { readyFrames } from './card-frames'
 import { stateFrames } from './card-frames-states'
 
 /*
- * One note per frame of the Cards · 390 board (01–15), and a private English note, written straight
+ * One note per frame of the Cards · 390 board (01–18), and a private English note, written straight
  * into a running server's database: the notes, their cards at each level, and the jobs behind the
  * waiting ones. Answers the id of each frame's note.
  */

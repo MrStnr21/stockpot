@@ -50,7 +50,7 @@ describe('POST /api/notes/:id/deeper', () => {
 		const note = await noteRowFactory.transient({ db }).create({ status: 'read' })
 
 		noteId = note.id
-		await storeCard(db, { noteId, depth: 1 })
+		await storeCard(db, { noteId, depth: 1, format: 'vocabulary' })
 	})
 
 	afterEach(() => {
@@ -130,12 +130,23 @@ describe('POST /api/notes/:id/deeper', () => {
 	})
 
 	it('answers 200 deepest and queues nothing once level 3 is written', async () => {
-		await storeCard(db, { noteId, depth: 2 })
-		await storeCard(db, { noteId, depth: 3 })
+		await storeCard(db, { noteId, depth: 2, format: 'vocabulary' })
+		await storeCard(db, { noteId, depth: 3, format: 'vocabulary' })
 
 		const response = await send()
 
 		expect(await answer(response)).toEqual([200, { id: noteId, outcome: 'deepest', depth: 3 }])
+		expect(deeperRows()).toEqual([])
+	})
+
+	it('answers 409 one_level and queues nothing for a card that has one level', async () => {
+		const note = await noteRowFactory.transient({ db }).create({ status: 'read' })
+
+		await storeCard(db, { noteId: note.id, depth: 1, format: 'technology' })
+
+		const response = await send({ id: note.id, body: { now: true } })
+
+		expect(await answer(response)).toMatchObject([409, { error: { code: 'one_level' } }])
 		expect(deeperRows()).toEqual([])
 	})
 

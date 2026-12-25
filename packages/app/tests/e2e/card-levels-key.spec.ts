@@ -39,13 +39,13 @@ test.describe('an agent command that is not signed in', () => {
 		await stopServer?.()
 	})
 
-	test('explains why Hands-on was not written and links to Engine settings', async ({ page }) => {
-		const id = ids.get('14')
+	test('explains why Practice was not written and links to Engine settings', async ({ page }) => {
+		const id = ids.get('17')
 
 		await page.setViewportSize({ width: 390, height: 844 })
 		await openCard(page, id)
-		await page.getByRole('tab', { name: 'Hands-on', exact: true }).click()
-		await expect(page.getByRole('heading', { name: 'Hands-on isn’t written yet' })).toBeVisible()
+		await page.getByRole('tab', { name: 'Practice', exact: true }).click()
+		await expect(page.getByRole('heading', { name: 'Practice isn’t written yet' })).toBeVisible()
 
 		const queued = page.waitForResponse(
 			(response) =>

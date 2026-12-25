@@ -117,6 +117,8 @@ async function captureBoards(
 	const bun = card(page, 'Bun')
 
 	await expect(page.getByRole('progressbar', { name: '0 of 7 read' })).toBeVisible()
+	// Only a word has another level to ask for; every other card is one whole answer.
+	await expect(page.getByRole('button', { name: 'Deeper' })).toHaveCount(1)
 	await attachSizes(page, scheme, 'morning')
 
 	await page.setViewportSize({ width: 390, height: 844 })
@@ -128,7 +130,7 @@ async function captureBoards(
 		card(page, 'blue-green deployment').getByRole('button', { name: 'Keep' }).click(),
 	)
 	await saved(page, 'POST', async () =>
-		card(page, 'Idempotency').getByRole('button', { name: 'Deeper' }).click(),
+		card(page, 'serendipity').getByRole('button', { name: 'Deeper' }).click(),
 	)
 	await gotoToday(page)
 	await expect(page.getByRole('progressbar', { name: '3 of 7 read' })).toBeVisible()
@@ -137,7 +139,7 @@ async function captureBoards(
 
 	await checkOffline(page, context, scheme)
 
-	for (const name of ['Kafka', 'serendipity', 'Ollama', 'SABR']) {
+	for (const name of ['Kafka', 'Idempotency', 'Ollama', 'SABR']) {
 		// oxlint-disable-next-line no-await-in-loop -- Persist each card in reading order.
 		await saved(page, 'POST', async () =>
 			card(page, name).getByRole('button', { name: 'Got it' }).click(),

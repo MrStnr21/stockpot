@@ -59,6 +59,7 @@ function todayDependencies(db: Db, now: Date, locale: Locale): TodayDependencies
 				flag: isDraft ? 'draft' : uncertainFlag,
 				minutes: readingMinutes ?? 1,
 				sense,
+				canGoDeeper: view.levelSet === 'word',
 				block:
 					text === undefined
 						? null
@@ -108,6 +109,14 @@ function noteEffects(db: Db): NoteEffects {
 					throw new HttpError(409, {
 						code: 'no_card',
 						message: 'The note has no card to go deeper from yet.',
+					})
+				}
+
+				// An older page may still offer it. Refused, so the unread card stays in the digest.
+				if (depth === null) {
+					throw new HttpError(409, {
+						code: 'one_level',
+						message: 'This card is one whole answer: there is no deeper level to ask for.',
 					})
 				}
 

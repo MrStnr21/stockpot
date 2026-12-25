@@ -17,6 +17,7 @@
 	import { createTodayApi } from './today-api'
 	import TodayCard from './today-card.svelte'
 	import { TodayController } from './today-controller.svelte'
+	import { cardActions } from './today-model'
 	import TodayProgress from './today-progress.svelte'
 	import TomorrowBox from './tomorrow-box.svelte'
 
@@ -56,6 +57,18 @@
 
 	const tabStop = $derived(rovingNoteId(openIds, preferred))
 
+	/** The keys panel names Deeper only while a card on the page offers it. */
+	const keys = $derived([
+		{ keys: ['↑', '↓'], label: strings.today.keysMove },
+		{ keys: ['↵'], label: strings.today.readCard },
+		{ keys: ['G'], label: strings.today.actions.understood },
+		...(state.openItems.some(({ card }) => card.canGoDeeper)
+			? [{ keys: ['D'], label: strings.today.actions.deeper }]
+			: []),
+		{ keys: ['S'], label: strings.today.actions.kept },
+		{ keys: ['⌫'], label: strings.today.actions.dismissed },
+	])
+
 	const moreDisabled = $derived(state.offline || state.view.digest === null)
 
 	onMount(() => controller.mount())
@@ -68,6 +81,12 @@
 
 	function focusCard(noteId: number): void {
 		document.querySelector<HTMLElement>(`#today-note-${noteId}`)?.focus()
+	}
+
+	function canAct(noteId: number, action: TodayAction): boolean {
+		const item = state.openItems.find(({ card }) => card.noteId === noteId)
+
+		return item !== undefined && cardActions(item.card).includes(action)
 	}
 
 	async function handleKey(event: KeyboardEvent, noteId: number): Promise<void> {
@@ -85,6 +104,7 @@
 			globalThis.location.assign(`/notes/${intent.noteId}`)
 		} else if (
 			intent.kind === 'act' &&
+			canAct(noteId, intent.action) &&
 			!state.offline &&
 			!controller.isBusy(noteId) &&
 			!event.repeat
@@ -204,10 +224,10 @@
 			<section class="flex flex-col gap-2">
 				<h2 class="font-ui text-kicker text-ink-3 uppercase">{strings.today.keysTitle}</h2>
 				<dl class="flex flex-col gap-2 font-ui text-body-s text-ink-2">
-					{#each [[['↑', '↓'], strings.today.keysMove], [['↵'], strings.today.readCard], [['G'], strings.today.actions.understood], [['D'], strings.today.actions.deeper], [['S'], strings.today.actions.kept], [['⌫'], strings.today.actions.dismissed]] as [keys, label] (label)}
+					{#each keys as row (row.label)}
 						<div class="flex items-center gap-2">
 							<dt class="flex gap-1">
-								{#each keys as key (key)}
+								{#each row.keys as key (key)}
 									<kbd
 										class="grid size-5.5 place-items-center rounded-xs bg-fill-strong font-ui text-caption"
 									>
@@ -215,7 +235,7 @@
 									</kbd>
 								{/each}
 							</dt>
-							<dd>{label}</dd>
+							<dd>{row.label}</dd>
 						</div>
 					{/each}
 				</dl>

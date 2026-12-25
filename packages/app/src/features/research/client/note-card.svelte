@@ -13,21 +13,22 @@
 	import type { CardView } from '../shared/card-view'
 	import CardBlocks from './card-blocks.svelte'
 	import type { CardLayout, Depth } from './card-panel'
+	import { cardFooter, partScreens, type BannerScreen } from './card-part-screens'
 	import {
-		bannerScreen,
 		difficultyText,
 		levelControls,
-		metaScreen,
 		optionPagesNote,
 		readingTime,
 		senseLine,
 		showsNoSources,
-		sourceLinks,
+		unreadableText,
 		waitScreen,
 		type ScreenContext,
 		type WaitControl,
 	} from './card-screen'
+	import CardSources from './card-sources.svelte'
 	import CardWait from './card-wait.svelte'
+	import SearchSuggestions from './search-suggestions.svelte'
 
 	interface Props {
 		view: CardView
@@ -48,9 +49,9 @@
 
 	const { panel } = $derived(layout)
 
-	const banner = $derived(bannerScreen(layout, context))
+	const parts = $derived(partScreens(view, layout, context))
 
-	const meta = $derived(metaScreen(view, layout, context))
+	const footer = $derived(cardFooter(view, layout, context))
 
 	const sense = $derived(senseLine(view))
 
@@ -58,6 +59,32 @@
 
 	const difficulty = $derived(difficultyText(strings, view))
 </script>
+
+{#snippet bannerBox(banner: BannerScreen)}
+	<div
+		class="flex items-start gap-2.5 rounded-md bg-fill px-3.5 py-3 font-ui text-body-s text-ink-2"
+	>
+		<Icon name="alert" size={16} class="mt-0.5 shrink-0" />
+		<div class="flex flex-col gap-2">
+			<p><b class="font-semibold text-ink">{banner.title}</b> {banner.text}</p>
+			{#if banner.buttons.length > 0}
+				<div class="flex flex-wrap gap-2">
+					{#each banner.buttons as control (control.key)}
+						<Button
+							size="sm"
+							variant={control.variant}
+							href={control.href}
+							disabled={busy}
+							onclick={control.href === null ? () => onbutton(control) : undefined}
+						>
+							{control.label}
+						</Button>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	</div>
+{/snippet}
 
 <div class="@container flex flex-col gap-4">
 	<div class="flex flex-wrap items-center gap-2">
@@ -130,43 +157,43 @@
 		</Segmented>
 	{/if}
 
-	{#if banner !== null}
-		<div
-			class="flex items-start gap-2.5 rounded-md bg-fill px-3.5 py-3 font-ui text-body-s text-ink-2"
-		>
-			<Icon name="alert" size={16} class="mt-0.5 shrink-0" />
-			<div class="flex flex-col gap-2">
-				<p><b class="font-semibold text-ink">{banner.title}</b> {banner.text}</p>
-				{#if banner.buttons.length > 0}
-					<div class="flex flex-wrap gap-2">
-						{#each banner.buttons as control (control.key)}
-							<Button
-								size="sm"
-								variant={control.variant}
-								href={control.href}
-								disabled={busy}
-								onclick={control.href === null ? () => onbutton(control) : undefined}
-							>
-								{control.label}
-							</Button>
-						{/each}
-					</div>
-				{/if}
-			</div>
-		</div>
-	{/if}
-
 	{#if panel.kind === 'wait'}
 		<CardWait {panel} screen={waitScreen(view, panel, context)} disabled={busy} {onbutton} />
-	{:else}
-		<CardBlocks
-			blocks={panel.card.blocks}
-			sources={sourceLinks(panel.card.sources)}
-			showsNoSources={showsNoSources(view)}
-			suggestions={panel.card.searchSuggestions}
-			optionPagesNote={optionPagesNote(panel.card, strings)}
-			{strings}
-		/>
-		<p class="font-ui text-caption text-ink-3">{meta}</p>
+	{/if}
+
+	{#each parts as part (part.depth)}
+		{#if part.kind === 'awaited'}
+			<p class="flex items-center gap-2 border-t border-line pt-4 font-ui text-body-s text-ink-2">
+				<Icon name="clock" size={16} class="shrink-0" />
+				{part.text}
+			</p>
+		{:else}
+			{#if part.title !== null}
+				<h3 class="mt-1 border-t border-line pt-4 font-read text-title-m text-ink">{part.title}</h3>
+			{/if}
+			{#if part.banner !== null}
+				{@render bannerBox(part.banner)}
+			{/if}
+			<CardBlocks
+				blocks={part.card.blocks}
+				unreadable={unreadableText(view, strings)}
+				optionPagesNote={optionPagesNote(part.card, strings)}
+				{strings}
+			/>
+		{/if}
+	{/each}
+
+	{#if footer.sources !== null}
+		<CardSources sources={footer.sources} showsNone={showsNoSources(view)} {strings} />
+	{/if}
+	{#each footer.suggestions as html, index (index)}
+		<SearchSuggestions {html} title={strings.suggestions} />
+	{/each}
+	{#if footer.metas.length > 0}
+		<div class="flex flex-col gap-1 font-ui text-caption text-ink-3">
+			{#each footer.metas as meta, index (index)}
+				<p>{meta}</p>
+			{/each}
+		</div>
 	{/if}
 </div>

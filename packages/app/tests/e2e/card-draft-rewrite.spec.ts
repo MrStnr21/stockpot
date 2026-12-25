@@ -104,9 +104,10 @@ test.describe('rewriting a draft after a rejected key', () => {
 		await stopServer?.()
 	})
 
-	test('asks for a rewrite of How it works and links its banner to settings', async ({ page }) => {
+	test('asks for a rewrite of an older further part and links its banner to settings', async ({
+		page,
+	}) => {
 		await openCard(page, deeper)
-		await page.getByRole('tab', { name: 'How it works', exact: true }).click()
 
 		const response = await rewrite(page, deeper, 'deeper')
 

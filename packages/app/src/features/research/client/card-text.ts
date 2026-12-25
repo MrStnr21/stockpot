@@ -7,7 +7,7 @@
  * `{time}`, `{level}`, `{engine}` and `{language}` are filled in.
  */
 import type { CardView, FailureView, LevelCard, LevelSet } from '../shared/card-view'
-import type { BlocksPanel, Depth, WaitPanel } from './card-panel'
+import type { AwaitedPart, BlocksPanel, Depth, WaitPanel } from './card-panel'
 import type { CardStrings } from './card-strings'
 
 export type { CardStrings } from './card-strings'
@@ -59,7 +59,7 @@ function dateTime(iso: string, context: TextContext): string {
 }
 
 const levelKeys = {
-	standard: ['levelCard', 'levelHowItWorks', 'levelHandsOn'],
+	standard: ['levelCard', 'levelMoreDepth', 'levelHandsOn'],
 	word: ['levelCard', 'levelNuance', 'levelPractice'],
 	report: ['levelReport', 'levelFeasibility', 'levelBuildPlan'],
 } as const satisfies Record<
@@ -233,6 +233,19 @@ export function waitTexts(view: CardView, panel: WaitPanel, context: TextContext
 	}
 }
 
+/** The line that stands for a part of the card which is still to be written. */
+export function awaitedText({ job }: AwaitedPart, context: TextContext): string {
+	const { strings } = context
+
+	if (job.state === 'researching') {
+		return strings.partWriting
+	}
+
+	return Date.parse(job.runAt) > Date.now()
+		? fill(strings.partWaits, { time: clockTime(job.runAt, context) })
+		: strings.partQueued
+}
+
 function bylineKey(view: CardView, card: LevelCard, depth: Depth): keyof CardStrings {
 	if (card.isDraft) {
 		return depth === 1 ? 'draftBy' : 'levelDraftBy'
@@ -245,13 +258,21 @@ function bylineKey(view: CardView, card: LevelCard, depth: Depth): keyof CardStr
 	return depth === 1 ? 'writtenBy' : 'levelWrittenBy'
 }
 
-/** "Written by Gemini · 19 Nov, 06:31", with the level and, for words, the card language. */
+/**
+ * "Written by Gemini · 19 Nov, 06:31": a further level names itself first, a word's by its number and
+ * another card's by the title its part has. A word adds the card language.
+ */
 export function metaLine(view: CardView, panel: BlocksPanel, context: TextContext): string {
 	const { strings } = context
 	const { card, depth } = panel
 
+	const level =
+		view.levelSet === 'word'
+			? fill(strings.levelNumber, { level: `${depth}` })
+			: levelName(strings, view.levelSet, depth)
+
 	const byline = fill(strings[bylineKey(view, card, depth)], {
-		level: `${depth}`,
+		level,
 		engine: engineName(strings, card.engine),
 		time: dateTime(card.createdAt, context),
 	})

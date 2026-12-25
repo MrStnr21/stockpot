@@ -10,6 +10,7 @@ import {
 	dismissSeen,
 	dismissSenses,
 	followAnswer,
+	historyMatch,
 	initialSelection,
 	panelFor,
 	pickCategory,
@@ -61,7 +62,9 @@ export class CaptureDraftState {
 
 	public readonly panel = $derived(panelFor(this.answer, this.selection))
 
-	public readonly actions = $derived(actionsFor(this.panel))
+	public readonly actions = $derived(
+		actionsFor(this.panel, this.answer === null ? null : historyMatch(this.answer, 'seen')),
+	)
 
 	public readonly canSubmit = $derived(canSubmit(this.selection, this.isSaving))
 
