@@ -84,11 +84,11 @@ and then breaks your focus, and a note to look it up later mostly stays a note.
 Research runs through an engine that you set up. You can use one or several, and pick one for each
 category:
 
-| Engine                                                            | How it answers                                                               |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [Gemini](docs/engines.md#the-gemini-engine)                       | With your API key; searches the web and cites the pages it opened            |
-| [OpenAI-compatible](docs/engines.md#the-openai-compatible-engine) | Any endpoint with that API, local or hosted; text only, so no web sources    |
-| [Agent command](docs/engines.md#the-agent-command)                | A command-line agent you already use; whether it searches is up to the agent |
+| Engine                                                            | How it answers                                                                                                    |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [Gemini](docs/engines.md#the-gemini-engine)                       | With your API key; searches the web and cites the pages it opened                                                 |
+| [OpenAI-compatible](docs/engines.md#the-openai-compatible-engine) | A local or hosted chat completions endpoint that supports strict JSON Schema output; text only, so no web sources |
+| [Agent command](docs/engines.md#the-agent-command)                | A command-line agent you already use; whether it searches is up to the agent                                      |
 
 ### What leaves your server
 
@@ -96,8 +96,11 @@ Notes, cards and settings are stored on your server, but self-hosted does not me
 leaves it. The engine you choose receives what it needs to answer: the note, its context and link,
 and the category's name and instructions. It can be asked for category suggestions while you type,
 before you save. Mark a note **Private**, and its term is the only part of the note that is sent; the
-category and other task settings still go with it. With a model on your own machine, the prompts can
-stay there too. [Privacy](docs/privacy.md) lists everything stored and sent.
+category and other task settings still go with it.
+
+To keep prompts on your own machine, set up only a local model. With a remote engine configured as
+well, suggestions and fallbacks can still go to it, even when a category uses the local one.
+[Privacy](docs/privacy.md) lists everything stored and sent.
 
 ## Is it for you?
 
