@@ -112,3 +112,5 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - A deeper card of a private note is asked to skip the basics its reader already knows. The prompt no
   longer refers to an earlier card that privacy keeps from the engine
   ([#36](https://github.com/MrStnr21/stockpot/issues/36)).
+- The release workflow now refuses a tag that differs from the app version shown in **About**,
+  including its prerelease suffix ([#229](https://github.com/MrStnr21/stockpot/issues/229)).

@@ -23,6 +23,11 @@ const releaseSchema = v.object({
 
 const releasesSchema = v.array(releaseSchema)
 
+/** The About section shows this package's version. */
+const appPackagePath = 'packages/app/package.json'
+
+const appPackageSchema = v.object({ version: v.string() })
+
 type Release = v.InferOutput<typeof releaseSchema>
 
 interface ReleasePlanInput {
@@ -199,6 +204,20 @@ export function createReleasePlan({
 	}
 }
 
+async function checkAppVersion(version: string) {
+	const app = v.safeParse(appPackageSchema, await file(appPackagePath).json())
+
+	if (!app.success) {
+		throw new Error(`Expected a version in ${appPackagePath}`)
+	}
+
+	if (app.output.version !== version) {
+		throw new Error(
+			`Tag v${version} does not match version ${app.output.version} in ${appPackagePath}`,
+		)
+	}
+}
+
 async function main() {
 	const [image = '', releasesPath = '', notesPath = '', mode, extra] = argv.slice(2)
 
@@ -225,12 +244,20 @@ async function main() {
 		throw new Error('Expected a release list with tagName and isPrerelease for each release')
 	}
 
+	const dryRun = mode === '--dry-run'
+
 	const { version, prerelease, latest, tags, notes } = createReleasePlan({
-		tag: mode === '--dry-run' ? dryRunTag(changelog) : (env.GITHUB_REF_NAME ?? ''),
+		tag: dryRun ? dryRunTag(changelog) : (env.GITHUB_REF_NAME ?? ''),
 		image,
 		changelog,
 		releases: releases.output,
 	})
+
+	if (dryRun) {
+		console.error('Dry run: nothing is published, and the app version is not checked.')
+	} else {
+		await checkAppVersion(version)
+	}
 
 	await write(notesPath, notes)
 	console.log(`version=${version}\nprerelease=${prerelease}\nlatest=${latest}\ntags=${tags}`)
