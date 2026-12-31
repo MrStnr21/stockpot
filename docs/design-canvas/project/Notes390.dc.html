@@ -52,6 +52,8 @@ a{color:#155857}a:hover{color:#1F605F}
 <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.5"></path></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.75"></circle><path d="M12 7.5V12l3 2"></path></symbol>
 <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7.2l8.8 8.8-7.2 7.2L4 11.2z"></path><circle cx="8.25" cy="8.25" r="1.25"></circle></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"></path></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h16M4 16.5h10"></path></symbol>
 </svg>
 
 <header class="b-head">
@@ -60,7 +62,7 @@ a{color:#155857}a:hover{color:#1F605F}
 <h1 class="b-title">Notes and Base on a phone</h1>
 <p class="b-lede" style="max-width: 1180px">Notes holds everything captured; Base holds the cards you kept. Statuses: New waits for tonight's run, Queued waits for an engine now (Research now or Deeper), Researching is with an engine, Ready is written and unread, Read is marked Got it, Archived went unread for seven days after it was shown, Failed stopped after two retries. Draft and Unsure are flags on a ready card, not statuses.</p>
 </div>
-<span class="b-tag">DES-3 · 10 states · row 68 px</span>
+<span class="b-tag">WEB-11 · 10 states · row 44 px</span>
 </header>
 
 <div class="s-panels">
@@ -73,6 +75,16 @@ a{color:#155857}a:hover{color:#1F605F}
 <span class="b-state-label">{{st.n}} · {{st.name}}</span>
 <p class="s-cap">{{st.cap}}</p>
 <div class="frame" data-device="phone">
+<sc-if value="{{st.isNotes}}" hint-placeholder-val="{{true}}"><sc-for list="{{st.fs}}" as="f" hint-placeholder-count="1"><aside class="sb" data-page="true" aria-label="Navigation and notes">
+<div class="sb-head"><span class="sb-brand"><span class="tile"><svg class="ico" aria-hidden="true"><use href="#i-pot"></use></svg></span>stockpot</span></div>
+<div class="sb-find"><div class="search" data-state="{{f.searchState}}"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><sc-if value="{{f.hasQuery}}" hint-placeholder-val="{{false}}"><input type="search" value="{{f.query}}" aria-label="Search notes and cards"><button class="icon-btn" type="button" aria-label="Clear search"><svg class="ico" data-size="16" aria-hidden="true"><use href="#i-x"></use></svg></button></sc-if><sc-if value="{{f.noQuery}}" hint-placeholder-val="{{true}}"><input type="search" placeholder="Search notes" aria-label="Search notes and cards" disabled="{{f.searchOff}}"></sc-if></div><sc-if value="{{f.filters}}" hint-placeholder-val="{{true}}"><button class="sb-filter" type="button" aria-label="Filter notes" data-on="{{f.catChip.on}}"><svg class="ico" aria-hidden="true"><use href="#i-filter"></use></svg><sc-if value="{{f.catChip.on}}" hint-placeholder-val="{{false}}"><b>1</b></sc-if></button></sc-if></div>
+<sc-if value="{{f.catChip.on}}" hint-placeholder-val="{{false}}"><div class="sb-chips"><button type="button">{{f.catChip.label}}<svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg></button><button type="button" data-plain="true">Clear filters</button></div></sc-if>
+<nav aria-label="Main"><a class="sb-link" href="#plus"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg>New note<span class="kbd">N</span></a><a class="sb-link" href="#sun"><svg class="ico" aria-hidden="true"><use href="#i-sun"></use></svg>Today<span class="count">4</span></a><a class="sb-link" href="#bookmark"><svg class="ico" aria-hidden="true"><use href="#i-bookmark"></use></svg>Base</a></nav>
+<div class="sb-bar"><sc-if value="{{f.selMode}}" hint-placeholder-val="{{false}}"><h2>{{f.title}}</h2><button type="button">Done</button></sc-if><sc-if value="{{f.selNot}}" hint-placeholder-val="{{true}}"><h2>Notes</h2><sc-if value="{{f.selectBtn}}" hint-placeholder-val="{{true}}"><button type="button">Select</button></sc-if></sc-if></div>
+<div class="sb-list"><sc-if value="{{f.hasRes}}" hint-placeholder-val="{{false}}"><p class="sb-day">{{f.res}}</p></sc-if><sc-for list="{{f.groups}}" as="g" hint-placeholder-count="2"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{true}}"><p class="sb-day">{{g.label}}</p></sc-if><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><a class="sb-row" href="#card" data-status="{{r.status}}" data-checked="{{r.checked}}" aria-current="{{r.cur}}"><sc-if value="{{r.selm}}" hint-placeholder-val="{{false}}"><span class="check" data-checked="{{r.checked}}"><sc-if value="{{r.checked}}" hint-placeholder-val="{{false}}"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></sc-if></span></sc-if><sc-if value="{{r.selNot}}" hint-placeholder-val="{{true}}"><span class="sb-cat" data-cat="{{r.cat}}"><svg class="ico" aria-hidden="true"><use href="#i-{{r.cat}}"></use></svg></span></sc-if><span class="sb-text"><span class="sb-title">{{r.title}}</span><sc-if value="{{f.hasRes}}" hint-placeholder-val="{{false}}"><span class="row-sub"><sc-for list="{{r.segs}}" as="sg" hint-placeholder-count="1"><sc-if value="{{sg.m}}" hint-placeholder-val="{{false}}"><mark>{{sg.t}}</mark></sc-if><sc-if value="{{sg.plain}}" hint-placeholder-val="{{true}}">{{sg.t}}</sc-if></sc-for></span></sc-if></span><span class="sb-mark" data-status="{{r.status}}"><sc-if value="{{r.priv}}" hint-placeholder-val="{{false}}"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg></sc-if><i class="dot"></i><svg class="ico" data-for="wait" aria-hidden="true"><use href="#i-clock"></use></svg><svg class="ico" data-for="failed" aria-hidden="true"><use href="#i-alert"></use></svg><svg class="ico" data-for="archived" aria-hidden="true"><use href="#i-archive"></use></svg><sc-if value="{{r.sSpin}}" hint-placeholder-val="{{false}}"><span class="spin" data-size="s" aria-hidden="true"></span></sc-if></span></a></sc-for></sc-for><sc-if value="{{f.empty}}" hint-placeholder-val="{{false}}"><div class="sb-empty"><svg class="ico" aria-hidden="true"><use href="#i-{{f.e.icon}}"></use></svg><b>{{f.e.title}}</b><p>{{f.e.text}}</p><sc-if value="{{f.e.hasBtn}}" hint-placeholder-val="{{true}}"><button class="btn" type="button" data-variant="{{f.e.v}}" data-size="s">{{f.e.btn}}</button></sc-if></div></sc-if></div>
+<sc-if value="{{f.selMode}}" hint-placeholder-val="{{false}}"><div class="sb-tools" role="toolbar" aria-label="Selected notes"><button class="card-action" type="button"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg>Research now</button><button class="card-action" type="button"><svg class="ico" aria-hidden="true"><use href="#i-tag"></use></svg>Category</button><button class="card-action" type="button"><svg class="ico" aria-hidden="true"><use href="#i-archive"></use></svg>Archive</button></div></sc-if><sc-if value="{{f.selNot}}" hint-placeholder-val="{{true}}"><div class="sb-foot"><a class="sb-link" href="#sliders"><svg class="ico" aria-hidden="true"><use href="#i-sliders"></use></svg>Settings</a></div></sc-if>
+</aside></sc-for></sc-if>
+<sc-if value="{{st.isBase}}" hint-placeholder-val="{{false}}"><header class="topbar"><button class="icon-btn" type="button" aria-label="Open menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></button><button class="icon-btn" type="button" aria-label="New note"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg></button></header>
 <div class="ph-app">
 <sc-for list="{{st.fs}}" as="f" hint-placeholder-count="1">
 <div class="pg-head"><h2 class="td-title">{{f.title}}</h2><sc-if value="{{f.selectBtn}}" hint-placeholder-val="{{true}}"><button class="btn" type="button" data-variant="ghost" data-size="s">Select</button></sc-if><sc-if value="{{f.selMode}}" hint-placeholder-val="{{false}}"><button class="btn" type="button" data-variant="ghost" data-size="s">Done</button></sc-if><sc-if value="{{f.hasCount}}" hint-placeholder-val="{{false}}"><span class="pg-count">{{f.count}}</span></sc-if></div>
@@ -121,47 +133,14 @@ a{color:#155857}a:hover{color:#1F605F}
 </sc-for>
 </div>
 
-<sc-if value="{{st.tabNotes}}" hint-placeholder-val="{{true}}">
-<div class="ph-nav"><nav class="tabbar" aria-label="Main">
-<a class="tab" href="#today"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sun"></use></svg><span class="tab-badge">4</span></span>Today</a>
-<a class="tab" href="#notes" aria-current="page"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-list"></use></svg></span>Notes</a>
-<a class="tab" href="#add" data-add="true"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-plus"></use></svg></span>Add</a>
-<a class="tab" href="#base"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-bookmark"></use></svg></span>Base</a>
-<a class="tab" href="#settings"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sliders"></use></svg></span>Settings</a>
-</nav></div>
-</sc-if>
-<sc-if value="{{st.tabBase}}" hint-placeholder-val="{{false}}">
-<div class="ph-nav"><nav class="tabbar" aria-label="Main">
-<a class="tab" href="#today"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sun"></use></svg><span class="tab-badge">4</span></span>Today</a>
-<a class="tab" href="#notes"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-list"></use></svg></span>Notes</a>
-<a class="tab" href="#add" data-add="true"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-plus"></use></svg></span>Add</a>
-<a class="tab" href="#base" aria-current="page"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-bookmark"></use></svg></span>Base</a>
-<a class="tab" href="#settings"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sliders"></use></svg></span>Settings</a>
-</nav></div>
-</sc-if>
-<sc-if value="{{st.selbar}}" hint-placeholder-val="{{false}}">
-<div class="sel-bar" role="toolbar" aria-label="Selected notes">
-<button class="card-action" type="button"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg>Research now</button>
-<button class="card-action" type="button"><svg class="ico" aria-hidden="true"><use href="#i-tag"></use></svg>Category</button>
-<button class="card-action" type="button"><svg class="ico" aria-hidden="true"><use href="#i-archive"></use></svg>Archive</button>
-</div>
-</sc-if>
-<sc-if value="{{st.sheet}}" hint-placeholder-val="{{false}}">
-<div class="scrim"></div>
-<section class="sheet ph-sheet" aria-label="Category">
-<span class="sheet-grabber"></span>
-<div class="sheet-head"><h3>Category</h3><button class="icon-btn" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
-<div class="list" role="listbox" aria-label="Category">
-<sc-for list="{{st.sheetRows}}" as="x" hint-placeholder-count="7">
-<button class="row" type="button" role="option" aria-selected="{{x.on}}">
-<sc-if value="{{x.isAll}}" hint-placeholder-val="{{false}}"><span class="tile"><svg class="ico" aria-hidden="true"><use href="#i-list"></use></svg></span></sc-if>
-<sc-if value="{{x.isCat}}" hint-placeholder-val="{{true}}"><span class="tile" data-cat="{{x.cat}}"><svg class="ico" aria-hidden="true"><use href="#i-{{x.cat}}"></use></svg></span></sc-if>
-<span class="row-main"><span class="row-title">{{x.label}}</span></span>
-<span class="row-trail"><span class="pg-count">{{x.n}}</span><sc-if value="{{x.on}}" hint-placeholder-val="{{false}}"><svg class="ico" style="color: var(--color-accent-ink)" aria-hidden="true"><use href="#i-check"></use></svg></sc-if></span>
-</button>
-</sc-for>
-</div>
-<button class="btn" type="button" data-variant="ghost" style="align-self: flex-start; margin: -6px 0 -8px -8px; padding: 0 8px">Manage categories</button>
+</sc-if><sc-if value="{{st.sheet}}" hint-placeholder-val="{{false}}">
+<section class="sb-panel" aria-label="Filter notes">
+<p>Status</p>
+<div class="sb-status"><sc-for list="{{st.statuses}}" as="ch" hint-placeholder-count="8"><button class="chip" type="button" aria-pressed="{{ch.on}}"><span>{{ch.label}}</span><span class="chip-count">{{ch.n}}</span></button></sc-for></div>
+<p>Category</p>
+<sc-for list="{{st.sheetRows}}" as="x" hint-placeholder-count="7"><button class="sb-row" type="button" data-checked="{{x.on}}"><sc-if value="{{x.isAll}}" hint-placeholder-val="{{false}}"><span class="sb-cat"><svg class="ico" aria-hidden="true"><use href="#i-list"></use></svg></span></sc-if><sc-if value="{{x.isCat}}" hint-placeholder-val="{{true}}"><span class="sb-cat" data-cat="{{x.cat}}"><svg class="ico" aria-hidden="true"><use href="#i-{{x.cat}}"></use></svg></span></sc-if><span class="sb-text"><span class="sb-title">{{x.label}}</span></span><span class="pg-count">{{x.n}}</span></button></sc-for>
+<a href="#categories">Manage categories</a>
+<footer><button class="btn" type="button" data-variant="ghost" data-size="s" disabled="{{true}}">Clear filters</button><button class="btn" type="button" data-variant="outline" data-size="s">Done</button></footer>
 </section>
 </sc-if>
 </div>
@@ -369,13 +348,14 @@ class Component extends DCLogic {
       f.hasQuery = !!f.query; f.noQuery = !f.hasQuery;
       f.searchState = f.searchOff ? 'disabled' : (f.hasQuery ? 'focus' : '');
       f.catChip = { cat: f.cat || 'all', label: f.cat ? L[f.cat] : 'All categories', on: !!f.cat, hasIcon: !!f.cat };
-      f.hasRes = !!f.res;
+      f.hasRes = !!f.res; f.selNot = !f.selMode;
       f.e = Object.assign({ icon: 'pot', title: '', text: '', btn: '', v: 'primary' }, f.e);
       f.e.hasBtn = !!f.e.btn;
       if (f.selMode) f.groups.forEach((g) => g.rows.forEach((r) => { r.selm = true; }));
+      f.groups.forEach((g) => g.rows.forEach((r) => { r.selNot = !r.selm; }));
       return f;
     };
-    const F = (o) => Object.assign({ tabNotes: true, tabBase: false, selbar: false, sheet: false, sheetRows: [] }, o, { fs: [list(o.f)] });
+    const F = (o) => Object.assign({ isNotes: !o.base, isBase: !!o.base, sheet: false, sheetRows: [], statuses: ALLCHIPS }, o, { fs: [list(o.f)] });
     const selected = NOTES();
     selected[0].rows.slice(0, 3).forEach((r) => { r.checked = true; });
     const techChips = chips([['All', '23', true], ['New', '3'], ['Researching', '1'], ['Ready', '4'], ['Read', '12'], ['Archived', '3']]);
@@ -384,17 +364,17 @@ class Component extends DCLogic {
       .map((x, i) => ({ cat: x[0], label: x[1], n: x[2], on: i === 0, isAll: i === 0, isCat: i > 0 }));
     const baseEmpty = { title: 'Base', selectBtn: false, searchLabel: 'Search Base', filters: false };
     const states = [
-      F({ n: '01', name: 'Notes', cap: 'Newest first, grouped by day. A row shows the category, the term, its sense or where you saw it, and the status.',
+      F({ n: '01', name: 'Notes', cap: 'Newest first, grouped by day. The sidebar is the page here: category, term and state.',
         f: { groups: NOTES() } }),
-      F({ n: '02', name: 'Filtered', cap: 'A category and a status combine. Counts follow the filter, and statuses with nothing in them hide.',
+      F({ n: '02', name: 'Filtered', cap: 'The button carries how many filters are on, and each one is a chip that clears it.',
         f: { cat: 'tech', chips: techChips, groups: [
           { isDay: true, isCat: false, label: 'Today', rows: notes[0].rows.slice(0, 4) },
           { isDay: true, isCat: false, label: 'This week', rows: notes[2].rows.slice(2, 4) },
         ] } }),
-      F({ n: '03', name: 'Category menu', cap: 'The first chip opens every category with its count. Manage categories goes to Settings.',
+      F({ n: '03', name: 'Filter', cap: 'The button beside the search opens the statuses and the categories with their counts. They combine.',
         sheet: true, sheetRows: sheetRows, f: { groups: NOTES() } }),
-      F({ n: '04', name: 'Multi-select', cap: 'Select, or a long press on a row. The bar takes the tab bar’s place: research now, change category, archive.',
-        tabNotes: false, selbar: true, f: { title: '3 selected', selectBtn: false, selMode: true, groups: selected } }),
+      F({ n: '04', name: 'Multi-select', cap: 'Select, or a long press on a row. The bulk actions take the place of Settings.',
+        f: { title: '3 selected', selectBtn: false, selMode: true, groups: selected } }),
       F({ n: '05', name: 'Search', cap: 'Full-text search over notes and their cards, on your server, with no engine. Matches are highlighted.',
         f: { query: 'stream', res: '3 results in notes and cards', groups: [{ isDay: false, isCat: false, label: '', rows: [
           row('tech', 'SABR', '', 'new', { segs: [{ t: 'YouTube’s adaptive ' }, { t: 'stream', m: true }, { t: 'ing protocol' }] }),
@@ -406,14 +386,14 @@ class Component extends DCLogic {
       F({ n: '07', name: 'Empty', cap: 'The first run: no notes yet, and one way to start.',
         f: { selectBtn: false, filters: false, searchOff: true, empty: true, e: { icon: 'pot', title: 'Nothing captured yet', text: 'Save a word, term or idea from Add, the share sheet or Siri. It is explained tonight and waits on Today in the morning.', btn: 'Add a note' } } }),
       F({ n: '08', name: 'Base', cap: 'Kept cards by category, newest first. English rows go to Notion with one tap when that integration is on.',
-        tabNotes: false, tabBase: true, f: { title: 'Base', selectBtn: false, count: '36 kept', searchLabel: 'Search Base', filters: false, groups: BASE() } }),
+        base: true, f: { title: 'Base', selectBtn: false, count: '36 kept', searchLabel: 'Search Base', filters: false, groups: BASE() } }),
       F({ n: '09', name: 'Base search', cap: 'Search inside Base only, across every category.',
-        tabNotes: false, tabBase: true, f: { title: 'Base', selectBtn: false, count: '36 kept', searchLabel: 'Search Base', query: 'run', filters: false, res: '2 results in Base', groups: [{ isDay: false, isCat: false, label: '', rows: [
+        base: true, f: { title: 'Base', selectBtn: false, count: '36 kept', searchLabel: 'Search Base', query: 'run', filters: false, res: '2 results in Base', groups: [{ isDay: false, isCat: false, label: '', rows: [
           row('tech', 'Bun', '', 'read', { showBadge: false, segs: [{ t: 'A JavaScript ' }, { t: 'run', m: true }, { t: 'time and toolkit' }] }),
           row('ai', 'Ollama', '', 'read', { showBadge: false, segs: [{ t: 'A ' }, { t: 'run', m: true }, { t: 'ner for local language models' }] }),
         ] }] } }),
       F({ n: '10', name: 'Base empty', cap: 'Before the first Keep.',
-        tabNotes: false, tabBase: true, f: Object.assign({ searchOff: true, empty: true, e: { icon: 'bookmark', title: 'Nothing kept yet', text: 'Tap Keep on a card in Today or Notes, and it stays here for good, grouped by category.', btn: 'Open Today', v: 'outline' } }, baseEmpty) }),
+        base: true, f: Object.assign({ searchOff: true, empty: true, e: { icon: 'bookmark', title: 'Nothing kept yet', text: 'Tap Keep on a card in Today or Notes, and it stays here for good, grouped by category.', btn: 'Open Today', v: 'outline' } }, baseEmpty) }),
     ];
     return {
       schemes: [

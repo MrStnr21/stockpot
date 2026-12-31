@@ -82,19 +82,6 @@ export function groupRows(
 	)
 }
 
-/** The rows in the order they are drawn: the results, or every group's rows. */
-export function drawnRows(
-	overview: BaseOverview,
-	expanded: ExpandedGroups,
-	search: BaseSearch | null,
-): readonly NoteRow[] {
-	if (showsSearch(search)) {
-		return search.rows
-	}
-
-	return overview.groups.flatMap(({ categoryId }) => groupRows(overview, expanded, categoryId))
-}
-
 /** Nothing kept and no search, or a settled search with no rows; `null` otherwise. */
 export function baseEmpty(overview: BaseOverview, search: BaseSearch | null): BaseEmpty | null {
 	if (search === null) {

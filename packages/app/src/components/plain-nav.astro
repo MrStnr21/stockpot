@@ -1,0 +1,37 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 The stockpot authors
+
+import { Icon } from '@stockpot/ui/icon'
+
+import type { Messages } from '#/lib/i18n/en'
+
+interface Props {
+	strings: Messages['nav']
+}
+
+const { strings } = Astro.props
+
+const links = [
+	{ href: '/', icon: 'sun', label: strings.today },
+	{ href: '/notes', icon: 'list', label: strings.notes },
+	{ href: '/base', icon: 'bookmark', label: strings.base },
+	{ href: '/settings', icon: 'sliders', label: strings.settings },
+] as const
+---
+
+<!-- The public offline page's navigation: the sidebar without the owner's notes and without a script. -->
+<nav
+	aria-label={strings.label}
+	class="flex flex-wrap gap-1 border-b border-line bg-sidebar px-3 pt-[max(env(safe-area-inset-top),--spacing(2))] pb-2 lg:fixed lg:inset-y-0 lg:left-0 lg:w-sidebar lg:flex-col lg:border-e lg:border-b-0 lg:pt-3.5"
+>
+	{links.map((link) => (
+		<a
+			href={link.href}
+			class="flex h-11 items-center gap-2 rounded-sm px-2.5 font-ui text-label font-medium text-ink outline-focus hover:bg-fill-strong/60 focus-visible:outline-2 focus-visible:-outline-offset-2 lg:h-10 lg:gap-3"
+		>
+			<Icon name={link.icon} class="size-5" />
+			{link.label}
+		</a>
+	))}
+</nav>

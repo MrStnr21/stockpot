@@ -6,6 +6,7 @@ import { faker } from '@faker-js/faker'
 import { expect, test, type Page } from '@playwright/test'
 
 import { ownerServer } from './owner-server'
+import { sidebar } from './sidebar'
 
 const { origin, startServer, createOwner, signIn } = ownerServer(15)
 
@@ -13,13 +14,13 @@ async function capture(page: Page, text: string) {
 	await page.goto(`${origin}/notes`)
 	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
 	await expect(page.locator('astro-island[client="idle"]:not([ssr])')).toHaveCount(1)
-	await page.getByRole('navigation').getByRole('link', { name: 'Add' }).click()
+	await page.getByRole('navigation').getByRole('link', { name: 'New note' }).click()
 	const sheet = page.getByRole('dialog', { name: 'New note' })
 
 	await sheet.getByRole('textbox', { name: 'Word, term or idea' }).fill(text)
 	await sheet.getByRole('button', { name: 'Technology', exact: true }).click()
 	await sheet.getByRole('button', { name: 'Save', exact: true }).click()
-	await expect(page.getByRole('main').getByRole('link', { name: text })).toBeVisible()
+	await expect(sidebar(page).getByRole('link', { name: text })).toBeVisible()
 }
 
 async function hasPagesCache(page: Page) {
@@ -117,7 +118,7 @@ test.describe('data management', () => {
 			await expect.poll(server.setupCodes).toHaveLength(2)
 			await createOwner(page, server.setupCodes()[1] ?? '', faker.internet.password({ length: 16 }))
 			await capture(page, afterErase)
-			await expect(page.getByRole('main').getByRole('link', { name: beforeErase })).toHaveCount(0)
+			await expect(sidebar(page).getByRole('link', { name: beforeErase })).toHaveCount(0)
 		} finally {
 			await otherPage.close()
 		}

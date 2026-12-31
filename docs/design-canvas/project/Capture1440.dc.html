@@ -44,6 +44,10 @@ a{color:#155857}a:hover{color:#1F605F}
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l.9 12.1A2 2 0 0 0 8.9 21h6.2a2 2 0 0 0 2-1.9L18 7M9 7V4.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5V7"></path></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.75"></circle><path d="M12 7.75v5M12 16.25h.01"></path></symbol>
 <symbol id="i-pot" viewBox="0 0 24 24"><path d="M3 10.5h18M5 10.5V15a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5v-4.5M10 7.5c-.8-1 .8-2 0-3M14 7.5c-.8-1 .8-2 0-3"></path></symbol>
+<symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4.5" rx="1"></rect><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4"></path></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.75"></circle><path d="M12 7.5V12l3 2"></path></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"></path></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></symbol>
 </svg>
 
 <header class="b-head">
@@ -52,7 +56,7 @@ a{color:#155857}a:hover{color:#1F605F}
 <h1 class="b-title">Capture sheet on the desktop</h1>
 <p class="b-lede" style="max-width: 1180px">The same 560 px dialog over a dimmed window, opened by New note in the sidebar or the N key. ⌘↩ saves, ⇧⌘↩ researches now, Esc closes, and Tab walks the fields in their visible order. Four states are drawn here; the others match the phone board inside the dialog.</p>
 </div>
-<span class="b-tag">DES-2 · sidebar 264 px · column 680 px</span>
+<span class="b-tag">DES-2 · sidebar 304 px · column 680 px</span>
 </header>
 
 <div class="s-panels">
@@ -66,15 +70,13 @@ a{color:#155857}a:hover{color:#1F605F}
 <p class="s-cap">{{st.cap}}</p>
 <div class="frame" data-device="desktop">
 
-<aside class="dk-side">
-<div class="wordmark"><span class="tile"><svg class="ico" aria-hidden="true"><use href="#i-pot"></use></svg></span>stockpot</div>
-<button class="btn dk-new" type="button" data-variant="primary" data-block="true"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg><span>New note</span><span class="kbd">N</span></button>
-<nav aria-label="Main" style="display: flex; flex-direction: column; gap: 4px">
-<a class="side-item" href="#today" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#i-sun"></use></svg>Today<span class="count">4</span></a>
-<a class="side-item" href="#notes"><svg class="ico" aria-hidden="true"><use href="#i-list"></use></svg>Notes<span class="count">128</span></a>
-<a class="side-item" href="#base"><svg class="ico" aria-hidden="true"><use href="#i-bookmark"></use></svg>Base<span class="count">36</span></a>
-<a class="side-item" href="#settings"><svg class="ico" aria-hidden="true"><use href="#i-sliders"></use></svg>Settings</a>
-</nav>
+<aside class="sb" aria-label="Navigation and notes">
+<div class="sb-head"><span class="sb-brand"><span class="tile"><svg class="ico" aria-hidden="true"><use href="#i-pot"></use></svg></span>stockpot</span></div>
+<div class="sb-find"><div class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" placeholder="Search notes" aria-label="Search notes and cards"></div><button class="sb-filter" type="button" aria-label="Filter notes"><svg class="ico" aria-hidden="true"><use href="#i-filter"></use></svg></button></div>
+<nav aria-label="Main"><a class="sb-link" href="#plus"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg>New note<span class="kbd">N</span></a><a class="sb-link" href="#sun" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#i-sun"></use></svg>Today<span class="count">4</span></a><a class="sb-link" href="#bookmark"><svg class="ico" aria-hidden="true"><use href="#i-bookmark"></use></svg>Base</a></nav>
+<div class="sb-bar"><h2>Notes</h2><button type="button">Select</button></div>
+<div class="sb-list"><p class="sb-day">Today</p><a class="sb-row" href="#card" data-status="new"><span class="sb-cat" data-cat="tech"><svg class="ico" aria-hidden="true"><use href="#i-tech"></use></svg></span><span class="sb-text"><span class="sb-title">Kafka</span></span><span class="sb-mark" data-status="new"><svg class="ico" data-for="wait" aria-hidden="true"><use href="#i-clock"></use></svg></span></a><a class="sb-row" href="#card" data-status="new"><span class="sb-cat" data-cat="tech"><svg class="ico" aria-hidden="true"><use href="#i-tech"></use></svg></span><span class="sb-text"><span class="sb-title">SABR</span></span><span class="sb-mark" data-status="new"><svg class="ico" data-for="wait" aria-hidden="true"><use href="#i-clock"></use></svg></span></a><a class="sb-row" href="#card" data-status="queued"><span class="sb-cat" data-cat="concept"><svg class="ico" aria-hidden="true"><use href="#i-concept"></use></svg></span><span class="sb-text"><span class="sb-title">Local-first software</span></span><span class="sb-mark" data-status="queued"><svg class="ico" data-for="wait" aria-hidden="true"><use href="#i-clock"></use></svg></span></a><p class="sb-day">Yesterday</p><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="english"><svg class="ico" aria-hidden="true"><use href="#i-english"></use></svg></span><span class="sb-text"><span class="sb-title">serendipity</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="english"><svg class="ico" aria-hidden="true"><use href="#i-english"></use></svg></span><span class="sb-text"><span class="sb-title">to hedge</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="ai"><svg class="ico" aria-hidden="true"><use href="#i-ai"></use></svg></span><span class="sb-text"><span class="sb-title">Ollama</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="idea"><svg class="ico" aria-hidden="true"><use href="#i-idea"></use></svg></span><span class="sb-text"><span class="sb-title">Voice capture from the Action button</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="failed"><span class="sb-cat" data-cat="ai"><svg class="ico" aria-hidden="true"><use href="#i-ai"></use></svg></span><span class="sb-text"><span class="sb-title">MCP</span></span><span class="sb-mark" data-status="failed"><svg class="ico" data-for="failed" aria-hidden="true"><use href="#i-alert"></use></svg></span></a><p class="sb-day">This week</p><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="other"><svg class="ico" aria-hidden="true"><use href="#i-other"></use></svg></span><span class="sb-text"><span class="sb-title">Hyperstition</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="read"><span class="sb-cat" data-cat="concept"><svg class="ico" aria-hidden="true"><use href="#i-concept"></use></svg></span><span class="sb-text"><span class="sb-title">Idempotency</span></span><span class="sb-mark" data-status="read"></span></a><a class="sb-row" href="#card" data-status="read"><span class="sb-cat" data-cat="tech"><svg class="ico" aria-hidden="true"><use href="#i-tech"></use></svg></span><span class="sb-text"><span class="sb-title">Bun</span></span><span class="sb-mark" data-status="read"></span></a><a class="sb-row" href="#card" data-status="archived"><span class="sb-cat" data-cat="tech"><svg class="ico" aria-hidden="true"><use href="#i-tech"></use></svg></span><span class="sb-text"><span class="sb-title">Kubernetes</span></span><span class="sb-mark" data-status="archived"><svg class="ico" data-for="archived" aria-hidden="true"><use href="#i-archive"></use></svg></span></a></div>
+<div class="sb-foot"><a class="sb-link" href="#sliders"><svg class="ico" aria-hidden="true"><use href="#i-sliders"></use></svg>Settings</a></div>
 </aside>
 <div class="dk-main">
 <div class="dk-col">

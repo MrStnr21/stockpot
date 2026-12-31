@@ -3,7 +3,6 @@
 
 /** The opened card's strings, in English: mounted as `card` in `en.ts`. */
 export const cardEn = {
-	back: 'Notes',
 	more: 'More',
 	private: 'Private',
 	minutesOne: '1 min',

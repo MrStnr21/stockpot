@@ -3,7 +3,15 @@
 
 import { describe, expect, it } from 'bun:test'
 
-import { keepNote, nextRowId, noteIdOfLink, noteLink, opensInPane, withNote } from './open-note'
+import {
+	nextRowId,
+	noteIdOfLink,
+	noteLink,
+	opensInPane,
+	rowHref,
+	withFilters,
+	withNote,
+} from './open-note'
 
 const plain = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }
 
@@ -53,15 +61,19 @@ describe('open note', () => {
 		})
 	})
 
-	describe('keepNote', () => {
-		it('keeps the open note when the filters change', () => {
-			expect(keepNote('?status=read', '?status=ready&note=7')).toBe('?status=read&note=7')
-			expect(keepNote('', '?note=7')).toBe('?note=7')
+	describe('withFilters', () => {
+		it('replaces the filters and keeps the open note and the way back to Base', () => {
+			expect(withFilters('?status=read', '?status=ready&q=bun&note=7')).toBe('?status=read&note=7')
+			expect(withFilters('?q=bun', '?from=base')).toBe('?q=bun&from=base')
+			expect(withFilters('', '?status=ready')).toBe('')
 		})
+	})
 
-		it('adds nothing without a valid open note', () => {
-			expect(keepNote('?status=read', '?status=ready')).toBe('?status=read')
-			expect(keepNote('?status=read', '?note=abc')).toBe('?status=read')
+	describe('rowHref', () => {
+		it('leads to the pane on a wide screen and to the note’s page on a narrow one, with the filters', () => {
+			expect(rowHref(7, '?q=bun', true)).toBe('/notes?q=bun&note=7')
+			expect(rowHref(7, '?q=bun', false)).toBe('/notes/7?q=bun')
+			expect(rowHref(7, '', false)).toBe('/notes/7')
 		})
 	})
 
@@ -76,10 +88,6 @@ describe('open note', () => {
 			expect(noteIdOfLink('/notes/42')).toBe(42)
 		})
 
-		it('reads the note of a Base row link', () => {
-			expect(noteIdOfLink('/notes/42?from=base')).toBe(42)
-		})
-
 		it.each([
 			null,
 			'/notes',
@@ -87,8 +95,7 @@ describe('open note', () => {
 			'/notes/4x',
 			'/today',
 			'https://example.com/notes/4',
-			'/notes/4?from=today',
-			'/notes/4?from=base&x=1',
+			'/notes/4?from=base',
 		])('reads %p as no note', (href) => {
 			expect(noteIdOfLink(href)).toBeNull()
 		})

@@ -31,7 +31,6 @@ Vite fingerprints them, so nothing is requested from a font host.
 - `@stockpot/ui/spinner` — `Spinner`
 - `@stockpot/ui/status-badge` — `StatusBadge`, `FlagBadge`, `Badge`
 - `@stockpot/ui/switch` — `Switch`, `ToggleRow`
-- `@stockpot/ui/tab-bar` — `TabBar`, `Tab`
 - `@stockpot/ui/text-field` — `TextField`
 - `@stockpot/ui/toast` — `Toast`, `ToastAction`
 - `@stockpot/ui/wordmark` — `Wordmark`

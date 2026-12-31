@@ -3,11 +3,7 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import { listCategories } from '#/features/categories/server'
-import NotesList from '#/features/notes/client/notes-list.svelte'
 import { statusLabels } from '#/features/notes/client/row-view'
-import { countNotes } from '#/features/notes/server/counts'
-import { firstPage } from '#/features/notes/server/first-page'
-import { readFilters } from '#/features/notes/shared/filters'
 import CardPane from '#/features/research/client/card-pane.svelte'
 import { readCardView } from '#/features/research/server/card-view'
 import { readBatchTime, readTimeZone } from '#/features/settings/server'
@@ -35,12 +31,6 @@ const categories = listCategories(db).map(({ id, name, color, icon }) => {
 	return { id, name, color: look.color, icon: look.icon }
 })
 
-// A filter that does not parse, or names a category the instance lacks, is dropped: never a 400.
-const filters = readFilters(
-	Astro.url.searchParams,
-	categories.map(({ id }) => id),
-)
-
 // The note open beside the list: a positive id of a note that exists, else none (never a 400).
 const noteParam = Astro.url.searchParams.get('note') ?? ''
 
@@ -49,19 +39,15 @@ const opened = /^[1-9]\d{0,14}$/u.test(noteParam)
 	: null
 ---
 
-<Shell title={strings.nav.notes} {locale} current="notes" layout="split">
-	<NotesList
-		client:load
-		initial={firstPage(db, filters)}
-		counts={countNotes(db)}
-		{categories}
-		{filters}
-		timeZone={readTimeZone(db)}
-		{locale}
-		renderedAt={Date.now()}
-		strings={strings.notes}
-		current={opened?.note.id ?? null}
-	>
+<!-- The list is the shell's sidebar; on a phone it is the whole page, and a row opens the note's own page. -->
+<Shell
+	title={strings.nav.notes}
+	{locale}
+	current="notes"
+	layout="split"
+	note={opened?.note.id ?? null}
+>
+	<div class="hidden md:block md:h-full md:overflow-y-auto">
 		<CardPane
 			client:load
 			initial={opened}
@@ -72,5 +58,5 @@ const opened = /^[1-9]\d{0,14}$/u.test(noteParam)
 			strings={strings.card}
 			statuses={statusLabels(strings.notes)}
 		/>
-	</NotesList>
+	</div>
 </Shell>

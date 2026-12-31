@@ -16,13 +16,9 @@
 		view: RowView
 		/** The lock's label on a private note. */
 		privateLabel: string
-		/** Its card is open beside the list. */
-		current: boolean
-		/** A click on the row's link. */
-		onopen: (event: MouseEvent & { currentTarget: EventTarget }, id: number) => void
 	}
 
-	const { row, view, privateLabel, current, onopen }: Props = $props()
+	const { row, view, privateLabel }: Props = $props()
 </script>
 
 {#snippet lead()}
@@ -50,8 +46,4 @@
 	titleTrail={row.private ? lock : undefined}
 	{lead}
 	href={noteLink(row.id, 'base')}
-	{current}
-	onclick={(event) => {
-		onopen(event, row.id)
-	}}
 />

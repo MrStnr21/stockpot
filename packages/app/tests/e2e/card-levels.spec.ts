@@ -14,7 +14,7 @@ const password = faker.internet.password({ length: 16 })
 /** Opens a card on its own page once its island has hydrated. */
 async function openCard(page: Page, id: number | undefined) {
 	await page.goto(`${origin}/notes/${id}`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(1)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
 }
 
 async function expectFailedPractice(page: Page, id: number | undefined, heading: string) {

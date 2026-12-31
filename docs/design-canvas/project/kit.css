@@ -462,52 +462,12 @@ button.cat:disabled .ico { color: var(--color-ink-disabled); }
 .toggle-row .toggle-text { display: flex; flex: 1; flex-direction: column; }
 .toggle-row .toggle-text span { font: 400 13px/18px var(--font-ui); color: var(--color-ink-2); }
 
-/* TabBar: the phone's navigation */
-.tabbar {
-	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-	padding: 6px 4px 8px;
-	border-top: 1px solid var(--color-line);
-	background: color-mix(in oklch, var(--color-surface) 88%, transparent);
-	backdrop-filter: blur(20px);
-}
-.tab {
-	position: relative;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 3px;
-	min-height: 50px;
-	border: 0;
-	background: transparent;
-	color: var(--color-ink-3);
-	font: 600 11px/14px var(--font-ui);
-	letter-spacing: 0.02em;
-	text-decoration: none;
-}
-.tab-ico { position: relative; display: grid; place-items: center; width: 52px; height: 30px; border-radius: var(--radius-full); transition: background-color var(--duration-fast) var(--ease-standard); }
-.tab[aria-current='page'] { color: var(--color-accent-ink); }
-.tab[aria-current='page'] .tab-ico { background: var(--color-accent-soft); }
-.tab:active .tab-ico,
-.tab[data-state='pressed'] .tab-ico { background: var(--color-fill-strong); }
-.tab[data-add] .tab-ico { width: 52px; height: 40px; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-on-accent); }
-.tab[data-add]:active .tab-ico,
-.tab[data-add][data-state='pressed'] .tab-ico { background: var(--color-accent-pressed); }
-.tab-badge {
-	position: absolute;
-	top: -3px;
-	right: 6px;
-	min-width: 18px;
-	height: 18px;
-	padding: 0 5px;
-	border: 2px solid var(--color-surface);
-	border-radius: var(--radius-full);
-	background: var(--color-accent);
-	color: var(--color-on-accent);
-	font: 700 10px/14px var(--font-ui);
-	text-align: center;
-}
+/* Top bar: the menu, the page's own buttons and New note, below 1024 px */
+.topbar { position: absolute; top: 0; right: 0; left: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 6px; border-bottom: 1px solid var(--color-line); background: var(--color-canvas); }
+.frame[data-device='phone'] .topbar { height: 115px; padding-top: 59px; }
+.topbar[data-inline] { position: relative; }
+.topbar .icon-btn { background: transparent; }
+.topbar .btn { color: var(--color-accent-ink); }
 
 /* Toast */
 .toast {

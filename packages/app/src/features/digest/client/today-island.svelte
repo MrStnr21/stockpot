@@ -8,6 +8,7 @@
 	import { Toast, ToastAction } from '@stockpot/ui/toast'
 	import { onMount, tick, untrack } from 'svelte'
 
+	import { announceNotesChanged } from '#/lib/events'
 	import { t, type Locale } from '#/lib/i18n'
 
 	import type { TodayAction, TodayView } from '../shared/today'
@@ -73,9 +74,16 @@
 
 	onMount(() => controller.mount())
 
-	const act = controller.act.bind(controller)
+	/* The sidebar lists the same notes with their statuses, so it hears of every action. */
+	async function act(noteId: number, action: TodayAction) {
+		await controller.act(noteId, action)
+		announceNotesChanged()
+	}
 
-	const undo = controller.undo.bind(controller)
+	async function undo(noteId: number) {
+		await controller.undo(noteId)
+		announceNotesChanged()
+	}
 
 	const more = controller.more.bind(controller)
 

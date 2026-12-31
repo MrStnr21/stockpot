@@ -22,7 +22,7 @@ function card(page: Page, name: string) {
 }
 
 async function loaded(page: Page) {
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(1)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
 }
 
 async function gotoToday(page: Page) {

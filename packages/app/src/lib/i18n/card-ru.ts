@@ -5,7 +5,6 @@ import type { CardMessages } from './card-en'
 
 /** The opened card's strings, in Russian: mounted as `card` in `ru.ts`. */
 export const cardRu: CardMessages = {
-	back: 'Заметки',
 	more: 'Ещё',
 	private: 'Личное',
 	minutesOne: '1 мин',

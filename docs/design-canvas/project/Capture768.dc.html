@@ -44,15 +44,16 @@ a{color:#155857}a:hover{color:#1F605F}
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l.9 12.1A2 2 0 0 0 8.9 21h6.2a2 2 0 0 0 2-1.9L18 7M9 7V4.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5V7"></path></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.75"></circle><path d="M12 7.75v5M12 16.25h.01"></path></symbol>
 <symbol id="i-pot" viewBox="0 0 24 24"><path d="M3 10.5h18M5 10.5V15a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5v-4.5M10 7.5c-.8-1 .8-2 0-3M14 7.5c-.8-1 .8-2 0-3"></path></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h16M4 16.5h10"></path></symbol>
 </svg>
 
 <header class="b-head">
 <div>
 <p class="b-kicker">stockpot screens · capture · 768</p>
 <h1 class="b-title">Capture sheet on a tablet</h1>
-<p class="b-lede" style="max-width: 1180px">The sheet becomes a 560 px dialog over the app, set high so the on-screen keyboard leaves Save in view. The side rail replaces the tab bar, with Add at its top. Fields, order and behaviour match the phone board; four states are drawn here, and the others look the same inside the dialog.</p>
+<p class="b-lede" style="max-width: 1180px">The sheet becomes a 560 px dialog over the app, set high so the on-screen keyboard leaves Save in view. New note is the plus in the top bar. Fields, order and behaviour match the phone board; four states are drawn here, and the others look the same inside the dialog.</p>
 </div>
-<span class="b-tag">DES-2 · dialog 560 px · rail 88 px</span>
+<span class="b-tag">DES-2 · dialog 560 px · top bar 56 px</span>
 </header>
 
 <div class="s-panels">
@@ -66,13 +67,7 @@ a{color:#155857}a:hover{color:#1F605F}
 <p class="s-cap">{{st.cap}}</p>
 <div class="frame" data-device="tablet">
 
-<nav class="tb-rail" aria-label="Main">
-<a class="tab" href="#add" data-add="true"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-plus"></use></svg></span>Add</a>
-<a class="tab" href="#today" aria-current="page"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sun"></use></svg><span class="tab-badge">4</span></span>Today</a>
-<a class="tab" href="#notes"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-list"></use></svg></span>Notes</a>
-<a class="tab" href="#base"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-bookmark"></use></svg></span>Base</a>
-<a class="tab" href="#settings"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sliders"></use></svg></span>Settings</a>
-</nav>
+<header class="topbar"><button class="icon-btn" type="button" aria-label="Open menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></button><button class="icon-btn" type="button" aria-label="New note"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg></button></header>
 <div class="tb-main">
 <div class="td-head"><p class="td-date">Thursday, 19 November</p><h2 class="td-title">Today</h2></div>
 <div class="td-progress"><div class="td-bar"><span style="width: 43%"></span></div><div class="td-meta"><span>3 of 7 read</span><span>About 4 min left</span></div></div>
@@ -248,7 +243,7 @@ class Component extends DCLogic {
         { title: 'Society for American Baseball Research', cat: 'other', catLabel: 'Other', on: false },
       ] };
     const states = [
-      make(Object.assign({ n: '01', name: 'Suggestions', cap: 'Add in the rail opens the dialog 96 px from the top. The same fields in the same order as on the phone.',
+      make(Object.assign({ n: '01', name: 'Suggestions', cap: 'New note in the top bar opens the dialog 96 px from the top. The same fields in the same order as on the phone.',
         caret: true, focus: true }, kafka)),
       make(seen),
       make(senses),

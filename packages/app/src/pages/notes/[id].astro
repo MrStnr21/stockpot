@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * A note's opened card on its own page: on a phone with the actions pinned where the tab bar was,
- * from 768 in the reading column. A missing or deleted note answers 404.
+ * A note's opened card on its own page: on a phone with the actions pinned to the bottom, from 768 in
+ * the reading column. A missing or deleted note answers 404.
  */
 import { Button } from '@stockpot/ui/button'
 import { EmptyState } from '@stockpot/ui/empty-state'
@@ -58,7 +58,7 @@ if (view === null) {
 	title={view?.note.text ?? strings.card.missingTitle}
 	{locale}
 	current={fromBase ? 'base' : 'notes'}
-	tabBar={view === null}
+	note={view?.note.id ?? null}
 >
 	{view === null ? (
 		<>
@@ -80,8 +80,7 @@ if (view === null) {
 			{locale}
 			strings={strings.card}
 			statuses={statusLabels(strings.notes)}
-			{backHref}
-			backLabel={fromBase ? strings.nav.base : strings.card.back}
+			back={fromBase ? { href: '/base', label: strings.nav.base } : null}
 		/>
 	)}
 </Shell>
