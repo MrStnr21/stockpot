@@ -49,7 +49,15 @@ function exit(code: number) {
 	process.exit(code)
 }
 
+let isStopping = false
+
 function shutDown(signal: NodeJS.Signals) {
+	// A repeated signal must not end the process while an agent is still being stopped.
+	if (isStopping) {
+		return
+	}
+
+	isStopping = true
 	log.info(`Received ${signal}, stopping background work`)
 	settleErase()
 		.then(async () => stopRunner())
@@ -65,6 +73,6 @@ function shutDown(signal: NodeJS.Signals) {
 }
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-	// oxlint-disable-next-line no-undef -- process is a Bun global; docs/guidelines/runtime.md allows process.once for shutdown signals.
-	process.once(signal, shutDown)
+	// oxlint-disable-next-line no-undef -- process is a Bun global; docs/guidelines/runtime.md allows process.on for shutdown signals.
+	process.on(signal, shutDown)
 }

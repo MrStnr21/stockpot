@@ -37,7 +37,7 @@ test.describe('server process', () => {
 		const pidFile = join(directory, 'pid')
 
 		const { code, stop } = await startServer(test.info().config.configFile ?? '', {
-			STOCKPOT_AGENT_COMMAND: `sh -c 'trap "" INT; echo $$ > "$0"; while :; do sleep 1; done' '${pidFile}'`,
+			STOCKPOT_AGENT_COMMAND: `sh -c 'trap "" INT; echo $$ > "$0"; exec sleep 30' '${pidFile}'`,
 		})
 
 		let pid = ''
