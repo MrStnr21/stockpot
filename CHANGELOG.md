@@ -54,6 +54,11 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   captured again gets a card of its own. English words keep their card, Nuance and Practice
   ([#204](https://github.com/MrStnr21/stockpot/issues/204)).
 
+- New instances use `gemini-3.5-flash-lite` for Gemini's `standard` tier, the model Google has routed the
+  retired `gemini-2.5-flash` to since 2026-12-01. Saved model names are not changed; the engine guide
+  explains the retired names, their billing and the limits of a free key
+  ([#230](https://github.com/MrStnr21/stockpot/issues/230)).
+
 ### Removed
 
 - The Telegram bot, its setup guide and its environment variables. Notes it saved stay as they are,
