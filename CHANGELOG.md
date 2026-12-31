@@ -62,6 +62,9 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 
 ### Fixed
 
+- The Mac guide and the updater's messages now say how to stop the service, copy the data folder before
+  an update and switch back. Before, they pointed to the pre-migration copy, which is gone once a
+  migration succeeds ([#228](https://github.com/MrStnr21/stockpot/issues/228)).
 - The Mac installer and updater now pick the highest stable release, and a prerelease only when no
   stable one exists. Before, `v0.1.0-rc.1` was chosen over `v0.1.0`. To run a prerelease, name its
   tag ([#227](https://github.com/MrStnr21/stockpot/issues/227)).

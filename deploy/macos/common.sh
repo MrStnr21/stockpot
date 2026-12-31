@@ -20,7 +20,7 @@ label="$STOCKPOT_LABEL"
 plist="$HOME/Library/LaunchAgents/$label.plist"
 domain="gui/$(id -u)"
 service="$domain/$label"
-restore_guide="https://github.com/MrStnr21/stockpot/blob/main/docs/install/restore.md"
+switch_back_guide="https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#switch-back"
 
 fail() {
 	printf 'stockpot: %s\n' "$*" >&2
