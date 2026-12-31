@@ -10,6 +10,7 @@
 	import { onDestroy, tick } from 'svelte'
 
 	import { categoryIcons } from '#/lib/category-look'
+	import { visit } from '#/lib/events'
 	import type { SettingsMessages } from '#/lib/i18n/settings-en'
 
 	import type { EngineId } from '../shared/engines'
@@ -44,6 +45,8 @@
 
 	const toasts = new SettingsToasts()
 
+	let isGone = false
+
 	// The first props seed the editor; it owns the form after them.
 	const editor = new CategoryEditor({
 		id,
@@ -54,7 +57,10 @@
 		toasts,
 		strings: { ...strings.errors, nameTaken: strings.editor.nameTaken },
 		done: () => {
-			location.assign('/settings/categories')
+			// The answer to a save may arrive after the owner has left the editor.
+			if (!isGone) {
+				visit('/settings/categories')
+			}
 		},
 	})
 
@@ -118,9 +124,14 @@
 	}
 
 	onDestroy(() => {
+		isGone = true
 		toasts.destroy()
 	})
 </script>
+
+{#if editor.hasChanges}
+	<span hidden data-unsaved></span>
+{/if}
 
 <div class="flex min-h-11 items-center justify-between gap-3">
 	<a

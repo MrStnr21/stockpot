@@ -3,6 +3,8 @@
 
 import * as v from 'valibot'
 
+import { categoriesChangedEvent } from '#/lib/events'
+
 import { engineIds, type EngineId } from '../shared/engines'
 import type {
 	CategoryFields,
@@ -228,6 +230,17 @@ export function createSettingsApi({
 			: { ok: false, status: response.status, code: 'unreadable' }
 	}
 
+	/** A request that changes the categories other parts of the page list. */
+	async function changeCategories<T>(...sent: Parameters<typeof request<T>>) {
+		const result = await request(...sent)
+
+		if (result.ok) {
+			globalThis.dispatchEvent(new Event(categoriesChangedEvent))
+		}
+
+		return result
+	}
+
 	return {
 		patchSettings: async (change) =>
 			request('/api/settings', jsonInit('PATCH', change), publicSettingsSchema),
@@ -240,17 +253,17 @@ export function createSettingsApi({
 			request('/api/devices', jsonInit('POST', { name }), createdDeviceSchema),
 		revokeDevice: async (id) => request(`/api/devices/${id}`, { method: 'DELETE' }, noContent),
 		createCategory: async (category) =>
-			request('/api/categories', jsonInit('POST', category), categoryRecordSchema),
+			changeCategories('/api/categories', jsonInit('POST', category), categoryRecordSchema),
 		changeCategory: async (id, change) =>
-			request(`/api/categories/${id}`, jsonInit('PATCH', change), categoryRecordSchema),
+			changeCategories(`/api/categories/${id}`, jsonInit('PATCH', change), categoryRecordSchema),
 		deleteCategory: async (id, moveTo) =>
-			request(
+			changeCategories(
 				moveTo === undefined ? `/api/categories/${id}` : `/api/categories/${id}?moveTo=${moveTo}`,
 				{ method: 'DELETE' },
 				noContent,
 			),
 		reorderCategories: async (ids) =>
-			request('/api/categories/order', jsonInit('PUT', { ids }), noContent),
+			changeCategories('/api/categories/order', jsonInit('PUT', { ids }), noContent),
 		setCategoryEngine: async (id, engine) =>
 			request(`/api/categories/${id}/engine`, jsonInit('PUT', { engine }), noContent),
 	}

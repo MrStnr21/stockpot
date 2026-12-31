@@ -14,7 +14,7 @@ const password = faker.internet.password({ length: 16 })
 
 async function open(page: Page, path: string) {
 	await page.goto(`${origin}${path}`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 }
 
 test.describe('sidebar as a drawer', () => {

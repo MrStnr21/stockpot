@@ -24,13 +24,13 @@ const password = faker.internet.password({ length: 16 })
 /** Opens a card on its own page once it and the sidebar have hydrated. */
 async function openCard(page: Page, id: number | undefined) {
 	await page.goto(`${origin}/notes/${id}`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 }
 
 /** Opens the list with a note's card beside it, once both islands have hydrated. */
 async function openPane(page: Page, search: string) {
 	await page.goto(`${origin}/notes${search}`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 }
 
 async function checkFrame(page: Page, frame: Frame, id: number | undefined) {

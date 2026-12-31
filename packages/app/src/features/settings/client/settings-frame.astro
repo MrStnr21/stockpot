@@ -13,40 +13,60 @@ interface Props {
 	section: SettingsSection
 	strings: Messages
 	attention: boolean
-	/** The crumb back up, drawn on phones, where the nav is hidden. */
+	/** The way back up, drawn on phones, where the nav is hidden; the first page has none. */
 	back?: { href: string; label: string }
-	/** Draws the crumb at every width, as the category editor does (DES-5 1440-02). */
-	backEverywhere?: boolean
 }
 
-const { section, strings, attention, back, backEverywhere = false } = Astro.props
+const { section, strings, attention, back } = Astro.props
 ---
 
-<div class="flex flex-col md:h-full md:min-h-0 md:flex-row">
-	<SettingsNav {section} {strings} {attention} />
-	<!-- DES-5 `.set-pane`: the open section in a 680 px column. -->
-	<div class="md:min-w-0 md:flex-1 md:overflow-y-auto md:px-6 md:pt-10 md:pb-10 xl:px-12">
-		<div class="mx-auto flex w-full max-w-column flex-col gap-5">
-			{(back !== undefined || Astro.slots.has('action')) && (
-				<div
-					class:list={[
-						'flex min-h-11 items-center justify-between gap-3',
-						!backEverywhere && 'md:hidden',
-					]}
-				>
-					{back !== undefined && (
-						<a
-							href={back.href}
-							class="-ms-1 inline-flex min-h-11 items-center gap-1 rounded-sm px-1 font-ui text-label font-medium text-accent-ink outline-focus focus-visible:outline-2 focus-visible:outline-offset-2"
-						>
-							<Icon name="chevron" class="size-4 -scale-x-100" />
-							{back.label}
-						</a>
+<!-- Settings are one dialog: settings-dialog.ts makes it modal and swaps its content. It is a dialog over the page from 768, and the whole screen on a phone. -->
+<dialog
+	open
+	data-settings
+	aria-label={strings.nav.settings}
+	class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-canvas text-ink backdrop:bg-scrim md:m-auto md:h-[min(45rem,calc(100dvh-(--spacing(16))))] md:w-[min(60rem,calc(100vw-(--spacing(12))))] md:rounded-lg md:border md:border-line md:shadow-(--shadow-toast)"
+>
+	<div class="flex h-full min-h-0 flex-col md:flex-row">
+		<SettingsNav {section} {strings} {attention} />
+		<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+			<header class="flex h-topbar shrink-0 items-end gap-2 border-b border-line px-2.5 pb-1.5 md:h-auto md:items-center md:justify-end md:border-0 md:pt-1 md:pb-0">
+				{back === undefined ? (
+					section === 'digest' && (
+						<h1 class="flex h-11 items-center px-1.5 font-ui text-title-s outline-none md:hidden">
+							{strings.nav.settings}
+						</h1>
+					)
+				) : (
+					<a
+						href={back.href}
+						class="inline-flex min-h-11 items-center gap-1 rounded-sm px-1 font-ui text-label font-medium text-accent-ink outline-focus focus-visible:outline-2 md:hidden"
+					>
+						<Icon name="chevron" class="size-4 -scale-x-100" />
+						{back.label}
+					</a>
+				)}
+				<div class="ms-auto flex items-center gap-2">
+					{Astro.slots.has('action') && (
+						<div class="md:hidden">
+							<slot name="action" />
+						</div>
 					)}
-					<slot name="action" />
+					<a
+						href="/"
+						data-settings-close
+						aria-label={strings.settings.close}
+						class="grid size-11 place-items-center rounded-full text-ink-2 outline-focus hover:bg-fill focus-visible:outline-2 focus-visible:-outline-offset-2 active:bg-fill-strong"
+					>
+						<Icon name="x" class="size-5" />
+					</a>
 				</div>
-			)}
-			<slot />
+			</header>
+			<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(--spacing(10)+env(safe-area-inset-bottom))] md:px-8 md:pt-0">
+				<div class="mx-auto flex w-full max-w-column flex-col gap-5 [&_h1]:outline-none">
+					<slot />
+				</div>
+			</div>
 		</div>
 	</div>
-</div>
+</dialog>

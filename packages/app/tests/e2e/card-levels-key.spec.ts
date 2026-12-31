@@ -17,7 +17,7 @@ const command = `${which('bun') ?? 'bun'} '${import.meta.dirname}/fake-agent.ts'
 /** Opens a card on its own page once its island has hydrated. */
 async function openCard(page: Page, id: number | undefined) {
 	await page.goto(`${origin}/notes/${id}`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 }
 
 test.describe('an agent command that is not signed in', () => {

@@ -45,11 +45,10 @@ const deviceCount = auth.devices.list().length
 const publicKey = await vapidPublicKey(db)
 ---
 
-<!-- DES-5: one grouped list on the phone (390-01); from 768 the nav beside the Digest pane (768/1440-01). -->
-<Shell title={strings.nav.settings} {locale} current="settings" layout="split">
+<!-- One grouped list on the phone (390-01); from 768 the nav beside the Digest pane (768/1440-01). -->
+<Shell title={strings.nav.settings} {locale} current="settings">
 	<SettingsFrame section="digest" {strings} {attention}>
-		<h1 class="pt-2 font-ui text-title-l md:hidden">{strings.nav.settings}</h1>
-		<h1 class="hidden pt-2 font-ui text-title-l md:block">{s.sections.digest}</h1>
+		<h1 class="hidden font-ui text-title-l md:block">{s.sections.digest}</h1>
 		<p class="-mt-2 hidden font-ui text-body-compact text-ink-2 md:block">{s.digest.intro}</p>
 		<DigestSection
 			client:load

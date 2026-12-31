@@ -49,7 +49,7 @@ const title = engine === null ? s.engines.missingTitle : engineName(engine, s.en
 ---
 
 <!-- DES-5 390-07: one engine's last call, key, models and today's calls. -->
-<Shell {title} {locale} current="settings" layout="split">
+<Shell {title} {locale} current="settings">
 	<SettingsFrame
 		section="engines"
 		{strings}
@@ -68,7 +68,7 @@ const title = engine === null ? s.engines.missingTitle : engineName(engine, s.en
 			</>
 		) : (
 			<>
-				<h1 class="font-ui text-title-l md:pt-2">{title}</h1>
+				<h1 class="font-ui text-title-l">{title}</h1>
 				<EngineDetails
 					client:load
 					{engine}

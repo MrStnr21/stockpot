@@ -11,11 +11,13 @@ import NotesSidebar from '#/features/notes/client/notes-sidebar.svelte'
 import { countNotes } from '#/features/notes/server/counts'
 import { firstPage } from '#/features/notes/server/first-page'
 import { readFilters } from '#/features/notes/shared/filters'
+import SettingsHost from '#/features/settings/client/settings-host.svelte'
 import { readTimeZone } from '#/features/settings/server'
 import Layout from '#/layouts/layout.astro'
 import { categoryLook } from '#/lib/category-look'
 import { t, type Locale } from '#/lib/i18n'
 import type { NavKey } from '#/lib/nav'
+import { partHeader, settingsPart } from '#/lib/settings-part'
 import { instanceDb } from '#/server/db/instance'
 
 interface Props {
@@ -61,6 +63,11 @@ const strings = t(locale)
 // The strings depend on the request's Accept-Language, so a shared cache must keep one copy per value.
 Astro.response.headers.append('Vary', 'Accept-Language')
 
+// The settings dialog asks for a settings page's frame alone.
+Astro.response.headers.append('Vary', partHeader)
+
+const isPart = current === 'settings' && Astro.request.headers.get(partHeader) === settingsPart
+
 function captureCategory({
 	id,
 	name,
@@ -77,7 +84,7 @@ function captureCategory({
 	return { id, name, color: look.color, icon: look.icon }
 }
 
-const db = capture && Astro.locals.owner !== null ? await instanceDb() : null
+const db = !isPart && capture && Astro.locals.owner !== null ? await instanceDb() : null
 
 const categories =
 	db === null ? [] : listCategories(db).map((category) => captureCategory(category))
@@ -89,52 +96,59 @@ const filters = readFilters(
 ---
 
 <Layout title={`${title} · stockpot`} lang={locale}>
-	<div
-		data-aside={aside || undefined}
-		class="min-h-dvh lg:pl-sidebar xl:data-aside:has-[[data-shell-aside]]:pr-aside"
-	>
-		{db === null ? (
-			<PlainNav strings={strings.nav} />
-		) : (
-			<NotesSidebar
-				client:load
-				initial={firstPage(db, filters)}
-				counts={countNotes(db)}
-				{categories}
-				{filters}
-				timeZone={readTimeZone(db)}
-				{locale}
-				renderedAt={Date.now()}
-				strings={strings.notes}
-				nav={strings.nav}
-				newNote={strings.newNote}
-				page={current}
-				{note}
-				hasPane={current === 'notes' && layout === 'split'}
-				{todayCount}
-			/>
-		)}
-		<main
-			data-layout={layout}
-			data-sidebar={db !== null || undefined}
-			class="group/main mx-auto flex w-full flex-col px-4 pt-6 pb-[calc(--spacing(16)+env(safe-area-inset-bottom)+--spacing(6))] max-lg:data-sidebar:pt-[calc(var(--spacing-topbar)+--spacing(4))] md:px-10 md:pb-10 lg:pt-14 xl:px-8 md:data-[layout=split]:h-dvh md:data-[layout=split]:p-0 md:max-lg:data-[layout=split]:pt-topbar"
+	{isPart ? (
+		<slot />
+	) : (
+		<div
+			data-aside={aside || undefined}
+			class="min-h-dvh lg:pl-sidebar xl:data-aside:has-[[data-shell-aside]]:pr-aside"
 		>
-			<div class="mx-auto flex w-full max-w-column flex-col gap-4 md:gap-5 md:group-data-[layout=split]/main:min-h-0 md:group-data-[layout=split]/main:max-w-none md:group-data-[layout=split]/main:flex-1 md:group-data-[layout=split]/main:gap-0">
-				<div
-					role="status"
-					class="hidden items-start gap-2.5 rounded-md bg-fill px-3.5 py-3 font-ui text-body-s text-ink-2 in-data-[connection=offline]:flex md:group-data-[layout=split]/main:m-4"
-				>
-					<Icon name="alert" class="size-5" />
-					<span>
-						<b class="font-semibold text-ink">{strings.offline.title}</b> {strings.offline.body}
-					</span>
+			{db === null ? (
+				<PlainNav strings={strings.nav} />
+			) : (
+				<NotesSidebar
+					client:load
+					initial={firstPage(db, filters)}
+					counts={countNotes(db)}
+					{categories}
+					{filters}
+					timeZone={readTimeZone(db)}
+					{locale}
+					renderedAt={Date.now()}
+					strings={strings.notes}
+					nav={strings.nav}
+					newNote={strings.newNote}
+					page={current}
+					{note}
+					hasPane={current === 'notes' && layout === 'split'}
+					{todayCount}
+				/>
+			)}
+			<main
+				data-layout={layout}
+				data-sidebar={db !== null || undefined}
+				class="group/main mx-auto flex w-full flex-col px-4 pt-6 pb-[calc(--spacing(16)+env(safe-area-inset-bottom)+--spacing(6))] max-lg:data-sidebar:pt-[calc(var(--spacing-topbar)+--spacing(4))] md:px-10 md:pb-10 lg:pt-14 xl:px-8 md:data-[layout=split]:h-dvh md:data-[layout=split]:p-0 md:max-lg:data-[layout=split]:pt-topbar"
+			>
+				<div class="mx-auto flex w-full max-w-column flex-col gap-4 md:gap-5 md:group-data-[layout=split]/main:min-h-0 md:group-data-[layout=split]/main:max-w-none md:group-data-[layout=split]/main:flex-1 md:group-data-[layout=split]/main:gap-0">
+					<div
+						role="status"
+						class="hidden items-start gap-2.5 rounded-md bg-fill px-3.5 py-3 font-ui text-body-s text-ink-2 in-data-[connection=offline]:flex md:group-data-[layout=split]/main:m-4"
+					>
+						<Icon name="alert" class="size-5" />
+						<span>
+							<b class="font-semibold text-ink">{strings.offline.title}</b> {strings.offline.body}
+						</span>
+					</div>
+					{heading !== undefined && <h1 class="pt-2 text-title-l">{heading}</h1>}
+					<slot />
 				</div>
-				{heading !== undefined && <h1 class="pt-2 text-title-l">{heading}</h1>}
-				<slot />
-			</div>
-		</main>
-		{db !== null && (
-			<CaptureSheet client:idle {categories} strings={strings.capture} {initiallyOpen} />
-		)}
-	</div>
+			</main>
+			{db !== null && (
+				<>
+					<CaptureSheet client:idle {categories} strings={strings.capture} {initiallyOpen} />
+					<SettingsHost client:load strings={strings.settings.leave} />
+				</>
+			)}
+		</div>
+	)}
 </Layout>

@@ -76,3 +76,42 @@ export function openedNoteId(event: Event): number | null {
 
 	return parsed.success ? parsed.output.id : null
 }
+
+/** A category was created, changed, moved or deleted: every list of categories on the page is stale. */
+export const categoriesChangedEvent = 'stockpot:categories-changed'
+
+/** Settings are asked for by their address; the dialog's host answers by cancelling the event. */
+export const settingsAskedEvent = 'stockpot:settings-asked'
+
+const askedDetail = v.object({ href: v.string() })
+
+/** The address a `settingsAskedEvent` names, or `null` for any other event. */
+export function askedSettings(event: Event): string | null {
+	if (!(event instanceof CustomEvent) || event.type !== settingsAskedEvent) {
+		return null
+	}
+
+	const parsed = v.safeParse(askedDetail, event.detail)
+
+	return parsed.success ? parsed.output.href : null
+}
+
+export function isSettingsPath(pathname: string): boolean {
+	return pathname === '/settings' || pathname.startsWith('/settings/')
+}
+
+/** Leaves for an address of the app: a settings page opens in the dialog over this page, any other loads. */
+export function visit(href: string): void {
+	const { origin, pathname } = new URL(href, globalThis.location.href)
+
+	const asked = new CustomEvent(settingsAskedEvent, { cancelable: true, detail: { href } })
+
+	const isTaken =
+		origin === globalThis.location.origin &&
+		isSettingsPath(pathname) &&
+		!globalThis.dispatchEvent(asked)
+
+	if (!isTaken) {
+		globalThis.location.assign(href)
+	}
+}

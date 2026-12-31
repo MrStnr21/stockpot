@@ -106,7 +106,7 @@ export class CategoryEditor {
 		this.busy = $state.raw(false)
 		this.question = $state.raw(null)
 		this.#id = options.id
-		this.#saved = options.initial
+		this.#saved = $state.raw(options.initial)
 		this.#options = options
 	}
 
@@ -114,15 +114,19 @@ export class CategoryEditor {
 		return this.#id === null
 	}
 
-	/** Whether Save does anything: a change, and a name. */
-	public get canSave(): boolean {
+	/** Whether the form differs from the category as saved. */
+	public get hasChanges(): boolean {
 		const draft = trimmed(this.draft)
 
-		const changed =
+		return (
 			fieldKeys.some((key) => draft[key] !== this.#saved[key]) ||
 			draft.engine !== this.#saved.engine
+		)
+	}
 
-		return changed && draft.name !== '' && !this.busy
+	/** Whether Save does anything: a change, and a name. */
+	public get canSave(): boolean {
+		return this.hasChanges && this.draft.name.trim() !== '' && !this.busy
 	}
 
 	public set<Key extends keyof CategoryDraft>(key: Key, value: CategoryDraft[Key]): void {

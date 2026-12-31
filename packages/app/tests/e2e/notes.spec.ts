@@ -75,7 +75,7 @@ async function holdJobRunner(page: Page) {
  */
 async function openNotes(page: Page) {
 	await page.goto(`${origin}/notes`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 }
 
 function rows(page: Page) {
@@ -253,7 +253,7 @@ test.describe('notes list', () => {
 		const note = await addNote(page, noteText())
 
 		await page.goto(`${origin}/notes?status=failed&note=${note.id}`)
-		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 		await expect(page.getByText('No notes match these filters')).toBeVisible()
 
 		await page.getByRole('button', { name: 'Remove filter: Failed' }).click()

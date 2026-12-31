@@ -6,9 +6,10 @@
  * row, opens its card in the pane without leaving the list: the row is marked current, the pane hears
  * of it by `noteOpenedEvent`, and the URL keeps it for a reload. Narrower screens follow the link.
  */
+import type { LinkClick } from '#/lib/clicks'
 import { noteOpened } from '#/lib/events'
 
-import { nextRowId, noteIdOfLink, opensInPane, replaceNoteUrl, type RowClick } from './open-note'
+import { nextRowId, noteIdOfLink, opensInPane, replaceNoteUrl } from './open-note'
 
 export interface CurrentNoteOptions {
 	/** The note the page opened from its URL. */
@@ -57,7 +58,7 @@ export class CurrentNote {
 	}
 
 	/** A click on a row link; on the current row the pane opens nothing new unless its card failed to load. */
-	public click(event: RowClick & Cancelable, id: number): void {
+	public click(event: LinkClick & Cancelable, id: number): void {
 		if (!opensInPane(event, this.#isWide())) {
 			return
 		}

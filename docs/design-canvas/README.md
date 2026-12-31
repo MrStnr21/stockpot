@@ -34,10 +34,11 @@ The brand mark is an exception as well: the boards still draw the pot tile, whic
 tray. Its source is [`favicon.svg`](../../packages/app/public/icons/favicon.svg). The mark has colours
 of its own and takes none from the kit.
 
-Two changes were made in this export first: the palette
-([WEB-13](https://github.com/MrStnr21/stockpot/issues/220)) and the one sidebar with its top bar
-([WEB-11](https://github.com/MrStnr21/stockpot/issues/218)). Copy `project/` back into the design tool
-before the next export, or the export brings the old colours and the old navigation back.
+Three changes were made in this export first: the palette
+([WEB-13](https://github.com/MrStnr21/stockpot/issues/220)), the one sidebar with its top bar
+([WEB-11](https://github.com/MrStnr21/stockpot/issues/218)) and settings in a dialog
+([WEB-12](https://github.com/MrStnr21/stockpot/issues/219)). Copy `project/` back into the design tool
+before the next export, or the export brings the old design back.
 
 ## What is here
 
@@ -91,6 +92,9 @@ in the last comments of [DES-1](https://github.com/MrStnr21/stockpot/issues/8),
 - **Navigation** (WEB-11, approved on 2026-12-31): one sidebar instead of a navigation and a list. A
   row is one line, the category, the term and a mark for its state; a card that is ready and unread
   is bold. The note's second line shows only in search results.
+- **Settings** (WEB-12, approved on 2026-12-31): a dialog of 960 × 720 px over the page it was opened
+  from, with the sections in a list of its own; the whole screen on a phone. Closing returns to the
+  same page.
 - **Type:** Inter for the interface (title-l 28/34 down to micro 11/14), Literata for card titles,
   card text and reports (read-display 34/40 down to read-quote 15/22 italic). Both are variable and
   cover Latin and Cyrillic.
@@ -123,7 +127,7 @@ Images are named `<page>-<board>-<width>-<scheme>.webp`. A screen board has one 
 cut to its light or dark panel; the first-run board for 768 and 1440 has one per width. Sheets that
 draw light and dark side by side have one image of the whole board, named `light-dark`. Type and
 Spacing are drawn on a light sheet only; their `dark` image is the same board rendered with the dark
-tokens. Images are lossy WebP at 1x: 47 images, 6.8 MB.
+tokens. Images are lossy WebP at 1x: 47 images, 6.7 MB.
 
 | Page                   | Board (file)                                               | Shows                                                                                                                                                                                     | Width     | Schemes      | Designed in | Built in                                                                                                                                                                          | Images                                                                                                                                                                                                            |
 | ---------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

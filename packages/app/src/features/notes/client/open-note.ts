@@ -6,26 +6,12 @@
  * the others lead, which row the arrow keys move to, and the URL that keeps the open note.
  */
 
+import { isPlainClick, type LinkClick } from '#/lib/clicks'
+
 import { filterParams } from '../shared/filters'
 
-/** The parts of a click that decide where a row link opens. */
-export interface RowClick {
-	readonly button: number
-	readonly metaKey: boolean
-	readonly ctrlKey: boolean
-	readonly shiftKey: boolean
-	readonly altKey: boolean
-}
-
-/** A primary click without a modifier key; any other is left to the browser. */
-export function isPlainClick(click: RowClick): boolean {
-	const modified = click.metaKey || click.ctrlKey || click.shiftKey || click.altKey
-
-	return click.button === 0 && !modified
-}
-
 /** A plain primary click on a wide screen opens the card beside the list; any other keeps the link's own behaviour. */
-export function opensInPane(click: RowClick, isWide: boolean): boolean {
+export function opensInPane(click: LinkClick, isWide: boolean): boolean {
 	return isWide && isPlainClick(click)
 }
 
