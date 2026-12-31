@@ -50,9 +50,10 @@ link and record the commit that produced the plist in a comment. Repeat these st
 plist change so the published Shortcut matches its source.
 
 On an iPhone, open the iCloud link, confirm that the setup question appears and pair with a test
-instance over HTTPS. With the Shortcut in Favourites, check that a Safari selection lands with
-its page URL in at most three taps. Try Siri, the Action button on a supported model, cancellation
-and an offline run. Revoke the test device, then pair again and repeat the check after resetting
+instance over HTTPS. Run it once from Safari to answer the permission prompts. Then, with the
+Shortcut in Favourites, check that a Safari selection lands with its page URL in at most three
+taps, using the page’s **Share** button rather than the menu over the selection. Try Siri, the
+Action button on a supported model, cancellation and an offline run. Revoke the test device, then pair again and repeat the check after resetting
 the test instance’s owner password. CI checks that the built plist reads the route’s nested
 errors and uses **This device is signed out** for `unauthorized`. For `body_too_large`, the
 **Not saved** banner asks you to paste a shorter selection from the clipboard. On the iPhone,
