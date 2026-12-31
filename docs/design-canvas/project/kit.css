@@ -535,6 +535,7 @@ button.cat:disabled .ico { color: var(--color-ink-disabled); }
 	color: var(--color-inverse-accent);
 	font: 600 15px/20px var(--font-ui);
 }
+.toast-action:focus-visible { outline-color: var(--color-inverse-accent); }
 .toast-action:active,
 .toast-action[data-state='pressed'] { background: color-mix(in oklch, var(--color-inverse), var(--color-on-inverse) 14%); }
 .toast-action:disabled { color: color-mix(in oklch, var(--color-on-inverse) 40%, var(--color-inverse)); cursor: not-allowed; }

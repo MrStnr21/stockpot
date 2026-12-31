@@ -22,7 +22,7 @@
 	data-state={pressed && !disabled ? 'pressed' : undefined}
 	{onclick}
 	class={[
-		'group/action inline-flex min-h-11 min-w-11 flex-none cursor-pointer items-center justify-center rounded-md font-ui text-body-compact font-semibold text-inverse-accent outline-focus focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed',
+		'group/action inline-flex min-h-11 min-w-11 flex-none cursor-pointer items-center justify-center rounded-md font-ui text-body-compact font-semibold text-inverse-accent outline-inverse-accent focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed',
 		'[--toast-action-pressed-bg:color-mix(in_oklch,var(--color-inverse),var(--color-on-inverse)_var(--toast-action-pressed-mix))]',
 		'disabled:text-[color-mix(in_oklch,var(--color-on-inverse)_var(--toast-action-disabled-mix),var(--color-inverse))]',
 	]}

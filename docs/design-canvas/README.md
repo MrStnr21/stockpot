@@ -83,7 +83,7 @@ in the last comments of [DES-1](https://github.com/MrStnr21/stockpot/issues/8),
   (hue 240) in light, the reverse in dark. The accent that fills buttons is graphite in light
   (#1F282E) and ivory in dark (#ECE7DF); teal (#155857) and sea-glass (#98CBB6) mark links, focus
   and selection. Red (hue 27) is only for destructive actions and errors. Every text pair passes
-  4.5:1 in both schemes; category icons, focus rings and control outlines pass 3:1. OKLCH in
+  4.5:1 in both schemes; category icons at rest, focus rings and control outlines pass 3:1. OKLCH in
   `kit.css` is the source; the hex on the boards is its sRGB rendering.
 - **Type:** Inter for the interface (title-l 28/34 down to micro 11/14), Literata for card titles,
   card text and reports (read-display 34/40 down to read-quote 15/22 italic). Both are variable and
