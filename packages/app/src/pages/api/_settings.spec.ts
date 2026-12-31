@@ -11,6 +11,7 @@ import * as v from 'valibot'
 import { readSettings, updateSettings } from '#/features/settings/server'
 import * as instance from '#/server/db/instance'
 import type { JsonValue } from '#/server/engines/contract'
+import { defaultEngines } from '#/server/engines/settings'
 import * as jobsRunner from '#/server/jobs/runner'
 import type { Runner } from '#/server/jobs/types'
 
@@ -132,6 +133,28 @@ describe('/api/settings', () => {
 			})
 
 			expect([response.status, readSettings(db).digest.limit]).toEqual([403, 5])
+		})
+
+		describe('with a Gemini key', () => {
+			const change = patch({ engines: { gemini: { apiKey: 'test-key' } } })
+
+			it('stores the default models of a new instance with it', async () => {
+				await send(change)
+
+				expect(readSettings(db).engines.gemini).toMatchObject({
+					apiKey: 'test-key',
+					models: defaultEngines().gemini.models,
+				})
+			})
+
+			it('keeps the models an instance saved earlier, retired names included', async () => {
+				const models = { fast: 'custom', standard: 'gemini-2.5-flash', deep: 'gemini-2.5-pro' }
+
+				updateSettings(db, { engines: { gemini: { apiKey: 'old-key', models } } })
+				await send(change)
+
+				expect(readSettings(db).engines.gemini).toMatchObject({ apiKey: 'test-key', models })
+			})
 		})
 
 		it('answers with the change applied', async () => {

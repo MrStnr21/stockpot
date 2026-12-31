@@ -29,7 +29,11 @@ somewhere else too, for example with your usual backup tool.
 
 With Docker, use [the container commands](docker.md#restore-a-daily-backup) instead of these steps.
 
-1. Stop stockpot, so that nothing writes to the database while you replace it.
+To go back to the release before a Mac update, follow [Switch back](macos.md#switch-back) instead: the
+old release has to be in place before stockpot starts on the restored database.
+
+1. Stop stockpot, so that nothing writes to the database while you replace it. On a Mac, unload the
+   agent as [Stop and start](macos.md#stop-and-start) shows: launchd restarts a killed process.
 2. Move the damaged database and its side files out of the way, into a folder that is new each
    time. Keep them until the restore works. `stockpot.db-wal` and `stockpot.db-shm` may not exist; a
    `mv` that says so is fine, any other error is not, so stop and look at it:
@@ -52,8 +56,9 @@ With Docker, use [the container commands](docker.md#restore-a-daily-backup) inst
    Run these as the account that runs stockpot. A file owned by another account, such as root,
    cannot be opened by it.
 
-4. Start stockpot. It opens the file like any database and applies the migrations that are newer
-   than the backup, after copying the file to `stockpot.db.pre-migration` first.
+4. Start stockpot, on a Mac with the command in [Stop and start](macos.md#stop-and-start). It opens
+   the file like any database and applies the migrations that are newer than the backup. While they
+   run it keeps a copy in `stockpot.db.pre-migration`, and removes it when they end.
 5. Open the app and check the notes. When they look right, delete the `damaged-…` folder.
 
 Notes saved after the backup was taken are not in it. Look in the `damaged-…` folder if you need them: open

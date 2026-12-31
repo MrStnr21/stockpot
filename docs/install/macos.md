@@ -20,8 +20,9 @@ git clone https://github.com/MrStnr21/stockpot.git
 sh stockpot/deploy/macos/install.sh
 ```
 
-The installer builds the newest release tag. Until the first release is tagged, name a ref instead:
-a tag, a branch or a commit, such as `sh stockpot/deploy/macos/install.sh main`.
+The installer builds the highest stable release, or the newest prerelease while there is no stable
+one. Until the first release is tagged, name a ref instead: a tag, a branch or a commit, such as
+`sh stockpot/deploy/macos/install.sh main`.
 
 It then:
 
@@ -103,45 +104,150 @@ end of the file:
 
 Do not delete or move the file instead: stockpot would keep writing to the old one until it restarts.
 
+## Stop and start
+
+launchd starts stockpot again whenever it stops, so killing the process does not keep it stopped. To
+stop it, for a backup, a restore or a password reset, unload the agent. The commands below and in the
+next sections use these names, so set them first in each new terminal. If you installed with
+[overrides](#overrides), export the same ones before you do:
+
+```sh
+home="${STOCKPOT_HOME:-$HOME/Library/Application Support/stockpot}"
+label="${STOCKPOT_LABEL:-local.stockpot}"
+data="$home/data"
+domain="gui/$(id -u)"
+service="$domain/$label"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+```
+
+If `stockpot.env` sets `STOCKPOT_DATA_DIR`, then set `data` to that folder, as an absolute path: a
+relative one there starts from `$home/data`.
+
+Stop it, and wait until the server has let go of the database:
+
+<!-- macos-spec: stop -->
+
+```sh
+launchctl bootout "$service"
+while launchctl print "$service" >/dev/null 2>&1 || lsof "${data:?}/stockpot.db" >/dev/null 2>&1; do sleep 1; done
+```
+
+launchd gives the server a minute to finish. Go on only when the second command ends by itself. If it
+takes longer, press Control-C and find out why: `launchctl print "$service"` still finds the agent, so
+stop it again, or `lsof "$data/stockpot.db"` names a program that has the database open, so close it.
+Then run both commands again. `No such process` from the first one means that the agent was not loaded.
+
+Start it again:
+
+<!-- macos-spec: start -->
+
+```sh
+launchctl bootstrap "$domain" "$plist"
+```
+
+A stopped stockpot also starts when you next log in, so finish what you stopped it for before you log
+out or restart the Mac.
+
 ## Update
 
-Run the update script of the installed release. Like the installer, it takes the newest release tag,
-or the ref you name:
+### Back up first
+
+A new release may change the database in a way the release before it cannot use, so going back needs
+a copy made before the update. [Stop stockpot](#stop-and-start), then copy the data folder and
+compare the copy with it:
+
+<!-- macos-spec: backup -->
+
+```sh
+backup="$(mktemp -d "$HOME/stockpot-backup.XXXXXXXX")" &&
+  cp -pR "${data:?}/." "$backup/data" &&
+  test -s "$backup/data/stockpot.db" &&
+  diff -r "$data" "$backup/data" &&
+  echo "The backup is complete: $backup"
+```
+
+Update only when it prints that the backup is complete, and note the folder. Then
+[start stockpot](#stop-and-start) and update right away: notes saved after the copy are not in it.
+
+The copy holds your notes and engine keys, and only you can read it. Nothing removes it, not even
+**Delete everything** in the app, so delete it yourself once the new release works.
+
+### Run the update
+
+Run the update script of the installed release. Like the installer, it takes the highest stable
+release, or the ref you name:
 
 ```sh
 sh ~/Library/Application\ Support/stockpot/current/deploy/macos/update.sh
 sh ~/Library/Application\ Support/stockpot/current/deploy/macos/update.sh main
 ```
 
-It builds the new release in a folder of its own, switches `current` to it, restarts stockpot and
-waits up to a minute for `/healthz` to answer 200. When the build fails, it removes the new folder
-and stockpot keeps running the old release. Only one update runs at a time.
+A prerelease, such as `v0.2.0-rc.1`, is never chosen while a stable release exists, even when it is
+newer. To try one, name its tag:
 
-At its start the new release applies its database migrations, after copying the database to
-`data/stockpot.db.pre-migration`. The update never touches the data folder itself. It keeps the new
+```sh
+sh ~/Library/Application\ Support/stockpot/current/deploy/macos/update.sh v0.2.0-rc.1
+```
+
+The choice is not remembered. An update without a ref goes back to the highest stable release, so
+until the stable version of your prerelease is out, name the tag each time: an older release may not
+open the database a newer one migrated.
+
+The script builds the new release in a folder of its own, switches `current` to it, restarts
+stockpot and waits up to a minute for `/healthz` to answer 200. When the build fails, it removes the
+new folder and stockpot keeps running the old release. Only one update runs at a time.
+
+At its start the new release applies its database migrations. It copies the database to
+`data/stockpot.db.pre-migration` while they run and removes that copy when they end, so it is not a
+backup to go back to. The update script never touches the data folder itself. It keeps the new
 release and the one before it, and removes older ones.
 
 ### Switch back
 
-When the new release does not answer, the update says so, names the release before it and the
-commands to switch back. They are:
+When the new release does not answer, the update says so and names the release before it. Look at the
+[log](#logs) first. To go back to that release:
 
-```sh
-cd ~/Library/Application\ Support/stockpot
-ls releases
-ln -sfh releases/<the release before> current
-launchctl kickstart -k gui/$(id -u)/local.stockpot
-```
+1. [Stop stockpot](#stop-and-start). launchd keeps starting the new release until you do.
+2. Decide whether the database has to go back too. A migration that failed left it as it was, and the
+   log has the error. A migration that finished changed it, and the old release may start on the
+   changed database and then fail or damage it. When you are not sure, put it back.
 
-Running `update.sh` with the ref of that release does the same: a release that is still in
-`releases/` is reused, not built again.
+   To put it back, set `backup` to the folder you noted before the update, such as
+   `backup="$HOME/stockpot-backup.a1B2c3D4"`. These commands keep the current database in a new
+   `damaged-…` folder and copy the one from before the update in:
+
+   <!-- macos-spec: restore -->
+
+   ```sh
+   (
+     set -eu
+     test -s "${backup:?}/data/stockpot.db"
+     cd "${data:?}"
+     damaged="damaged-$(date +%Y%m%d-%H%M%S)"
+     mkdir "$damaged"
+     mv -n stockpot.db* "$damaged"/
+     cp -p "$backup"/data/stockpot.db* .
+     echo "The database is back. The one it replaced is in $data/$damaged"
+   )
+   ```
+
+   Go on only when it prints that the database is back. Without a copy from before the update, use
+   the newest daily backup from before it: follow steps 2 and 3 of
+   [Restore a backup](restore.md#restore-a-backup), then come back here.
+
+3. Point `current` at the old release. Do this before you start stockpot, or the new release migrates
+   the database again:
+
+   ```sh
+   ls "$home/releases"
+   ln -sfh "releases/<the release before>" "$home/current"
+   ```
+
+4. [Start stockpot](#stop-and-start), open the app and check your notes. Notes saved after the copy
+   was made are only in the `damaged-…` folder. Delete that folder when you no longer need it.
 
 Switch back before you run another update. An update keeps only the release it replaces, so an
 update run while `current` points at the release that failed would remove the one that worked.
-
-If the new release migrated the database, the old release may not open it. Put back the copy from
-before the migration, `stockpot.db.pre-migration`, as [Back up and restore the database](restore.md)
-explains for a backup.
 
 ## What stockpot survives
 

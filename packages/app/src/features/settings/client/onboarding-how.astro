@@ -5,7 +5,8 @@
 import { Icon, type IconName } from '@stockpot/ui/icon'
 
 interface Props {
-	icon: IconName
+	/** `brand` draws the brand mark instead of a kit icon. */
+	icon: IconName | 'brand'
 }
 
 const { icon } = Astro.props
@@ -13,9 +14,13 @@ const { icon } = Astro.props
 
 <!-- DES-5 `.onb-how-row`: an icon tile and a line whose key words are bold. -->
 <div class="flex items-center gap-3 font-ui text-body-compact text-ink [&_b]:font-semibold">
-	<span class="grid size-9 shrink-0 place-items-center rounded-sm bg-fill text-ink">
-		<Icon name={icon} class="size-5" />
-	</span>
+	{icon === 'brand' ? (
+		<img src="/icons/favicon.svg" alt="" class="size-9 shrink-0" />
+	) : (
+		<span class="grid size-9 shrink-0 place-items-center rounded-sm bg-fill text-ink">
+			<Icon name={icon} class="size-5" />
+		</span>
+	)}
 	<span>
 		<slot />
 	</span>

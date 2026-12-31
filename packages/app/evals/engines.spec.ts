@@ -195,7 +195,7 @@ describe('eval engines', () => {
 			it('takes the run over the environment, and the environment over the defaults', () => {
 				expect(overridden.models).toEqual({
 					fast: 'gemini-2.5-flash-lite',
-					standard: 'gemini-2.5-flash',
+					standard: 'gemini-3.5-flash-lite',
 					deep: 'gemini-2.5-flash',
 				})
 			})

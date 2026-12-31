@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
-import { Icon } from '@stockpot/ui/icon'
-
 import PushStep from '#/features/push/client/push-step.svelte'
 import { vapidPublicKey } from '#/features/push/server/vapid'
 import OnboardingDone from '#/features/settings/client/onboarding-done.astro'
@@ -155,9 +153,7 @@ const sample = {
 				>
 					<!-- DES-5 `.onb-notif`: what the morning notification looks like. -->
 					<div class="flex gap-3 rounded-lg border border-line bg-surface px-3.5 py-3 shadow-card">
-						<span class="grid size-9 shrink-0 place-items-center rounded-sm bg-accent-soft text-accent-ink">
-							<Icon name="pot" class="size-5" />
-						</span>
+						<img src="/icons/favicon.svg" alt="" class="size-9 shrink-0" />
 						<span class="flex min-w-0 flex-col gap-0.5 font-ui">
 							<span class="text-label text-ink">{sample.title}</span>
 							<span class="text-body-s text-ink-2">{sample.more}</span>
