@@ -52,15 +52,16 @@ a{color:#155857}a:hover{color:#1F605F}
 <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.5"></path></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.75"></circle><path d="M12 7.5V12l3 2"></path></symbol>
 <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7.2l8.8 8.8-7.2 7.2L4 11.2z"></path><circle cx="8.25" cy="8.25" r="1.25"></circle></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"></path></symbol>
 </svg>
 
 <header class="b-head">
 <div>
 <p class="b-kicker">stockpot screens · notes · 1440</p>
 <h1 class="b-title">Notes, cards and Base on the desktop</h1>
-<p class="b-lede" style="max-width: 1180px">The sidebar, a 400 px list and the opened card in its 680 px reading column. Arrow keys move through the list and the card follows; Enter opens nothing new, because the card is already there. At this width the AI comparison becomes a table: name, pros, cons.</p>
+<p class="b-lede" style="max-width: 1180px">One 304 px sidebar with search, the filter, the navigation and the note history, and the opened card in its 680 px reading column. A row is one line: the category, the term and a mark for its state; a card that is ready and unread is bold. Arrow keys move through the history and the card follows.</p>
 </div>
-<span class="b-tag">DES-3 · list 400 px · column 680 px</span>
+<span class="b-tag">WEB-11 · sidebar 304 px · column 680 px</span>
 </header>
 
 <div class="s-panels">
@@ -73,18 +74,25 @@ a{color:#155857}a:hover{color:#1F605F}
 <span class="b-state-label">{{st.n}} · {{st.name}}</span>
 <p class="s-cap">{{st.cap}}</p>
 <div class="frame" data-device="desktop">
-<aside class="dk-side">
-<div class="wordmark"><span class="tile"><svg class="ico" aria-hidden="true"><use href="#i-pot"></use></svg></span>stockpot</div>
-<button class="btn dk-new" type="button" data-variant="primary" data-block="true"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg><span>New note</span><span class="kbd">N</span></button>
-<nav aria-label="Main" style="display: flex; flex-direction: column; gap: 4px">
-<a class="side-item" href="#today"><svg class="ico" aria-hidden="true"><use href="#i-sun"></use></svg>Today<span class="count">4</span></a>
-<a class="side-item" href="#notes" aria-current="{{st.curNotes}}"><svg class="ico" aria-hidden="true"><use href="#i-list"></use></svg>Notes<span class="count">128</span></a>
-<a class="side-item" href="#base" aria-current="{{st.curBase}}"><svg class="ico" aria-hidden="true"><use href="#i-bookmark"></use></svg>Base<span class="count">36</span></a>
-<a class="side-item" href="#settings"><svg class="ico" aria-hidden="true"><use href="#i-sliders"></use></svg>Settings</a>
-</nav>
-</aside>
-<div class="split-list">
-<sc-for list="{{st.fs}}" as="f" hint-placeholder-count="1">
+<sc-if value="{{st.isNotes}}" hint-placeholder-val="{{true}}"><sc-for list="{{st.fs}}" as="f" hint-placeholder-count="1"><aside class="sb" aria-label="Navigation and notes">
+<div class="sb-head"><span class="sb-brand"><span class="tile"><svg class="ico" aria-hidden="true"><use href="#i-pot"></use></svg></span>stockpot</span></div>
+<div class="sb-find"><div class="search" data-state="{{f.searchState}}"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><sc-if value="{{f.hasQuery}}" hint-placeholder-val="{{false}}"><input type="search" value="{{f.query}}" aria-label="Search notes and cards"><button class="icon-btn" type="button" aria-label="Clear search"><svg class="ico" data-size="16" aria-hidden="true"><use href="#i-x"></use></svg></button></sc-if><sc-if value="{{f.noQuery}}" hint-placeholder-val="{{true}}"><input type="search" placeholder="Search notes" aria-label="Search notes and cards" disabled="{{f.searchOff}}"></sc-if></div><sc-if value="{{f.filters}}" hint-placeholder-val="{{true}}"><button class="sb-filter" type="button" aria-label="Filter notes" data-on="{{f.catChip.on}}"><svg class="ico" aria-hidden="true"><use href="#i-filter"></use></svg><sc-if value="{{f.catChip.on}}" hint-placeholder-val="{{false}}"><b>1</b></sc-if></button></sc-if></div>
+<sc-if value="{{f.catChip.on}}" hint-placeholder-val="{{false}}"><div class="sb-chips"><button type="button">{{f.catChip.label}}<svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg></button><button type="button" data-plain="true">Clear filters</button></div></sc-if>
+<nav aria-label="Main"><a class="sb-link" href="#plus"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg>New note<span class="kbd">N</span></a><a class="sb-link" href="#sun"><svg class="ico" aria-hidden="true"><use href="#i-sun"></use></svg>Today<span class="count">4</span></a><a class="sb-link" href="#bookmark"><svg class="ico" aria-hidden="true"><use href="#i-bookmark"></use></svg>Base</a></nav>
+<div class="sb-bar"><sc-if value="{{f.selMode}}" hint-placeholder-val="{{false}}"><h2>{{f.title}}</h2><button type="button">Done</button></sc-if><sc-if value="{{f.selNot}}" hint-placeholder-val="{{true}}"><h2>Notes</h2><sc-if value="{{f.selectBtn}}" hint-placeholder-val="{{true}}"><button type="button">Select</button></sc-if></sc-if></div>
+<div class="sb-list"><sc-if value="{{f.hasRes}}" hint-placeholder-val="{{false}}"><p class="sb-day">{{f.res}}</p></sc-if><sc-for list="{{f.groups}}" as="g" hint-placeholder-count="2"><sc-if value="{{g.isDay}}" hint-placeholder-val="{{true}}"><p class="sb-day">{{g.label}}</p></sc-if><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><a class="sb-row" href="#card" data-status="{{r.status}}" data-checked="{{r.checked}}" aria-current="{{r.cur}}"><sc-if value="{{r.selm}}" hint-placeholder-val="{{false}}"><span class="check" data-checked="{{r.checked}}"><sc-if value="{{r.checked}}" hint-placeholder-val="{{false}}"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></sc-if></span></sc-if><sc-if value="{{r.selNot}}" hint-placeholder-val="{{true}}"><span class="sb-cat" data-cat="{{r.cat}}"><svg class="ico" aria-hidden="true"><use href="#i-{{r.cat}}"></use></svg></span></sc-if><span class="sb-text"><span class="sb-title">{{r.title}}</span><sc-if value="{{f.hasRes}}" hint-placeholder-val="{{false}}"><span class="row-sub"><sc-for list="{{r.segs}}" as="sg" hint-placeholder-count="1"><sc-if value="{{sg.m}}" hint-placeholder-val="{{false}}"><mark>{{sg.t}}</mark></sc-if><sc-if value="{{sg.plain}}" hint-placeholder-val="{{true}}">{{sg.t}}</sc-if></sc-for></span></sc-if></span><span class="sb-mark" data-status="{{r.status}}"><sc-if value="{{r.priv}}" hint-placeholder-val="{{false}}"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg></sc-if><i class="dot"></i><svg class="ico" data-for="wait" aria-hidden="true"><use href="#i-clock"></use></svg><svg class="ico" data-for="failed" aria-hidden="true"><use href="#i-alert"></use></svg><svg class="ico" data-for="archived" aria-hidden="true"><use href="#i-archive"></use></svg><sc-if value="{{r.sSpin}}" hint-placeholder-val="{{false}}"><span class="spin" data-size="s" aria-hidden="true"></span></sc-if></span></a></sc-for></sc-for><sc-if value="{{f.empty}}" hint-placeholder-val="{{false}}"><div class="sb-empty"><svg class="ico" aria-hidden="true"><use href="#i-{{f.e.icon}}"></use></svg><b>{{f.e.title}}</b><p>{{f.e.text}}</p><sc-if value="{{f.e.hasBtn}}" hint-placeholder-val="{{true}}"><button class="btn" type="button" data-variant="{{f.e.v}}" data-size="s">{{f.e.btn}}</button></sc-if></div></sc-if></div>
+<sc-if value="{{f.selMode}}" hint-placeholder-val="{{false}}"><div class="sb-tools" role="toolbar" aria-label="Selected notes"><button class="card-action" type="button"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg>Research now</button><button class="card-action" type="button"><svg class="ico" aria-hidden="true"><use href="#i-tag"></use></svg>Category</button><button class="card-action" type="button"><svg class="ico" aria-hidden="true"><use href="#i-archive"></use></svg>Archive</button></div></sc-if><sc-if value="{{f.selNot}}" hint-placeholder-val="{{true}}"><div class="sb-foot"><a class="sb-link" href="#sliders"><svg class="ico" aria-hidden="true"><use href="#i-sliders"></use></svg>Settings</a></div></sc-if>
+</aside></sc-for></sc-if>
+<sc-if value="{{st.isBase}}" hint-placeholder-val="{{false}}"><aside class="sb" aria-label="Navigation and notes">
+<div class="sb-head"><span class="sb-brand"><span class="tile"><svg class="ico" aria-hidden="true"><use href="#i-pot"></use></svg></span>stockpot</span></div>
+<div class="sb-find"><div class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" placeholder="Search notes" aria-label="Search notes and cards"></div><button class="sb-filter" type="button" aria-label="Filter notes"><svg class="ico" aria-hidden="true"><use href="#i-filter"></use></svg></button></div>
+<nav aria-label="Main"><a class="sb-link" href="#plus"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg>New note<span class="kbd">N</span></a><a class="sb-link" href="#sun"><svg class="ico" aria-hidden="true"><use href="#i-sun"></use></svg>Today<span class="count">4</span></a><a class="sb-link" href="#bookmark" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#i-bookmark"></use></svg>Base</a></nav>
+<div class="sb-bar"><h2>Notes</h2><button type="button">Select</button></div>
+<div class="sb-list"><p class="sb-day">Today</p><a class="sb-row" href="#card" data-status="new"><span class="sb-cat" data-cat="tech"><svg class="ico" aria-hidden="true"><use href="#i-tech"></use></svg></span><span class="sb-text"><span class="sb-title">Kafka</span></span><span class="sb-mark" data-status="new"><svg class="ico" data-for="wait" aria-hidden="true"><use href="#i-clock"></use></svg></span></a><a class="sb-row" href="#card" data-status="new"><span class="sb-cat" data-cat="tech"><svg class="ico" aria-hidden="true"><use href="#i-tech"></use></svg></span><span class="sb-text"><span class="sb-title">SABR</span></span><span class="sb-mark" data-status="new"><svg class="ico" data-for="wait" aria-hidden="true"><use href="#i-clock"></use></svg></span></a><a class="sb-row" href="#card" data-status="queued"><span class="sb-cat" data-cat="concept"><svg class="ico" aria-hidden="true"><use href="#i-concept"></use></svg></span><span class="sb-text"><span class="sb-title">Local-first software</span></span><span class="sb-mark" data-status="queued"><svg class="ico" data-for="wait" aria-hidden="true"><use href="#i-clock"></use></svg></span></a><p class="sb-day">Yesterday</p><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="english"><svg class="ico" aria-hidden="true"><use href="#i-english"></use></svg></span><span class="sb-text"><span class="sb-title">serendipity</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="english"><svg class="ico" aria-hidden="true"><use href="#i-english"></use></svg></span><span class="sb-text"><span class="sb-title">to hedge</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="ai"><svg class="ico" aria-hidden="true"><use href="#i-ai"></use></svg></span><span class="sb-text"><span class="sb-title">Ollama</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="idea"><svg class="ico" aria-hidden="true"><use href="#i-idea"></use></svg></span><span class="sb-text"><span class="sb-title">Voice capture from the Action button</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="failed"><span class="sb-cat" data-cat="ai"><svg class="ico" aria-hidden="true"><use href="#i-ai"></use></svg></span><span class="sb-text"><span class="sb-title">MCP</span></span><span class="sb-mark" data-status="failed"><svg class="ico" data-for="failed" aria-hidden="true"><use href="#i-alert"></use></svg></span></a><p class="sb-day">This week</p><a class="sb-row" href="#card" data-status="ready"><span class="sb-cat" data-cat="other"><svg class="ico" aria-hidden="true"><use href="#i-other"></use></svg></span><span class="sb-text"><span class="sb-title">Hyperstition</span></span><span class="sb-mark" data-status="ready"><i class="dot"></i></span></a><a class="sb-row" href="#card" data-status="read"><span class="sb-cat" data-cat="concept"><svg class="ico" aria-hidden="true"><use href="#i-concept"></use></svg></span><span class="sb-text"><span class="sb-title">Idempotency</span></span><span class="sb-mark" data-status="read"></span></a><a class="sb-row" href="#card" data-status="read"><span class="sb-cat" data-cat="tech"><svg class="ico" aria-hidden="true"><use href="#i-tech"></use></svg></span><span class="sb-text"><span class="sb-title">Bun</span></span><span class="sb-mark" data-status="read"></span></a><a class="sb-row" href="#card" data-status="archived"><span class="sb-cat" data-cat="tech"><svg class="ico" aria-hidden="true"><use href="#i-tech"></use></svg></span><span class="sb-text"><span class="sb-title">Kubernetes</span></span><span class="sb-mark" data-status="archived"><svg class="ico" data-for="archived" aria-hidden="true"><use href="#i-archive"></use></svg></span></a></div>
+<div class="sb-foot"><a class="sb-link" href="#sliders"><svg class="ico" aria-hidden="true"><use href="#i-sliders"></use></svg>Settings</a></div>
+</aside></sc-if>
+<div class="pane"><div class="pane-col">
+<sc-if value="{{st.isBase}}" hint-placeholder-val="{{false}}"><sc-for list="{{st.fs}}" as="f" hint-placeholder-count="1">
 <div class="pg-head"><h2 class="td-title">{{f.title}}</h2><sc-if value="{{f.selectBtn}}" hint-placeholder-val="{{true}}"><button class="btn" type="button" data-variant="ghost" data-size="s">Select</button></sc-if><sc-if value="{{f.selMode}}" hint-placeholder-val="{{false}}"><button class="btn" type="button" data-variant="ghost" data-size="s">Done</button></sc-if><sc-if value="{{f.hasCount}}" hint-placeholder-val="{{false}}"><span class="pg-count">{{f.count}}</span></sc-if></div>
 <div class="search" data-state="{{f.searchState}}">
 <svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>
@@ -128,9 +136,7 @@ a{color:#155857}a:hover{color:#1F605F}
 </div>
 </sc-for>
 <sc-if value="{{f.empty}}" hint-placeholder-val="{{false}}"><div class="empty"><span class="empty-art"><svg class="ico" data-size="32" aria-hidden="true"><use href="#i-{{f.e.icon}}"></use></svg></span><h3>{{f.e.title}}</h3><p>{{f.e.text}}</p><sc-if value="{{f.e.hasBtn}}" hint-placeholder-val="{{true}}"><button class="btn" type="button" data-variant="{{f.e.v}}">{{f.e.btn}}</button></sc-if></div></sc-if>
-</sc-for>
-</div>
-<div class="pane"><div class="pane-col">
+</sc-for></sc-if>
 <sc-for list="{{st.cs}}" as="c" hint-placeholder-count="1">
 <sc-if value="{{c.top}}" hint-placeholder-val="{{true}}"><div class="pg-top"><button class="btn" type="button" data-variant="ghost"><svg class="ico" data-dir="back" aria-hidden="true"><use href="#i-chevron"></use></svg><span>{{c.back}}</span></button><button class="icon-btn" type="button" aria-label="More"><svg class="ico" aria-hidden="true"><use href="#i-more"></use></svg></button></div></sc-if>
 <article class="pg">
@@ -179,14 +185,6 @@ a{color:#155857}a:hover{color:#1F605F}
 </article>
 <sc-if value="{{c.hasActions}}" hint-placeholder-val="{{true}}"><div class="pg-actions"><sc-for list="{{c.acts}}" as="a" hint-placeholder-count="4"><button class="card-action" type="button" data-tone="{{a.tone}}"><svg class="ico" aria-hidden="true"><use href="#i-{{a.icon}}"></use></svg>{{a.label}}</button></sc-for></div></sc-if>
 </sc-for>
-<sc-if value="{{st.paneEmpty}}" hint-placeholder-val="{{false}}">
-<div class="pane-empty">
-<span class="empty-art"><svg class="ico" data-size="32" aria-hidden="true"><use href="#i-list"></use></svg></span>
-<h3>3 notes selected</h3>
-<p>Research them now, move them to another category, or archive them.</p>
-<div class="wait-btns"><button class="btn" type="button" data-variant="tonal" data-size="s"><svg class="ico" data-size="16" aria-hidden="true"><use href="#i-bolt"></use></svg><span>Research now</span></button><button class="btn" type="button" data-variant="outline" data-size="s"><svg class="ico" data-size="16" aria-hidden="true"><use href="#i-tag"></use></svg><span>Change category</span></button><button class="btn" type="button" data-variant="outline" data-size="s"><svg class="ico" data-size="16" aria-hidden="true"><use href="#i-archive"></use></svg><span>Archive</span></button></div>
-</div>
-</sc-if>
 </div></div>
 </div>
 </div>
@@ -393,22 +391,23 @@ class Component extends DCLogic {
       f.hasQuery = !!f.query; f.noQuery = !f.hasQuery;
       f.searchState = f.searchOff ? 'disabled' : (f.hasQuery ? 'focus' : '');
       f.catChip = { cat: f.cat || 'all', label: f.cat ? L[f.cat] : 'All categories', on: !!f.cat, hasIcon: !!f.cat };
-      f.hasRes = !!f.res;
+      f.hasRes = !!f.res; f.selNot = !f.selMode;
       f.e = Object.assign({ icon: 'pot', title: '', text: '', btn: '', v: 'primary' }, f.e);
       f.e.hasBtn = !!f.e.btn;
       if (f.selMode) f.groups.forEach((g) => g.rows.forEach((r) => { r.selm = true; }));
+      f.groups.forEach((g) => g.rows.forEach((r) => { r.selNot = !r.selm; }));
       return f;
     };
     const CAPS = [
-      'The list on the left, the opened card in its reading column. The AI comparison is a table at this width.',
-      'Filtered to Idea. The report keeps the reading column and scrolls on its own.',
-      'With rows selected, the right side offers the bulk actions instead of a card.',
-      'Base keeps its category sections. The English card shows that it is already in Notion.',
+      'One sidebar holds the navigation and the note history; the opened card has the rest. The AI comparison is a table at this width.',
+      'The filter button carries the count, and each filter is a chip that clears it. The report keeps the reading column and scrolls on its own.',
+      'With rows selected, the bulk actions take the place of Settings at the foot of the sidebar. The open card stays.',
+      'Base is a page of its own in the reading column. A row opens the card, with the way back to Base above it.',
     ];
     const idea = (title, sub, status, o) => row('idea', title, sub, status, o);
     const SPLIT = (o) => ({ n: o.n, name: o.name, cap: o.cap,
-      curNotes: o.base ? false : 'page', curBase: o.base ? 'page' : false,
-      fs: [list(o.f)], cs: o.c ? [card(Object.assign({ top: false }, o.c))] : [], paneEmpty: !o.c });
+      isNotes: !o.base, isBase: !!o.base,
+      fs: [list(o.f)], cs: o.c ? [card(Object.assign({ top: false }, o.c))] : [] });
     const withCur = (groups, title) => { groups.forEach((g) => g.rows.forEach((r) => { r.cur = r.title === title; })); return groups; };
     const selected = NOTES();
     selected[0].rows.slice(0, 3).forEach((r) => { r.checked = true; });
@@ -418,9 +417,8 @@ class Component extends DCLogic {
         { isDay: true, isCat: false, label: 'Yesterday', rows: [idea('Voice capture from the Action button', 'An idea for stockpot', 'ready', { cur: true })] },
         { isDay: true, isCat: false, label: 'This week', rows: [idea('A shared reading list for friends', 'From a chat with friends', 'researching'), idea('Offline-first sync', 'For the capture sheet', 'read'), idea('Highlights from the e-reader', 'Straight into notes', 'read')] },
       ] }, c: { key: 'idea' } }),
-      SPLIT({ n: '03', name: 'Multi-select', cap: CAPS[2], f: { title: '3 selected', selectBtn: false, selMode: true, groups: selected } }),
-      SPLIT({ n: '04', name: 'Base and a card', cap: CAPS[3], base: true, f: { title: 'Base', selectBtn: false, count: '36 kept', searchLabel: 'Search Base', filters: false, groups: withCur(BASE(), 'serendipity') },
-        c: { key: 'english', status: 'read', levelStates: ['ready', 'none', 'none'], actions: ['got', 'deeper', 'kept', 'inNotion', 'del'] } }),
+      SPLIT({ n: '03', name: 'Multi-select', cap: CAPS[2], f: { title: '3 selected', selectBtn: false, selMode: true, groups: selected }, c: { key: 'ai' } }),
+      SPLIT({ n: '04', name: 'Base', cap: CAPS[3], base: true, f: { title: 'Base', selectBtn: false, count: '36 kept', searchLabel: 'Search Base', filters: false, groups: BASE() } }),
     ];
     return {
       schemes: [

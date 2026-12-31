@@ -7,6 +7,7 @@ import { faker } from '@faker-js/faker'
 import { expect, test, type Page } from '@playwright/test'
 
 import { ownerServer, routeToAgentCommand } from './owner-server'
+import { sidebar } from './sidebar'
 
 const { origin, startServer, createOwner } = ownerServer(22)
 
@@ -82,7 +83,7 @@ test.describe('one card per note', () => {
 
 			await sheet.getByRole('button', { name: 'Research now', exact: true }).click()
 			await expect(page.getByText(`Researching ${term}`)).toBeVisible()
-			await page.getByRole('main').getByRole('link', { name: term }).click()
+			await sidebar(page).getByRole('link', { name: term }).click()
 
 			const headings = page.getByRole('heading', { level: 4 })
 
@@ -106,7 +107,7 @@ test.describe('one card per note', () => {
 		const first = await capture(page, 'Research now')
 
 		await first.getByRole('button', { name: 'Research now', exact: true }).click()
-		await page.getByRole('main').getByRole('link', { name: term }).click()
+		await sidebar(page).getByRole('link', { name: term }).click()
 		await expect(page.getByRole('heading', { level: 4 })).toHaveText(sections, { timeout: 20_000 })
 		showNotes(dataDir)
 
@@ -117,6 +118,6 @@ test.describe('one card per note', () => {
 		await expect(again.getByText('First in tomorrow’s digest', { exact: true })).toBeVisible()
 		await again.getByRole('button', { name: 'Save as repeat' }).click()
 		await expect(page.getByText(`Saved: ${term}`)).toBeVisible()
-		await expect(page.getByRole('main').getByRole('link', { name: term })).toHaveCount(2)
+		await expect(sidebar(page).getByRole('link', { name: term })).toHaveCount(2)
 	})
 })

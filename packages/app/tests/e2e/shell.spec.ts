@@ -5,6 +5,7 @@ import { faker } from '@faker-js/faker'
 import { expect, test, type Page } from '@playwright/test'
 
 import { ownerServer } from './owner-server'
+import { drawer, sidebar } from './sidebar'
 
 const { origin, startServer, createOwner, signIn } = ownerServer(3)
 
@@ -13,35 +14,31 @@ const sourceUrl = 'https://example.com/stockpot-fork'
 const password = faker.internet.password({ length: 16 })
 
 const pages = [
-	{ path: '/', current: 'Today' },
-	{ path: '/notes', current: 'Notes' },
-	{ path: '/base', current: 'Base' },
-	{ path: '/settings', current: 'Settings' },
+	{ path: '/', heading: 'Today', current: ['Today'] },
+	{ path: '/notes', heading: 'Notes', current: [] },
+	{ path: '/base', heading: 'Base', current: ['Base'] },
+	{ path: '/settings', heading: 'Settings', current: [] },
 ] as const
 
-/* Add opens the capture sheet over its page, so its navigation is checked once the sheet is closed. */
-const add = { path: '/add', current: 'Add' } as const
-
-const routes = [...pages, add] as const
+const routes = [...pages.map(({ path }) => path), '/add']
 
 const widths = [
-	{ width: 390, height: 844, items: ['Today', 'Notes', 'Add', 'Base', 'Settings'] },
-	{ width: 768, height: 1024, items: ['Add', 'Today', 'Notes', 'Base', 'Settings'] },
-	{ width: 1440, height: 900, items: ['Today', 'Notes', 'Base', 'Settings'] },
+	{ width: 390, height: 844 },
+	{ width: 768, height: 1024 },
+	{ width: 1440, height: 900 },
 ] as const
 
-/* The sidebar has no Add item (its button is "New note"), so on Add nothing there is current. */
-function marked(items: readonly string[], current: string) {
-	return items.includes(current) ? [current] : []
-}
+/** The sidebar's links, wherever this width keeps it. */
+async function openSidebar(page: Page) {
+	await expect(page.locator('astro-island[client="load"][ssr]')).toHaveCount(0)
 
-/* From 768 px Settings has its own section list beside the Digest pane, so only the main one is counted. */
-async function expectNavigation(page: Page, items: readonly string[], current: string) {
-	const navigation = page.getByRole('navigation', { name: 'Main', exact: true })
+	const menu = page.getByRole('button', { name: 'Open menu' })
 
-	await expect(navigation).toHaveCount(1)
-	await expect(navigation.getByRole('link')).toHaveText(items)
-	await expect(navigation.locator('[aria-current="page"]')).toHaveText(marked(items, current))
+	if (await menu.isVisible()) {
+		await menu.click()
+	}
+
+	return drawer(page).or(sidebar(page))
 }
 
 test.describe('app shell', () => {
@@ -68,60 +65,74 @@ test.describe('app shell', () => {
 			await signIn(page, password)
 		})
 
-		for (const { width, height, items } of widths) {
-			for (const { path, current } of pages) {
-				// From 768 px, /settings opens its Digest section beside the section list.
-				const heading = path === '/settings' && width >= 768 ? 'Digest' : current
-
+		for (const { width, height } of widths) {
+			for (const { path, heading, current } of pages) {
 				test(`shows one navigation on ${path} at ${width} px`, async ({ page }) => {
 					await page.setViewportSize({ width, height })
 					await page.goto(`${origin}${path}`)
+					await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+						// From 768 px, /settings opens its Digest section beside the section list.
+						path === '/settings' && width >= 768 ? 'Digest' : heading,
+					)
 
-					await expectNavigation(page, items, current)
-					await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+					const side = await openSidebar(page)
+					const navigation = side.getByRole('navigation')
+
+					await expect(side).toHaveCount(1)
+					await expect(navigation).toHaveCount(1)
+					await expect(navigation.getByRole('link')).toContainText(['New note', 'Today', 'Base'])
+					await expect(navigation.locator('[aria-current="page"]')).toHaveText([...current])
+					await expect(side.getByRole('link', { name: 'Settings', exact: true })).toBeVisible()
+
+					const overflow = await page.evaluate(
+						() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+					)
+
+					expect(overflow).toBe(0)
 				})
 			}
 
-			test(`opens the capture sheet on ${add.path} and shows one navigation at ${width} px`, async ({
-				page,
-			}) => {
+			test(`opens the capture sheet on /add at ${width} px`, async ({ page }) => {
 				await page.setViewportSize({ width, height })
-				await page.goto(`${origin}${add.path}`)
+				await page.goto(`${origin}/add`)
 
 				const sheet = page.getByRole('dialog', { name: 'New note' })
 
 				await expect(sheet).toBeVisible()
 				await page.keyboard.press('Escape')
 				await expect(sheet).toBeHidden()
-				await expectNavigation(page, items, add.current)
-				await expect(page.getByRole('heading', { level: 1 })).toHaveText(add.current)
+				await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add')
 			})
 		}
 
-		test('lists the source code link in the sidebar from 1440 px', async ({ page }) => {
-			await page.setViewportSize({ width: 1440, height: 900 })
-			await page.goto(`${origin}/settings`)
-
-			const link = page.getByRole('link', { name: 'Source code' })
-
-			await expect(link).toHaveCount(1)
-			await expect(link).toHaveAttribute('href', sourceUrl)
-			await expect(link).toBeVisible()
-		})
-
-		test('lists the source code link at the bottom of Settings below 1280 px', async ({ page }) => {
+		test('keeps the page clear of the top bar at 390 px', async ({ page }) => {
 			await page.setViewportSize({ width: 390, height: 844 })
-			await page.goto(`${origin}/settings`)
+			await page.goto(`${origin}/`)
 
-			const link = page.getByRole('link', { name: 'Source code' })
+			const bar = await page.getByRole('banner').boundingBox()
+			const heading = await page.getByRole('heading', { level: 1 }).boundingBox()
 
-			await expect(link).toHaveAttribute('href', sourceUrl)
-			await expect(link).toBeVisible()
-
-			const box = await link.boundingBox()
-
-			expect(box?.height).toBeGreaterThanOrEqual(44)
+			expect(heading?.y).toBeGreaterThan((bar?.y ?? 0) + (bar?.height ?? Number.NaN))
 		})
+
+		for (const { width, height, path } of [
+			{ width: 390, height: 844, path: '/settings' },
+			{ width: 1440, height: 900, path: '/settings/about' },
+		]) {
+			test(`links the source code from ${path} at ${width} px`, async ({ page }) => {
+				await page.setViewportSize({ width, height })
+				await page.goto(`${origin}${path}`)
+
+				const link = page.getByRole('link', { name: 'Source code' })
+
+				await expect(link).toHaveAttribute('href', sourceUrl)
+				await expect(link).toBeVisible()
+
+				const box = await link.boundingBox()
+
+				expect(box?.height).toBeGreaterThanOrEqual(44)
+			})
+		}
 
 		test('shows the offline banner only while the connection is marked offline', async ({
 			page,
@@ -155,18 +166,17 @@ test.describe('app shell', () => {
 			await page.goto(`${origin}/`)
 
 			await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
-			await expect(page.getByRole('navigation').getByRole('link')).toHaveText([
+			await page.getByRole('button', { name: 'Открыть меню' }).click()
+			await expect(page.getByRole('navigation').getByRole('link')).toContainText([
+				'Новая заметка',
 				'Сегодня',
-				'Заметки',
-				'Добавить',
 				'База',
-				'Настройки',
 			])
 		})
 	})
 
 	test.describe('signed out', () => {
-		for (const { path } of routes) {
+		for (const path of routes) {
 			test(`sends ${path} to sign-in`, async ({ page }) => {
 				await page.goto(`${origin}${path}`)
 

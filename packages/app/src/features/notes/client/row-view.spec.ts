@@ -10,7 +10,7 @@ import { ru } from '#/lib/i18n/ru'
 
 import { listStatuses, type NoteArchive, type NotesCategory } from '../shared/types'
 import type { NotesStrings } from './notes-controller.svelte'
-import { otherLook, rowView, statusLabels, type NotesListStrings } from './row-view'
+import { otherLook, rowState, rowView, statusLabels, type NotesListStrings } from './row-view'
 
 const technology: NotesCategory = { id: 1, name: 'Technology', color: 'tech', icon: 'tech' }
 
@@ -23,6 +23,17 @@ describe('a row of the notes list', () => {
 		)
 
 		expect(looks).toEqual([{ color: 'tech', icon: 'tech' }, otherLook, otherLook])
+	})
+
+	it('says the status, the flag and the lock in words', () => {
+		const labels = statusLabels(en.notes)
+
+		const states = [
+			{ status: 'read', flag: null, private: false } as const,
+			{ status: 'ready', flag: 'draft', private: true } as const,
+		].map((row) => rowState(row, labels, en.notes))
+
+		expect(states).toEqual(['Read', 'Ready, Draft, Private'])
 	})
 
 	it('shows the card’s sense, else where the note was seen, else nothing', () => {

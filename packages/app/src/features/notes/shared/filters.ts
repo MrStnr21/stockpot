@@ -59,6 +59,9 @@ export function readFilters(params: URLSearchParams, categoryIds: readonly numbe
 	}
 }
 
+/** The names the filters take in a URL. */
+export const filterParams: readonly string[] = ['status', 'categoryId', 'q']
+
 /** The URL parameters of these filters; an empty one is left out. */
 export function filtersToParams(filters: NoteFilters): URLSearchParams {
 	const params = new URLSearchParams()

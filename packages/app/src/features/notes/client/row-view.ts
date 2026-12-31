@@ -59,7 +59,22 @@ export function rowView(
 	}
 }
 
-/** Each status's label, as the badges and the filter chips show it. */
+/** The row's state in words, for screen readers and the tooltip: the row itself draws only marks. */
+export function rowState(
+	row: Pick<NoteRow, 'status' | 'flag' | 'private'>,
+	labels: Readonly<Record<NoteStatus, string>>,
+	strings: Pick<NotesListStrings, 'draft' | 'unsure' | 'private'>,
+): string {
+	return [
+		labels[row.status],
+		row.flag === null ? null : strings[row.flag],
+		row.private ? strings.private : null,
+	]
+		.filter((part) => part !== null)
+		.join(', ')
+}
+
+/** Each status's label, as the rows, the cards' badges and the filter show it. */
 export function statusLabels(strings: NotesListStrings): Readonly<Record<NoteStatus, string>> {
 	return {
 		new: strings.statusNew,

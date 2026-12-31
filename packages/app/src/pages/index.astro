@@ -37,12 +37,6 @@ const progress = progressOf(view.items)
 const now = new Date().toISOString()
 ---
 
-<Shell
-	title={strings.nav.today}
-	{locale}
-	current="today"
-	counts={{ today: progress.open, notes: null, base: null }}
-	aside
->
+<Shell title={strings.nav.today} {locale} current="today" todayCount={progress.open} aside>
 	<TodayIsland client:load initial={view} {locale} {now} />
 </Shell>

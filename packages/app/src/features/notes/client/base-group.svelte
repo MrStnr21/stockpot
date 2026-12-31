@@ -11,19 +11,17 @@
 	import type { BaseController } from './base-controller.svelte'
 	import BaseRow from './base-row.svelte'
 	import { canShowAll, groupView, type BaseStrings } from './base-view'
-	import type { CurrentNote } from './current-note.svelte'
 	import { rowView, type NotesListStrings } from './row-view'
 
 	interface Props {
 		group: BaseGroup
 		controller: BaseController
-		currentNote: CurrentNote
 		categories: ReadonlyMap<number, NotesCategory>
 		strings: BaseStrings
 		notesStrings: NotesListStrings
 	}
 
-	const { group, controller, currentNote, categories, strings, notesStrings }: Props = $props()
+	const { group, controller, categories, strings, notesStrings }: Props = $props()
 
 	const headingId = $props.id()
 
@@ -69,10 +67,6 @@
 				{row}
 				view={rowView(row, categories, notesStrings)}
 				privateLabel={notesStrings.private}
-				current={currentNote.current === row.id}
-				onopen={(event, id) => {
-					currentNote.click(event, id)
-				}}
 			/>
 		{/each}
 	</List>

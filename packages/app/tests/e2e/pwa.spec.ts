@@ -211,7 +211,7 @@ test.describe('installable app', () => {
 		await expect(page.locator('html')).toHaveAttribute('data-connection', 'offline')
 		await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 		await expect(page.getByRole('status')).toContainText('Server out of reach.')
-		await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
+		await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(3)
 		await expect(page.locator('body')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 		await expect(page.locator('body')).toHaveCSS('font-family', /Inter/u)
 	})

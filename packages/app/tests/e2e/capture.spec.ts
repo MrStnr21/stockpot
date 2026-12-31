@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test'
 import * as v from 'valibot'
 
 import { ownerServer, routeToAgentCommand } from './owner-server'
+import { sidebar } from './sidebar'
 
 const { origin, startServer, createOwner, signIn } = ownerServer(5)
 
@@ -44,7 +45,7 @@ async function technologyId(page: Page) {
 
 /* The note's row in the notes list, which shows a saved note without a reload. */
 function listedRow(page: Page, text: string) {
-	return page.getByRole('main').getByRole('link', { name: text })
+	return sidebar(page).getByRole('link', { name: text })
 }
 
 /* The sheet is an island hydrated when the browser is idle; until then N and Add do nothing new. */
@@ -52,7 +53,7 @@ async function waitForSheet(page: Page) {
 	await expect(page.locator('astro-island[client="idle"]:not([ssr])')).toHaveCount(1)
 }
 
-/* The notes list and the card pane inside it, hydrated, so the list hears about a save; and the sheet over it. */
+/* The sidebar and the card pane, hydrated, so the list hears about a save; and the sheet over it. */
 async function openNotes(page: Page) {
 	await page.goto(`${origin}/notes`)
 	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
@@ -154,11 +155,11 @@ test.describe('capture sheet', () => {
 	test.describe('at 390 px', () => {
 		test.use({ viewport: { width: 390, height: 844 } })
 
-		test('saves from the Add tab and undoes the save', async ({ page }) => {
+		test('saves from New note and undoes the save', async ({ page }) => {
 			const sheet = page.getByRole('dialog', { name: 'New note' })
 
 			await openNotes(page)
-			await page.getByRole('navigation').getByRole('link', { name: 'Add' }).click()
+			await page.getByRole('navigation').getByRole('link', { name: 'New note' }).click()
 			await sheet.getByRole('textbox', { name: 'Word, term or idea' }).fill('Idempotency')
 			await expect(sheet.getByRole('button', { name: 'Technology' })).toHaveAttribute(
 				'aria-pressed',

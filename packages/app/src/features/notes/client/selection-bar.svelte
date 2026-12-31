@@ -18,11 +18,11 @@
 	const { controller, strings, onmove }: Props = $props()
 </script>
 
-<!-- Phones only: it takes the tab bar's place; from `md` the right pane offers the same actions. -->
+<!-- It takes the place of the Settings link at the foot of the sidebar. -->
 <div
 	role="toolbar"
 	aria-label={strings.toolbarLabel}
-	class="fixed inset-x-0 bottom-0 z-10 grid min-h-[calc(--spacing(16)+env(safe-area-inset-bottom))] grid-cols-3 border-t border-line bg-surface px-2 pt-0.75 pb-[calc(--spacing(0.75)+env(safe-area-inset-bottom))] md:hidden"
+	class="grid grid-cols-3 border-t border-line bg-surface px-2 pt-0.75 pb-[calc(--spacing(0.75)+env(safe-area-inset-bottom))]"
 >
 	<CardAction
 		icon="bolt"

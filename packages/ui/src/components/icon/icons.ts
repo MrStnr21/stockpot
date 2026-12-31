@@ -23,6 +23,7 @@ export const iconNames = [
 	'english',
 	'external',
 	'film',
+	'filter',
 	'flag',
 	'flask',
 	'globe',
@@ -34,6 +35,7 @@ export const iconNames = [
 	'link',
 	'list',
 	'lock',
+	'menu',
 	'mic',
 	'minus',
 	'more',
@@ -139,6 +141,7 @@ export const icons: Record<IconName, readonly IconElement[]> = {
 		{ tag: 'rect', attrs: { x: 3.5, y: 4.5, width: 17, height: 15, rx: 2 } },
 		path('M7.5 4.5v15M16.5 4.5v15M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4'),
 	],
+	filter: [path('M4 7h16M7 12h10M10 17h4')],
 	flag: [path('M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11')],
 	flask: [
 		path(
@@ -182,6 +185,7 @@ export const icons: Record<IconName, readonly IconElement[]> = {
 		{ tag: 'rect', attrs: { x: 5, y: 10.5, width: 14, height: 10, rx: 2 } },
 		path('M8 10.5V7.5a4 4 0 0 1 8 0v3'),
 	],
+	menu: [path('M4 7.5h16M4 12h16M4 16.5h10')],
 	mic: [
 		{ tag: 'rect', attrs: { x: 9, y: 3.5, width: 6, height: 11, rx: 3 } },
 		path('M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5'),

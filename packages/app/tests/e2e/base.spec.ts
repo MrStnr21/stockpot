@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { ownerServer } from './owner-server'
 import { seedCards } from './seed-cards'
+import { sidebar } from './sidebar'
 
 const { origin, startServer, createOwner } = ownerServer(9)
 
@@ -34,9 +35,9 @@ async function keep(page: Page, id: number | undefined) {
 	expect(response.status()).toBe(200)
 }
 
-/** Opens Base once its islands have hydrated: the list and the card pane. */
-async function openBase(page: Page, search = '') {
-	await page.goto(`${origin}/base${search}`)
+/** Opens Base once its islands have hydrated: the sidebar and the list. */
+async function openBase(page: Page) {
+	await page.goto(`${origin}/base`)
 	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
 }
 
@@ -84,6 +85,14 @@ async function matchPhone(page: Page, scheme: Scheme) {
 	await attach(page, `390-${scheme}-09`)
 }
 
+/** Frame 04: Base in the reading column beside the sidebar. */
+async function matchWide(page: Page, scheme: Scheme) {
+	await page.emulateMedia({ colorScheme: scheme })
+	await openBase(page)
+	await expect(sectionHeadings(page)).toHaveCount(4)
+	await attach(page, `${page.viewportSize()?.width}-${scheme}-04`)
+}
+
 test.describe('Base', () => {
 	let ids: Map<string, number>
 	let stopServer: (() => Promise<void>) | null = null
@@ -93,14 +102,6 @@ test.describe('Base', () => {
 			// oxlint-disable-next-line no-await-in-loop -- One keep after the other, as a person taps them.
 			await keep(page, ids.get(key))
 		}
-	}
-
-	/** Frame 04: Base beside an opened card, its row current. */
-	async function matchWide(page: Page, scheme: Scheme) {
-		await page.emulateMedia({ colorScheme: scheme })
-		await openBase(page, `?note=${ids.get('02')}`)
-		await expect(rowLink(page, 'Bun')).toHaveAttribute('aria-current', 'true')
-		await attach(page, `${page.viewportSize()?.width}-${scheme}-04`)
 	}
 
 	test.beforeEach(async ({ page }) => {
@@ -133,7 +134,7 @@ test.describe('Base', () => {
 
 		await rowLink(page, 'Bun').click()
 		await expect(page).toHaveURL(`${origin}/notes/${ids.get('02')}?from=base`)
-		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(1)
+		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
 		await expect(
 			page.getByRole('main').getByRole('link', { name: 'Base', exact: true }),
 		).toHaveAttribute('href', '/base')
@@ -183,23 +184,30 @@ test.describe('Base', () => {
 		await expect(searchField(page)).toHaveValue('')
 	})
 
-	test('opens a kept card beside Base and removes its row when un-kept at 1440 px', async ({
+	test('opens a kept card from Base, drops its row when un-kept, and keeps older links at 1440 px', async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1440, height: 900 })
 		await keepAll(page)
-		await openBase(page, `?note=${ids.get('01')}`)
+		await openBase(page)
+		await rowLink(page, 'serendipity').click()
 
-		const pane = page.locator('main aside')
+		const cardUrl = `${origin}/notes/${ids.get('01')}?from=base`
 
-		await expect(pane.getByRole('heading', { level: 2 })).toHaveText('serendipity')
-		await expect(rowLink(page, 'serendipity')).toHaveAttribute('aria-current', 'true')
+		await expect(page).toHaveURL(cardUrl)
+		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+		await expect(sidebar(page).getByRole('link', { name: 'serendipity' })).toHaveAttribute(
+			'aria-current',
+			'true',
+		)
+		await page.getByRole('button', { name: 'Kept' }).click()
+		await expect(page.getByRole('button', { name: 'Keep' })).toBeVisible()
+		await page.getByRole('main').getByRole('link', { name: 'Base', exact: true }).click()
 
-		await pane.getByRole('button', { name: 'Kept' }).click()
-
-		await expect(rowLink(page, 'serendipity')).toHaveCount(0)
-		await expect(pane.getByRole('button', { name: 'Keep' })).toBeVisible()
 		await expect(sectionHeadings(page)).toHaveText(['AI', 'Technology', 'Concept'])
+
+		await page.goto(`${origin}/base?note=${ids.get('01')}`)
+		await expect(page).toHaveURL(cardUrl)
 	})
 
 	test('matches the Base boards at 390 px in both schemes', async ({ page }) => {
@@ -209,18 +217,14 @@ test.describe('Base', () => {
 		await matchPhone(page, 'dark')
 	})
 
-	test('matches the Base board beside an opened card at 768 px in both schemes', async ({
-		page,
-	}) => {
+	test('matches the Base board at 768 px in both schemes', async ({ page }) => {
 		await page.setViewportSize({ width: 768, height: 1024 })
 		await keepAll(page)
 		await matchWide(page, 'light')
 		await matchWide(page, 'dark')
 	})
 
-	test('matches the Base board beside an opened card at 1440 px in both schemes', async ({
-		page,
-	}) => {
+	test('matches the Base board at 1440 px in both schemes', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 })
 		await keepAll(page)
 		await matchWide(page, 'light')

@@ -75,6 +75,7 @@ a{color:#155857}a:hover{color:#1F605F}
 <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14zM5 19l7-7"></path></symbol>
 <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3.75h5M10.5 3.75v5.5L5.2 18.1a1.5 1.5 0 0 0 1.3 2.4h11a1.5 1.5 0 0 0 1.3-2.4L13.5 9.25v-5.5M7.5 14.5h9"></path></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L9 19l-5 1 1-5zM13.5 6.5l4 4"></path></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h16M4 16.5h10"></path></symbol>
 </svg>
 
 <header class="b-head">
@@ -96,6 +97,7 @@ a{color:#155857}a:hover{color:#1F605F}
 <span class="b-state-label">{{st.n}} · {{st.name}}</span>
 <p class="s-cap">{{st.cap}}</p>
 <div class="frame" data-device="phone" data-len="{{st.len}}">
+<header class="topbar"><button class="icon-btn" type="button" aria-label="Open menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></button><button class="icon-btn" type="button" aria-label="New note"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg></button></header>
 <div class="ph-page has-tabs"><sc-for list="{{st.pgs}}" as="pg" hint-placeholder-count="1">
 <sc-if value="{{pg.top}}" hint-placeholder-val="{{true}}"><div class="pg-top"><button class="btn" type="button" data-variant="ghost"><svg class="ico" data-dir="back" aria-hidden="true"><use href="#i-chevron"></use></svg><span>{{pg.back}}</span></button><sc-if value="{{pg.hasAction}}" hint-placeholder-val="{{false}}"><button class="btn" type="button" data-variant="ghost" data-size="s">{{pg.action}}</button></sc-if></div></sc-if>
 <sc-if value="{{pg.hasCrumb}}" hint-placeholder-val="{{false}}"><p class="crumb"><svg class="ico" data-dir="back" aria-hidden="true"><use href="#i-chevron"></use></svg>{{pg.crumb}}</p></sc-if>
@@ -130,13 +132,6 @@ a{color:#155857}a:hover{color:#1F605F}
 </sc-for>
 </div>
 </sc-for></div>
-<div class="ph-nav"><nav class="tabbar" aria-label="Main">
-<a class="tab" href="#today"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sun"></use></svg><span class="tab-badge">4</span></span>Today</a>
-<a class="tab" href="#notes"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-list"></use></svg></span>Notes</a>
-<a class="tab" href="#add" data-add="true"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-plus"></use></svg></span>Add</a>
-<a class="tab" href="#base"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-bookmark"></use></svg></span>Base</a>
-<a class="tab" href="#settings" aria-current="page"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sliders"></use></svg></span>Settings</a>
-</nav></div>
 <sc-if value="{{st.alert}}" hint-placeholder-val="{{false}}">
 <div class="scrim"></div>
 <div class="dlg-alert" role="alertdialog" aria-label="Delete Technology">

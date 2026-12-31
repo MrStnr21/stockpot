@@ -35,15 +35,18 @@ a{color:#155857}a:hover{color:#1F605F}
 <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8.5" y="3" width="7" height="4" rx="1"></rect><path d="M15.5 5h1.75A1.75 1.75 0 0 1 19 6.75v12.5A1.75 1.75 0 0 1 17.25 21H6.75A1.75 1.75 0 0 1 5 19.25V6.75A1.75 1.75 0 0 1 6.75 5H8.5"></path></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.66.5l2.83-2.83a4 4 0 0 0-5.66-5.66l-1.06 1.06M14 10.5a4 4 0 0 0-5.66-.5l-2.83 2.83a4 4 0 0 0 5.66 5.66l1.06-1.06"></path></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"></path></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h16M4 16.5h10"></path></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01"></path></symbol>
 </svg>
 
 <header class="b-head">
 <div>
 <p class="b-kicker">stockpot kit · 08</p>
 <h1 class="b-title">Navigation</h1>
-<p class="b-lede">Sheet carries capture: the note, where you saw it, the suggested categories, Private, and the two buttons. TabBar is the phone's way around; at 768 and up it becomes a side rail, drawn with those screens. SearchField filters Notes and Base.</p>
+<p class="b-lede">Sheet carries capture: the note, where you saw it, the suggested categories, Private, and the two buttons. The top bar leads to the sidebar on phones and tablets. SearchField filters Notes and Base.</p>
 </div>
-<span class="b-tag">Sheet over a 36% scrim · tab bar 64 px + home indicator</span>
+<span class="b-tag">Sheet over a 36% scrim · top bar 56 px</span>
 </header>
 
 <div class="b-schemes">
@@ -93,28 +96,16 @@ a{color:#155857}a:hover{color:#1F605F}
 </div>
 </div>
 
-<h2 class="b-h" style="margin-top: 18px">TabBar</h2>
+<h2 class="b-h" style="margin-top: 18px">Top bar</h2>
 <div class="b-state">
-<span class="b-state-label">Default · Today, 7 cards waiting</span>
-<nav class="tabbar" aria-label="Main">
-<a class="tab" href="#today" aria-current="page"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sun"></use></svg><span class="tab-badge">7</span></span>Today</a>
-<a class="tab" href="#notes"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-list"></use></svg></span>Notes</a>
-<a class="tab" href="#add" data-add="true"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-plus"></use></svg></span>Add</a>
-<a class="tab" href="#base"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-bookmark"></use></svg></span>Base</a>
-<a class="tab" href="#settings"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sliders"></use></svg></span>Settings</a>
-</nav>
+<span class="b-state-label">Default · below 1024 px</span>
+<header class="topbar" data-inline="true"><button class="icon-btn" type="button" aria-label="Open menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></button><button class="icon-btn" type="button" aria-label="New note"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg></button></header>
 </div>
 <div class="b-state">
-<span class="b-state-label">Pressed · Notes, then Add</span>
-<nav class="tabbar" aria-label="Main">
-<a class="tab" href="#today" aria-current="page"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sun"></use></svg><span class="tab-badge">7</span></span>Today</a>
-<a class="tab" href="#notes" data-state="pressed"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-list"></use></svg></span>Notes</a>
-<a class="tab" href="#add" data-add="true" data-state="pressed"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-plus"></use></svg></span>Add</a>
-<a class="tab" href="#base"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-bookmark"></use></svg></span>Base</a>
-<a class="tab" href="#settings"><span class="tab-ico"><svg class="ico" data-size="24" aria-hidden="true"><use href="#i-sliders"></use></svg></span>Settings</a>
-</nav>
+<span class="b-state-label">On a card opened from Base</span>
+<header class="topbar" data-inline="true"><button class="icon-btn" type="button" aria-label="Open menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></button><button class="btn" type="button" data-variant="ghost" data-size="s"><svg class="ico" style="transform: scaleX(-1)" data-size="16" aria-hidden="true"><use href="#i-chevron"></use></svg><span>Base</span></button><button class="icon-btn" type="button" aria-label="More" style="margin-left: auto"><svg class="ico" aria-hidden="true"><use href="#i-more"></use></svg></button><button class="icon-btn" type="button" aria-label="New note"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg></button></header>
 </div>
-<p class="b-note">The tab bar has no disabled or loading state: a screen that is still loading shows its own skeleton. The badge counts unread cards in today's digest.</p>
+<p class="b-note">The menu opens the sidebar as a drawer; the plus opens New note. From 1024 px the sidebar stays on the page and the bar goes.</p>
 </div>
 
 <div class="b-stack" style="gap: 18px">

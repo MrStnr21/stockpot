@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test'
 import * as v from 'valibot'
 
 import { ownerServer, routeToAgentCommand } from './owner-server'
+import { sidebar } from './sidebar'
 
 const { origin, startServer, createOwner } = ownerServer(6)
 
@@ -69,8 +70,8 @@ async function holdJobRunner(page: Page) {
 }
 
 /**
- * The list and the card pane inside it are islands loaded with the page; until they hydrate, Select
- * and the chips do nothing.
+ * The sidebar with the list and the card pane are islands loaded with the page; until they hydrate, Select
+ * and the filter do nothing.
  */
 async function openNotes(page: Page) {
 	await page.goto(`${origin}/notes`)
@@ -78,7 +79,21 @@ async function openNotes(page: Page) {
 }
 
 function rows(page: Page) {
-	return page.getByRole('main').getByRole('listitem')
+	return sidebar(page).getByRole('listitem')
+}
+
+function toolbar(page: Page) {
+	return page.getByRole('toolbar', { name: 'Selected notes' })
+}
+
+/** Picks a status in the filter panel and closes it with Escape. */
+async function filterBy(page: Page, status: RegExp) {
+	const toggle = page.getByRole('button', { name: 'Filter notes' })
+
+	await toggle.click()
+	await page.getByRole('group', { name: 'Status' }).getByRole('button', { name: status }).click()
+	await page.keyboard.press('Escape')
+	await expect(page.getByRole('button', { name: 'Filter notes, 1 active' })).toBeFocused()
 }
 
 test.describe('notes list', () => {
@@ -115,8 +130,7 @@ test.describe('notes list', () => {
 
 		await openNotes(page)
 
-		const today = page
-			.getByRole('main')
+		const today = sidebar(page)
 			.locator('section')
 			.filter({ has: page.getByRole('heading', { level: 2, name: 'Today' }) })
 
@@ -136,14 +150,12 @@ test.describe('notes list', () => {
 
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 selected')
 
-		const toolbar = page.getByRole('toolbar', { name: 'Selected notes' })
-
 		const answered = page.waitForResponse(
 			(response) =>
 				response.url() === `${origin}/api/notes/research` && response.request().method() === 'POST',
 		)
 
-		await toolbar.getByRole('button', { name: 'Research now' }).click()
+		await toolbar(page).getByRole('button', { name: 'Research now' }).click()
 
 		const response = await answered
 
@@ -157,10 +169,10 @@ test.describe('notes list', () => {
 				expect(page.getByRole('link', { name: text })).toContainText('Queued'),
 			),
 		)
-		await expect(toolbar).toBeHidden()
+		await expect(toolbar(page)).toBeHidden()
 		expect(await Promise.all(picked.map(async ({ id }) => statusOf(page, id)))).not.toContain('new')
 
-		await page.getByRole('button', { name: /^Queued/u }).click()
+		await filterBy(page, /^Queued/u)
 
 		await expect(rows(page)).toHaveCount(2)
 		await expect(rows(page)).toContainText(picked.map(({ text }) => text).toReversed())
@@ -191,7 +203,7 @@ test.describe('notes list', () => {
 		await expect(rows(page)).toHaveCount(3)
 	})
 
-	test('archives a selected note from the pane at 1440 px', async ({ page }) => {
+	test('archives a selected note at 1440 px', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 })
 
 		const kept = await addNote(page, noteText())
@@ -201,13 +213,13 @@ test.describe('notes list', () => {
 		await page.getByRole('button', { name: 'Select', exact: true }).click()
 		await page.getByRole('checkbox', { name: archived.text }).click()
 
-		await expect(page.getByText('1 note selected')).toBeVisible()
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 selected')
 
-		await page.getByRole('button', { name: 'Archive' }).click()
+		await toolbar(page).getByRole('button', { name: 'Archive' }).click()
 
 		await expect(page.getByRole('link', { name: archived.text })).toContainText('Archived')
 
-		await page.getByRole('button', { name: /^New/u }).click()
+		await filterBy(page, /^New/u)
 
 		await expect(page.getByRole('link', { name: archived.text })).toHaveCount(0)
 		await expect(page.getByRole('link', { name: kept.text })).toBeVisible()
@@ -233,5 +245,21 @@ test.describe('notes list', () => {
 
 		await expect(page.getByRole('link', { name: text })).toBeVisible()
 		expect(loads).toEqual([])
+	})
+
+	test('shows what matches nothing and clears the filters at 1440 px', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 })
+
+		const note = await addNote(page, noteText())
+
+		await page.goto(`${origin}/notes?status=failed&note=${note.id}`)
+		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+		await expect(page.getByText('No notes match these filters')).toBeVisible()
+
+		await page.getByRole('button', { name: 'Remove filter: Failed' }).click()
+
+		await expect(rows(page)).toHaveCount(1)
+		await expect(page).toHaveURL(`${origin}/notes?note=${note.id}`)
+		await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(note.text)
 	})
 })

@@ -12,7 +12,6 @@ import type { BaseApi, GroupKey } from './base-api'
 import {
 	appended,
 	baseEmpty,
-	drawnRows,
 	groupRows,
 	searchAnswered,
 	searchStarted,
@@ -60,9 +59,6 @@ export class BaseController {
 
 	declare public readonly empty: BaseEmpty | null
 
-	/** The rows in the order they are drawn, for the arrow keys. */
-	declare public readonly drawnRows: readonly NoteRow[]
-
 	readonly #api: BaseApi
 	readonly #strings: BaseControllerOptions['strings']
 	readonly #signIn: () => void
@@ -82,7 +78,6 @@ export class BaseController {
 
 		this.showsSearch = $derived(showsSearch(this.search))
 		this.empty = $derived(baseEmpty(this.overview, this.search))
-		this.drawnRows = $derived(drawnRows(this.overview, this.expanded, this.search))
 	}
 
 	/** The rows a group draws: all its pages once expanded, else its preview. */

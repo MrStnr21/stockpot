@@ -67,7 +67,7 @@ test.describe('a deeper level when every category is deleted', () => {
 		unfileNotes(server.dataDir, id)
 		await deleteEveryCategory(page)
 		await page.goto(`${origin}/notes/${id}`)
-		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(1)
+		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
 	})
 
 	test.afterEach(async () => {

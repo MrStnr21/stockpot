@@ -5,15 +5,7 @@ import { describe, expect, it } from 'bun:test'
 import { listedNoteFactory, notesPageFactory } from '#tests/factories/listed-notes'
 
 import type { BaseOverview, NoteRow } from '../shared/types'
-import {
-	appended,
-	baseEmpty,
-	drawnRows,
-	searchAnswered,
-	searchStarted,
-	type BaseSearch,
-	type ExpandedGroups,
-} from './base-state'
+import { appended, baseEmpty, searchAnswered, searchStarted, type BaseSearch } from './base-state'
 
 function ids(rows: readonly NoteRow[]) {
 	return rows.map(({ id }) => id)
@@ -62,19 +54,6 @@ describe('base state', () => {
 			[tech[1].id],
 			[tech[1].id, tech[2].id],
 		])
-	})
-
-	it('draws the groups, with an expanded group’s pages, until a search answers', () => {
-		const expanded: ExpandedGroups = new Map([
-			[2, { rows: [...tech, ...tech], nextCursor: null, isLoading: false }],
-		])
-
-		const loading = searchStarted(null, 'run')
-
-		expect([
-			ids(drawnRows(overview, expanded, loading)),
-			ids(drawnRows(overview, expanded, answered)),
-		]).toEqual([[...ids(tech), ...ids(tech), ...ids(loose)], [tech[0].id]])
 	})
 
 	it('tells an empty Base from a search that found nothing', () => {

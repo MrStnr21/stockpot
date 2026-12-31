@@ -24,6 +24,13 @@ function page(notes: readonly NoteRow[], nextCursor: string | null = null) {
 	return notesPageFactory.build({ notes: [...notes], nextCursor, total: notes.length })
 }
 
+/** The rows in the order the page draws them: the results, or every group's rows. */
+function drawnRows(base: BaseController) {
+	return base.showsSearch
+		? (base.search?.rows ?? [])
+		: base.overview.groups.flatMap(({ categoryId }) => base.rowsOf(categoryId))
+}
+
 describe('BaseController', () => {
 	let requests: NotesFetch
 	let signIns: number
@@ -71,7 +78,7 @@ describe('BaseController', () => {
 
 	describe('the overview', () => {
 		it('draws every group’s preview in order, with nothing loading', () => {
-			expect([ids(controller.drawnRows), controller.empty, requests.calls.length]).toEqual([
+			expect([ids(drawnRows(controller)), controller.empty, requests.calls.length]).toEqual([
 				[...ids(tech), ...ids(loose)],
 				null,
 				0,
@@ -103,13 +110,15 @@ describe('BaseController', () => {
 		it('shows the results in place of the groups once they answer', () => {
 			search('run')
 
-			expect(ids(controller.drawnRows)).toEqual([...ids(tech), ...ids(loose)])
+			expect(ids(drawnRows(controller))).toEqual([...ids(tech), ...ids(loose)])
 
 			requests.call(0).answer(page([tech[1]]))
 
-			expect([controller.showsSearch, ids(controller.drawnRows), controller.search?.total]).toEqual(
-				[true, [tech[1].id], 1],
-			)
+			expect([
+				controller.showsSearch,
+				ids(drawnRows(controller)),
+				controller.search?.total,
+			]).toEqual([true, [tech[1].id], 1])
 		})
 
 		it('drops the answer to an older search that arrives last', () => {
@@ -118,7 +127,7 @@ describe('BaseController', () => {
 			requests.call(1).answer(page([tech[0]]))
 			requests.call(0).answer(page(loose))
 
-			expect([ids(controller.drawnRows), requests.call(0).signal?.aborted]).toEqual([
+			expect([ids(drawnRows(controller)), requests.call(0).signal?.aborted]).toEqual([
 				[tech[0].id],
 				true,
 			])
@@ -153,7 +162,7 @@ describe('BaseController', () => {
 			controller.loadMoreResults().catch(() => null)
 			requests.call(1).answer(page([tech[0], tech[1]]))
 
-			expect([searchOf(requests.call(1).url), ids(controller.drawnRows)]).toEqual([
+			expect([searchOf(requests.call(1).url), ids(drawnRows(controller))]).toEqual([
 				{ q: 'run', cursor: 'next' },
 				[tech[0].id, tech[1].id],
 			])
@@ -226,7 +235,7 @@ describe('BaseController', () => {
 			requests.last('/api/base/notes').answer(page([tech[2]]))
 			requests.call(2).answer(page([tech[1]]))
 
-			expect([controller.search?.query, ids(controller.drawnRows)]).toEqual(['bun', [tech[2].id]])
+			expect([controller.search?.query, ids(drawnRows(controller))]).toEqual(['bun', [tech[2].id]])
 		})
 
 		it('stops showing a group that has nothing kept any more', () => {
@@ -254,7 +263,7 @@ describe('BaseController', () => {
 
 			expect([
 				controller.toasts.current?.title,
-				ids(controller.drawnRows),
+				ids(drawnRows(controller)),
 				controller.search?.isLoading,
 			]).toEqual([loadFailedToast, [tech[0].id], false])
 		})

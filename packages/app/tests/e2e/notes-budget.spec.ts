@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { ownerServer } from './owner-server'
 import { seedNotes } from './seed-notes'
+import { sidebar } from './sidebar'
 
 const { origin, startServer, createOwner } = ownerServer(7)
 
@@ -47,7 +48,7 @@ async function timePage(page: Page, path: string) {
 }
 
 function rows(page: Page) {
-	return page.getByRole('main').getByRole('listitem')
+	return sidebar(page).getByRole('listitem')
 }
 
 test.describe('notes list and Base with 1,000 notes', () => {
@@ -93,7 +94,7 @@ test.describe('notes list and Base with 1,000 notes', () => {
 
 		await expect(rows(page)).toHaveCount(100)
 
-		const titles = await rows(page).locator('.text-list-title').allInnerTexts()
+		const titles = await rows(page).getByRole('link').allInnerTexts()
 
 		expect(new Set(titles).size).toBe(titles.length)
 	})

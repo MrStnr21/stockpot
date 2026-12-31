@@ -36,7 +36,7 @@ and the [design canvas](../design-canvas/README.md).
   each named export selects a board row or state group through `args`. Render each demo in both
   schemes with `packages/ui/src/book/scheme-panels.svelte`.
 
-- **App-wide components** that combine primitives (the tab bar, an empty state) live in
+- **App-wide components** that combine primitives (such as the offline page's navigation) live in
   `src/components/`.
 - **Feature components** live in their feature, in `client/` or at the feature root. Follow the
   [dependency rules](../architecture.md#dependency-rules): a `.svelte` file or client script

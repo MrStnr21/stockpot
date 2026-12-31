@@ -192,17 +192,16 @@
 	--text-field-label--line-height: 18px;
 	--text-field-label--font-weight: 600;
 	--spacing-sheet-max: 560px;
-	--text-tab-badge: 10px;
-	--text-tab-badge--line-height: 14px;
-	--text-tab-badge--font-weight: 700;
-	--blur-tab-bar: 20px;
-	--opacity-tab-bar: 88%;
-	--spacing-rail: 88px;
-	--spacing-sidebar: 264px;
+	--text-count-badge: 10px;
+	--text-count-badge--line-height: 14px;
+	--text-count-badge--font-weight: 700;
+	--spacing-sidebar: 304px;
+	/* The sidebar as a drawer: it leaves a strip of the page to tap. */
+	--spacing-drawer: min(352px, 88vw);
+	--spacing-topbar: calc(56px + env(safe-area-inset-top));
 	--spacing-aside: 300px;
 	--spacing-column: 680px;
 	--spacing-list: 300px;
-	--spacing-list-wide: 400px;
 	/* One row of Google Search suggestions under a card's sources. */
 	--spacing-suggestions: 3.5rem;
 	/* An opened card lays its comparison out as a table from this width of its own (the boards' 560 px). */

@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * Opening a note beside the list (768 and wider, WEB-5 decision 8): which clicks open it in the pane,
- * which row the arrow keys move to, and the `note` parameter that keeps the open note in the URL.
+ * Opening a note from the sidebar: which clicks open it in the pane of /notes (768 and wider), where
+ * the others lead, which row the arrow keys move to, and the URL that keeps the open note.
  */
+
+import { filterParams } from '../shared/filters'
 
 /** The parts of a click that decide where a row link opens. */
 export interface RowClick {
@@ -15,11 +17,24 @@ export interface RowClick {
 	readonly altKey: boolean
 }
 
-/** A plain primary click on a wide screen opens the card beside the list; any other keeps the link's own behaviour. */
-export function opensInPane(click: RowClick, isWide: boolean): boolean {
+/** A primary click without a modifier key; any other is left to the browser. */
+export function isPlainClick(click: RowClick): boolean {
 	const modified = click.metaKey || click.ctrlKey || click.shiftKey || click.altKey
 
-	return isWide && click.button === 0 && !modified
+	return click.button === 0 && !modified
+}
+
+/** A plain primary click on a wide screen opens the card beside the list; any other keeps the link's own behaviour. */
+export function opensInPane(click: RowClick, isWide: boolean): boolean {
+	return isWide && isPlainClick(click)
+}
+
+/**
+ * Where a row leads from a page without the pane, with the list's filters kept: /notes with its pane
+ * on a wide screen, the note's own page on a narrow one.
+ */
+export function rowHref(id: number, filters: string, isWide: boolean): string {
+	return isWide ? `/notes${withNote(filters, id)}` : `/notes/${id}${filters}`
 }
 
 /** The row an arrow key moves to from row `from`, in the order the rows are drawn; `null` at the ends. */
@@ -42,9 +57,9 @@ export function noteLink(id: number, from?: NoteFrom): string {
 	return from === undefined ? `/notes/${id}` : `/notes/${id}?from=${from}`
 }
 
-/** The note a row link opens, from its `/notes/<id>` address (or `?from=base`); `null` for any other link. */
+/** The note a row link opens, from its `/notes/<id>` address; `null` for any other link. */
 export function noteIdOfLink(href: string | null): number | null {
-	const id = /^\/notes\/(?<id>[1-9]\d{0,14})(?:\?from=base)?$/u.exec(href ?? '')?.groups?.id
+	const id = /^\/notes\/(?<id>[1-9]\d{0,14})$/u.exec(href ?? '')?.groups?.id
 
 	return id === undefined ? null : Number(id)
 }
@@ -66,17 +81,33 @@ export function withNote(search: string, id: number | null): string {
 	return query === '' ? '' : `?${query}`
 }
 
-/** A new filters search that keeps the open note of the current one. */
-export function keepNote(search: string, current: string): string {
-	const id = Number(new URLSearchParams(current).get(noteParam))
+/** A new filters search in place of the filters of the current one; every other parameter stays. */
+export function withFilters(filters: string, current: string): string {
+	const params = new URLSearchParams(filters)
 
-	return Number.isInteger(id) && id > 0 ? withNote(search, id) : search
+	for (const [name, value] of new URLSearchParams(current)) {
+		if (!filterParams.includes(name)) {
+			params.append(name, value)
+		}
+	}
+
+	const query = params.toString()
+
+	return query === '' ? '' : `?${query}`
 }
 
-/** Puts the filters' search into the page's URL; the note open beside the list stays open. */
-export function replaceFiltersUrl(search: string): void {
+function replaceSearch(search: string) {
 	const { history, location } = globalThis
-	const kept = keepNote(search, location.search)
 
-	history.replaceState(history.state, '', `${location.pathname}${kept}${location.hash}`)
+	history.replaceState(history.state, '', `${location.pathname}${search}${location.hash}`)
+}
+
+/** Puts the filters' search into the page's URL; what else the URL says stays. */
+export function replaceFiltersUrl(filters: string): void {
+	replaceSearch(withFilters(filters, globalThis.location.search))
+}
+
+/** Puts the note open beside the list into the page's URL, next to the filters. */
+export function replaceNoteUrl(id: number): void {
+	replaceSearch(withNote(globalThis.location.search, id))
 }

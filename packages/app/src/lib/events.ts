@@ -13,6 +13,11 @@ import * as v from 'valibot'
  */
 export const notesChangedEvent = 'stockpot:notes-changed'
 
+/** Announces `notesChangedEvent` from an island that does not listen to it. */
+export function announceNotesChanged(): void {
+	globalThis.dispatchEvent(new Event(notesChangedEvent))
+}
+
 /** Announces `notesChangedEvent` and remembers, for the length of the dispatch, that it is its own. */
 export class NotesAnnouncer {
 	#own = false

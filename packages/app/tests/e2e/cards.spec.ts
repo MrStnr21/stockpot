@@ -8,6 +8,7 @@ import * as v from 'valibot'
 import { firstLevelJob, frames, type Frame } from './card-board'
 import { ownerServer } from './owner-server'
 import { categoryIdOf, seedCards } from './seed-cards'
+import { sidebar } from './sidebar'
 
 const { origin, startServer, createOwner } = ownerServer(8)
 
@@ -20,10 +21,10 @@ const password = faker.internet.password({ length: 16 })
  * research job fails because the server has no engine configured.
  */
 
-/** Opens a card on its own page once its island has hydrated. */
+/** Opens a card on its own page once it and the sidebar have hydrated. */
 async function openCard(page: Page, id: number | undefined) {
 	await page.goto(`${origin}/notes/${id}`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(1)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
 }
 
 /** Opens the list with a note's card beside it, once both islands have hydrated. */
@@ -48,7 +49,7 @@ async function checkFrame(page: Page, frame: Frame, id: number | undefined) {
 
 	for (const text of frame.texts) {
 		// oxlint-disable-next-line no-await-in-loop -- Each text of the frame, one after the other.
-		await expect(page.getByText(text, { exact: false }).first()).toBeVisible()
+		await expect(page.getByRole('main').getByText(text, { exact: false }).first()).toBeVisible()
 	}
 
 	// Nothing on a card may make the page scroll sideways.
@@ -61,7 +62,7 @@ async function checkFrame(page: Page, frame: Frame, id: number | undefined) {
 
 /** A note's row in the list, by its title. */
 function rowLink(page: Page, title: string) {
-	return page.getByRole('region', { name: 'Notes' }).getByRole('link', { name: title })
+	return sidebar(page).getByRole('link', { name: title })
 }
 
 async function attach(page: Page, name: string) {
@@ -143,7 +144,7 @@ test.describe('opened cards', () => {
 
 		await rowLink(page, 'Ollama').click()
 
-		const pane = page.locator('main aside')
+		const pane = page.getByRole('main')
 
 		const alternative = pane
 			.locator('section', { hasText: 'Against the alternatives' })
@@ -174,7 +175,7 @@ test.describe('opened cards', () => {
 		await openPane(page, '')
 
 		const cardUrl = `${origin}/api/notes/${ids.get('03')}/card`
-		const pane = page.locator('main aside')
+		const pane = page.getByRole('main')
 
 		await page.route(cardUrl, async (route) => route.abort())
 		await rowLink(page, 'Ollama').click()
@@ -248,21 +249,21 @@ test.describe('opened cards', () => {
 
 	/** Notes boards 01 (a card beside the list) and 02 (filtered to Idea) in one scheme. */
 	async function matchWideBoards(page: Page, width: 768 | 1440, scheme: 'light' | 'dark') {
-		const pane = page.locator('main aside')
+		const pane = page.getByRole('main')
 
 		await page.setViewportSize({ width, height: width === 768 ? 1024 : 900 })
 		await page.emulateMedia({ colorScheme: scheme })
 		await openPane(page, `?note=${ids.get('03')}`)
 		await expect(pane.getByRole('heading', { level: 2 })).toHaveText('Ollama')
-		await expect(rowLink(page, 'Ollama')).toHaveAttribute('aria-current', 'true')
+		await expect(
+			page.locator(`aside a[href="/notes/${ids.get('03')}"][aria-current="true"]`),
+		).toHaveCount(1)
 		await attach(page, `${width}-${scheme}-01`)
 		await openPane(page, `?categoryId=${categoryIdOf(dataDir, 'report')}&note=${ids.get('05')}`)
 		await expect(pane.getByRole('heading', { level: 2 })).toHaveText(
 			'Voice capture from the Action button',
 		)
-		await expect(
-			page.getByRole('region', { name: 'Notes' }).locator('a[href^="/notes/"]'),
-		).toHaveCount(2)
+		await expect(page.locator('aside a[href^="/notes/"]')).toHaveCount(2)
 		await attach(page, `${width}-${scheme}-02`)
 	}
 

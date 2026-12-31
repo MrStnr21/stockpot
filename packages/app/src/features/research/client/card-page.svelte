@@ -24,23 +24,12 @@
 		locale: string
 		strings: CardMessages
 		statuses: Readonly<Record<CardView['note']['status'], string>>
-		/** Where the back chevron leads: the list the card was opened from. */
-		backHref?: '/notes' | '/base'
-		/** The back chevron's text, naming that list; by default `strings.back`. */
-		backLabel?: string
+		/** Where the back chevron leads, when the card was opened from Base. The sidebar lists the notes. */
+		back: { readonly href: string; readonly label: string } | null
 	}
 
-	const {
-		initial,
-		categories,
-		timeZone,
-		batchTime,
-		locale,
-		strings,
-		statuses,
-		backHref = '/notes',
-		backLabel,
-	}: Props = $props()
+	const { initial, categories, timeZone, batchTime, locale, strings, statuses, back }: Props =
+		$props()
 
 	const announcer = new NotesAnnouncer()
 
@@ -67,15 +56,21 @@
 	})
 </script>
 
-<div class="-mx-2 -mt-2 flex h-11 items-center justify-between">
-	<Button variant="ghost" size="sm" icon="chevron" href={backHref} class="[&_svg]:rotate-180">
-		{backLabel ?? strings.back}
-	</Button>
+<!-- Below 64rem the row sits in the shell's top bar, between the menu and "New note". -->
+<div
+	class="flex items-center justify-between max-lg:fixed max-lg:inset-x-14 max-lg:top-0 max-lg:z-6 max-lg:h-topbar max-lg:items-end max-lg:pb-1.5 lg:-mx-2 lg:-mt-2 lg:h-11"
+>
+	{#if back !== null}
+		<Button variant="ghost" size="sm" icon="chevron" href={back.href} class="[&_svg]:rotate-180">
+			{back.label}
+		</Button>
+	{/if}
 	{#if view !== null}
 		<IconButton
 			icon="more"
 			label={strings.more}
 			variant="plain"
+			class="ms-auto"
 			onclick={() => {
 				moreOpen = true
 			}}

@@ -49,7 +49,7 @@ stockpot/
 ```
 src/
 ├── pages/          Thin Astro pages and API routes: parse the request, call a feature, render
-├── layouts/        The app shell and tab bar
+├── layouts/        The app shell: the page and its sidebar
 ├── components/     App-wide UI built from @stockpot/ui primitives
 ├── features/       One folder per product area:
 │   ├── capture/        the capture sheet, history matching, category suggestions
