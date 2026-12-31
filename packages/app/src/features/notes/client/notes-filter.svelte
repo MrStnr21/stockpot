@@ -102,7 +102,7 @@
 			<div
 				role="group"
 				aria-label={strings.statusTitle}
-				class="flex flex-wrap gap-x-1.5 [&>button]:min-h-10 [&>button>span]:h-8 [&>button>span]:px-2.5 [&>button>span]:text-detail"
+				class="flex flex-wrap gap-x-1.5 lg:[&>button]:min-h-10 [&>button>span]:h-8 [&>button>span]:px-2.5 [&>button>span]:text-detail"
 			>
 				<Chip
 					selected={filters.status === null}
@@ -152,7 +152,7 @@
 			{/each}
 			<a
 				href="/settings/categories"
-				class="self-start rounded-xs px-2 py-2 text-label text-accent-ink outline-focus focus-visible:outline-2 focus-visible:-outline-offset-2"
+				class="flex min-h-11 items-center self-start rounded-xs px-2 text-label text-accent-ink outline-focus focus-visible:outline-2 focus-visible:-outline-offset-2 lg:min-h-9"
 			>
 				{strings.manageCategories}
 			</a>

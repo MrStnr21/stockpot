@@ -91,16 +91,17 @@
 
 	const currentNote = new CurrentNote({ initial: note, isWide: () => hasPane && isWide() })
 
+	/** Where a link in the open drawer leads, until the drawer has closed. */
+	let next: string | null = null
+
 	const drawer = new Drawer({
 		onClosed: () => {
-			// The entry behind the drawer has the address from before it opened.
-			replaceFiltersUrl(filtersSearch(controller.view.filters))
-
-			if (hasPane && currentNote.current !== null) {
-				replaceNoteUrl(currentNote.current)
+			if (next === null) {
+				focusMenuButton().catch(() => null)
+			} else {
+				location.assign(next)
+				next = null
 			}
-
-			focusMenuButton().catch(() => null)
 		},
 	})
 
@@ -139,12 +140,32 @@
 		sidebar?.querySelector<HTMLElement>('[data-close]')?.focus()
 	}
 
-	/** Leaves for another page. An open drawer's entry is replaced, so back returns to the page behind it. */
+	/**
+	 * Puts the filters and the open note into the current history entry. The entries of this page differ
+	 * only in the drawer, so each of them shows what the page shows now.
+	 */
+	function writeUrl() {
+		replaceFiltersUrl(filtersSearch(controller.view.filters))
+
+		if (hasPane) {
+			replaceNoteUrl(currentNote.current)
+		}
+	}
+
+	/** Leaves for another page. An open drawer closes first, so back returns to the page as it was left. */
 	function leave(href: string) {
 		if (drawer.isOpen) {
-			location.replace(href)
+			next = href
+			drawer.close()
 		} else {
 			location.assign(href)
+		}
+	}
+
+	/** After a note opened from the list as the page: the list made room for the card, so the focus moves. */
+	function leaveList(wasPage: boolean) {
+		if (wasPage && asPage !== 'narrow' && matchMedia('(width < 64rem)').matches) {
+			focusMenuButton().catch(() => null)
 		}
 	}
 
@@ -164,12 +185,8 @@
 
 		currentNote.click(event, id)
 
-		if (drawer.isOpen) {
-			drawer.close()
-		} else if (wasPage && getComputedStyle(topBar ?? document.body).position === 'fixed') {
-			// The list was the page and has just made room for the card.
-			focusMenuButton().catch(() => null)
-		}
+		drawer.close()
+		leaveList(wasPage)
 	}
 
 	/* A link in an open drawer. `/add` stays with the capture sheet, which opens over the drawer. */
@@ -196,15 +213,16 @@
 			return
 		}
 
+		const isSearching =
+			event.target instanceof HTMLInputElement &&
+			sidebar?.contains(event.target) === true &&
+			controller.query !== ''
+
 		if (isFilterOpen) {
 			filter?.close()
-		} else if (event.target instanceof HTMLInputElement && event.target.type === 'search') {
-			if (sidebar?.contains(event.target) === true && controller.query !== '') {
-				event.preventDefault()
-				controller.clearSearch()
-			} else if (sidebar?.contains(event.target) === true) {
-				drawer.close()
-			}
+		} else if (isSearching) {
+			event.preventDefault()
+			controller.clearSearch()
 		} else if (endsSelection(event, isSelecting, isDialogOpen)) {
 			controller.done()
 		} else {
@@ -254,6 +272,7 @@
 
 <svelte:window
 	onpopstate={() => {
+		writeUrl()
 		drawer.follow()
 	}}
 	onpageshow={(event) => {
@@ -310,11 +329,16 @@
 	data-as-page={asPage}
 	onclick={followLink}
 	onkeydown={(event) => {
+		const wasPage = asPage === 'narrow'
+
 		currentNote.keydown(event, controller.view.rows, isSelecting)
+		leaveList(wasPage)
 	}}
 	class={[
 		'fixed inset-y-0 left-0 z-9 flex w-sidebar max-w-full flex-col border-e border-line bg-sidebar font-ui text-ink',
 		'transition-[translate,visibility] duration-(--duration-base) ease-enter motion-reduce:transition-none',
+		// Too low for a list of its own, as a phone on its side: the sidebar scrolls as a whole.
+		'short:overflow-y-auto',
 		'max-lg:invisible max-lg:w-drawer max-lg:-translate-x-full max-lg:data-open:visible max-lg:data-open:translate-x-0 max-lg:data-open:shadow-(--shadow-toast)',
 		'max-md:data-[as-page=phone]:visible max-md:data-[as-page=phone]:w-full max-md:data-[as-page=phone]:translate-x-0 max-md:data-[as-page=phone]:border-e-0',
 		'max-lg:data-[as-page=narrow]:visible max-lg:data-[as-page=narrow]:w-full max-lg:data-[as-page=narrow]:translate-x-0 max-lg:data-[as-page=narrow]:border-e-0',
@@ -445,7 +469,9 @@
 			}}
 		/>
 	{:else}
-		<div class="border-t border-line p-2 pb-[calc(--spacing(2)+env(safe-area-inset-bottom))]">
+		<div
+			class="border-t border-line bg-sidebar p-2 pb-[calc(--spacing(2)+env(safe-area-inset-bottom))] short:sticky short:bottom-0 short:z-2"
+		>
 			<SidebarLink href="/settings" icon="sliders" current={page === 'settings'}>
 				{nav.settings}
 			</SidebarLink>

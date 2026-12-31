@@ -15,3 +15,6 @@
 
 /* A desk browser: a wide window with a mouse or trackpad (a Mac), not an iPad. The first run hands off to the phone there. */
 @custom-variant desk (@media (width >= 80rem) and (pointer: fine));
+
+/* A window too low for the sidebar's list to scroll on its own, such as a phone on its side. */
+@custom-variant short (@media (height < 36rem));

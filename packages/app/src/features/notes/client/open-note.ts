@@ -107,7 +107,7 @@ export function replaceFiltersUrl(filters: string): void {
 	replaceSearch(withFilters(filters, globalThis.location.search))
 }
 
-/** Puts the note open beside the list into the page's URL, next to the filters. */
-export function replaceNoteUrl(id: number): void {
+/** Puts the note open beside the list into the page's URL, next to the filters; `null` takes it out. */
+export function replaceNoteUrl(id: number | null): void {
 	replaceSearch(withNote(globalThis.location.search, id))
 }

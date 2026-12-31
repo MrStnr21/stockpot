@@ -68,6 +68,23 @@ test.describe('sidebar as a drawer', () => {
 
 		await page.goBack()
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ollama')
+	})
+
+	test('finds the search again on the way back from a card opened in the drawer at 390 px', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 })
+		await open(page, `/notes/${ids.get('03')}`)
+		await page.getByRole('button', { name: 'Open menu' }).click()
+		await drawer(page).getByRole('searchbox').fill('idempotency')
+		await expect(drawer(page).getByRole('listitem')).toHaveCount(1)
+		await drawer(page).getByRole('link', { name: 'Idempotency' }).click()
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Idempotency')
+
+		await page.goBack()
+
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ollama')
+		await expect(page).toHaveURL(`${origin}/notes/${ids.get('03')}?q=idempotency`)
 		await expect(drawer(page)).toHaveCount(0)
 	})
 

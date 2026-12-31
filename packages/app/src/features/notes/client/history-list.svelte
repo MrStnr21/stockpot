@@ -73,7 +73,7 @@
 <div
 	data-history
 	aria-busy={view.isLoading || undefined}
-	class="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col overflow-y-auto overscroll-contain px-3 pb-4"
+	class="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col overflow-y-auto overscroll-contain px-3 pb-4 short:flex-none short:overflow-visible"
 >
 	{#if controller.groups === null}
 		{#if view.total !== null && view.rows.length > 0}

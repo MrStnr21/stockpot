@@ -22,7 +22,7 @@
 <div
 	role="toolbar"
 	aria-label={strings.toolbarLabel}
-	class="grid grid-cols-3 border-t border-line bg-surface px-2 pt-0.75 pb-[calc(--spacing(0.75)+env(safe-area-inset-bottom))]"
+	class="grid grid-cols-3 border-t border-line bg-surface px-2 pt-0.75 pb-[calc(--spacing(0.75)+env(safe-area-inset-bottom))] short:sticky short:bottom-0 short:z-2"
 >
 	<CardAction
 		icon="bolt"
