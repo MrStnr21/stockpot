@@ -10,6 +10,7 @@
 	import { onDestroy, tick } from 'svelte'
 
 	import { categoryIcons } from '#/lib/category-look'
+	import { visit } from '#/lib/events'
 	import type { SettingsMessages } from '#/lib/i18n/settings-en'
 
 	import type { EngineId } from '../shared/engines'
@@ -54,7 +55,7 @@
 		toasts,
 		strings: { ...strings.errors, nameTaken: strings.editor.nameTaken },
 		done: () => {
-			location.assign('/settings/categories')
+			visit('/settings/categories')
 		},
 	})
 
@@ -121,6 +122,10 @@
 		toasts.destroy()
 	})
 </script>
+
+{#if editor.hasChanges}
+	<span hidden data-unsaved></span>
+{/if}
 
 <div class="flex min-h-11 items-center justify-between gap-3">
 	<a

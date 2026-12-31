@@ -28,14 +28,14 @@ const { attention } = readSettingsOverview(db, new Date())
 const publicKey = await vapidPublicKey(db)
 ---
 
-<Shell title={strings.settings.sections.app} {locale} current="settings" layout="split">
+<Shell title={strings.settings.sections.app} {locale} current="settings">
 	<SettingsFrame
 		section="app"
 		{strings}
 		{attention}
 		back={{ href: '/settings', label: strings.nav.settings }}
 	>
-		<h1 class="font-ui text-title-l md:pt-2">{strings.settings.sections.app}</h1>
+		<h1 class="font-ui text-title-l">{strings.settings.sections.app}</h1>
 		<AppGroup {strings} {locale}>
 			<PushToggle slot="after" client:load {publicKey} strings={strings.push} />
 		</AppGroup>

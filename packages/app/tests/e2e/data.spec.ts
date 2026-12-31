@@ -12,7 +12,7 @@ const { origin, startServer, createOwner, signIn } = ownerServer(15)
 
 async function capture(page: Page, text: string) {
 	await page.goto(`${origin}/notes`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 	await expect(page.locator('astro-island[client="idle"]:not([ssr])')).toHaveCount(1)
 	await page.getByRole('navigation').getByRole('link', { name: 'New note' }).click()
 	const sheet = page.getByRole('dialog', { name: 'New note' })

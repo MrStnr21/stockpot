@@ -47,14 +47,14 @@ const devices = auth.devices.list().map<DeviceRow>(({ id, name, hint, createdAt,
 ---
 
 <!-- DES-5 390-08 and 768/1440-04: the Shortcut, then each device with a Revoke. -->
-<Shell title={s.devices.title} {locale} current="settings" layout="split">
+<Shell title={s.devices.title} {locale} current="settings">
 	<SettingsFrame
 		section="devices"
 		{strings}
 		{attention}
 		back={{ href: '/settings', label: strings.nav.settings }}
 	>
-		<h1 class="font-ui text-title-l md:pt-2">{s.devices.title}</h1>
+		<h1 class="font-ui text-title-l">{s.devices.title}</h1>
 		<SettingsGroup head={s.shortcut.head} card={false}>
 			<ShortcutCard
 				pairing={shortcutPairing(config.publicOrigin, shortcutInstallUrl)}

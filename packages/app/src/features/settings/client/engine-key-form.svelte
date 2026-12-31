@@ -72,6 +72,9 @@
 
 <!-- DES-5 390-07 "Key": the key's state only, a Replace that reveals a password field, and Clear. -->
 <div class="flex flex-col gap-1.5 font-ui">
+	{#if key.value.trim() !== ''}
+		<span hidden data-unsaved></span>
+	{/if}
 	{#if key.editing}
 		<form
 			class="flex flex-col gap-1.5"

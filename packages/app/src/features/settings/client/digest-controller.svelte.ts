@@ -103,16 +103,22 @@ export class DigestController {
 		}
 
 		this.#set('limit', limit)
-		this.destroy()
+		this.#clearTimer()
 		this.#limitTimer = setTimeout(() => {
-			this.#limitTimer = null
-			// The save settles every failure itself, so nothing is left to catch here.
-			this.#save('limit').catch(() => null)
+			this.flush()
 		}, limitDebounceMs)
 	}
 
-	/** Drops a pending stepper save. */
-	public destroy(): void {
+	/** Sends a stepper save that still waits, such as when the settings close right after a tap. */
+	public flush(): void {
+		if (this.#limitTimer !== null) {
+			this.#clearTimer()
+			// The save settles every failure itself, so nothing is left to catch here.
+			this.#save('limit').catch(() => null)
+		}
+	}
+
+	#clearTimer() {
 		if (this.#limitTimer !== null) {
 			clearTimeout(this.#limitTimer)
 			this.#limitTimer = null

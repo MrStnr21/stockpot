@@ -44,7 +44,7 @@ describe('DigestController', () => {
 	})
 
 	afterEach(() => {
-		controller.destroy()
+		controller.flush()
 		toasts.destroy()
 		jest.useRealTimers()
 	})

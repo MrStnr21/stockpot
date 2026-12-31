@@ -102,6 +102,10 @@
 	})
 </script>
 
+{#if models.changed}
+	<span hidden data-unsaved></span>
+{/if}
+
 <!-- DES-5 390-07: the last call with Test again, the key, the models, today's calls. -->
 <SettingsGroup head={strings.engines.lastCall}>
 	<div

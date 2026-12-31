@@ -82,9 +82,9 @@ a{color:#155857}a:hover{color:#1F605F}
 <div>
 <p class="b-kicker">stockpot screens · settings · 768</p>
 <h1 class="b-title">Settings on a tablet</h1>
-<p class="b-lede" style="max-width: 1180px">Sections on the left, the open section on the right, under the top bar: the same pages as on the phone. A category opens its editor in the right pane, with a link back to the list.</p>
+<p class="b-lede" style="max-width: 1180px">The same dialog over the opened card, 24 px from the sides. A category opens its editor in the right pane, with a link back to the list.</p>
 </div>
-<span class="b-tag">DES-5 · sections 260 px</span>
+<span class="b-tag">WEB-12 · dialog 960 × 720 px</span>
 </header>
 
 <div class="s-panels">
@@ -98,6 +98,9 @@ a{color:#155857}a:hover{color:#1F605F}
 <p class="s-cap">{{st.cap}}</p>
 <div class="frame" data-device="tablet">
 <header class="topbar"><button class="icon-btn" type="button" aria-label="Open menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></button><button class="icon-btn" type="button" aria-label="New note"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg></button></header>
+<article class="set-behind"><div class="card-top"><span class="cat" data-cat="ai" data-size="s"><svg class="ico" aria-hidden="true"><use href="#i-ai"></use></svg>AI</span><span class="badge" data-status="ready"><span class="dot"></span>Ready</span></div><h3 class="pg-title">Ollama</h3><p class="pg-sense">A runner for local language models</p><div class="blk"><h4>What it is</h4><p>Runs open-weight language models on your own machine, and serves them and streams tokens over a local HTTP API.</p></div></article>
+<div class="scrim"></div>
+<section class="set-dlg" aria-label="Settings"><button class="icon-btn" type="button" aria-label="Close settings"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg></button>
 <div class="set-nav"><h2 class="set-title">Settings</h2><div class="list"><sc-for list="{{st.nav}}" as="it" hint-placeholder-count="8"><sc-if value="{{it.isRow}}" hint-placeholder-val="{{true}}"><a class="srow" href="#setting" data-tone="{{it.tone}}" aria-current="{{it.cur}}"><sc-if value="{{it.catTile}}" hint-placeholder-val="{{false}}"><span class="tile" data-cat="{{it.cat}}"><svg class="ico" aria-hidden="true"><use href="#i-{{it.icon}}"></use></svg></span></sc-if><sc-if value="{{it.iconTile}}" hint-placeholder-val="{{false}}"><span class="tile" data-plain="true"><svg class="ico" aria-hidden="true"><use href="#i-{{it.icon}}"></use></svg></span></sc-if><span class="srow-main"><span class="srow-label">{{it.label}}</span><sc-if value="{{it.hasSub}}" hint-placeholder-val="{{false}}"><span class="srow-sub">{{it.sub}}</span></sc-if></span><sc-if value="{{it.hasDot}}" hint-placeholder-val="{{false}}"><span class="sdot" data-tone="{{it.dot}}"></span></sc-if><sc-if value="{{it.hasValue}}" hint-placeholder-val="{{true}}"><span class="srow-value">{{it.value}}</span></sc-if><sc-if value="{{it.handle}}" hint-placeholder-val="{{false}}"><svg class="ico handle" aria-hidden="true"><use href="#i-grip"></use></svg></sc-if><sc-if value="{{it.chev}}" hint-placeholder-val="{{true}}"><svg class="ico" data-size="16" aria-hidden="true"><use href="#i-chevron"></use></svg></sc-if><sc-if value="{{it.ext}}" hint-placeholder-val="{{false}}"><svg class="ico" data-size="16" aria-hidden="true"><use href="#i-external"></use></svg></sc-if></a></sc-if>
 <sc-if value="{{it.isSwitch}}" hint-placeholder-val="{{false}}"><div class="sitem"><span class="srow-main"><span class="srow-label">{{it.label}}</span><sc-if value="{{it.hasSub}}" hint-placeholder-val="{{false}}"><span class="srow-sub">{{it.sub}}</span></sc-if></span><button class="switch" type="button" role="switch" aria-checked="{{it.on}}" aria-label="{{it.label}}"></button></div></sc-if>
 <sc-if value="{{it.isStepper}}" hint-placeholder-val="{{false}}"><div class="sitem"><span class="srow-main"><span class="srow-label">{{it.label}}</span><sc-if value="{{it.hasSub}}" hint-placeholder-val="{{false}}"><span class="srow-sub">{{it.sub}}</span></sc-if></span><span class="stepper"><button class="icon-btn" type="button" aria-label="Fewer"><svg class="ico" data-size="16" aria-hidden="true"><use href="#i-minus"></use></svg></button><b>{{it.value}}</b><button class="icon-btn" type="button" aria-label="More"><svg class="ico" data-size="16" aria-hidden="true"><use href="#i-plus"></use></svg></button></span></div></sc-if>
@@ -145,7 +148,7 @@ a{color:#155857}a:hover{color:#1F605F}
 <sc-if value="{{g.hasFoot}}" hint-placeholder-val="{{false}}"><p class="sgrp-foot">{{g.foot}}</p></sc-if>
 </div>
 </sc-for>
-</div></sc-for></div>
+</div></sc-for></div></section>
 </div>
 </div>
 </sc-for>

@@ -22,14 +22,14 @@ const strings = t(locale)
 const { attention } = readSettingsOverview(await instanceDb(), new Date())
 ---
 
-<Shell title={strings.settings.sections.about} {locale} current="settings" layout="split">
+<Shell title={strings.settings.sections.about} {locale} current="settings">
 	<SettingsFrame
 		section="about"
 		{strings}
 		{attention}
 		back={{ href: '/settings', label: strings.nav.settings }}
 	>
-		<h1 class="font-ui text-title-l md:pt-2">{strings.settings.sections.about}</h1>
+		<h1 class="font-ui text-title-l">{strings.settings.sections.about}</h1>
 		<AboutGroup {strings} />
 	</SettingsFrame>
 </Shell>

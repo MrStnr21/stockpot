@@ -56,7 +56,7 @@
 	})
 
 	onDestroy(() => {
-		controller.destroy()
+		controller.flush()
 		toasts.destroy()
 	})
 </script>

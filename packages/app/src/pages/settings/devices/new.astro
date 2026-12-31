@@ -37,14 +37,14 @@ const { attention } = readSettingsOverview(db, new Date())
 ---
 
 <!-- DES-5 390-09: a named token for another device, shown once. -->
-<Shell {title} {locale} current="settings" layout="split">
+<Shell {title} {locale} current="settings">
 	<SettingsFrame
 		section="devices"
 		{strings}
 		{attention}
 		back={{ href: '/settings/devices', label: s.devices.head }}
 	>
-		<h1 class="font-ui text-title-l md:pt-2">{title}</h1>
+		<h1 class="font-ui text-title-l">{title}</h1>
 		{pairing === undefined || pairing.kind === 'ready' ? (
 			<AddDevice
 				client:load

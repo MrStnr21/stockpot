@@ -56,7 +56,7 @@ async function waitForSheet(page: Page) {
 /* The sidebar and the card pane, hydrated, so the list hears about a save; and the sheet over it. */
 async function openNotes(page: Page) {
 	await page.goto(`${origin}/notes`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 	await waitForSheet(page)
 }
 

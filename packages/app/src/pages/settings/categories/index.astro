@@ -45,7 +45,7 @@ const categories = listCategories(db).map<CategoryRow>(
 ---
 
 <!-- DES-5 390-02 and 768/1440: the list in the board's order, dragged or moved with keys. -->
-<Shell title={s.categories.title} {locale} current="settings" layout="split">
+<Shell title={s.categories.title} {locale} current="settings">
 	<SettingsFrame
 		section="categories"
 		{strings}
@@ -59,7 +59,7 @@ const categories = listCategories(db).map<CategoryRow>(
 		>
 			{s.categories.new}
 		</a>
-		<h1 class="font-ui text-title-l md:pt-2">{s.categories.title}</h1>
+		<h1 class="font-ui text-title-l">{s.categories.title}</h1>
 		<p class="-mt-2 font-ui text-body-compact text-ink-2">{s.categories.intro}</p>
 		<CategoryList
 			client:load

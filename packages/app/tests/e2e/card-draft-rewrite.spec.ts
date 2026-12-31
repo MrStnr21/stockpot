@@ -52,7 +52,7 @@ function seedFailedRewrites(dataDir: string, first: number, deeper: number) {
 
 async function openCard(page: Page, id: number) {
 	await page.goto(`${origin}/notes/${id}`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 }
 
 async function rewrite(page: Page, id: number, endpoint: 'research' | 'deeper') {

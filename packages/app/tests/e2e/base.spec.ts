@@ -38,7 +38,7 @@ async function keep(page: Page, id: number | undefined) {
 /** Opens Base once its islands have hydrated: the sidebar and the list. */
 async function openBase(page: Page) {
 	await page.goto(`${origin}/base`)
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 }
 
 function base(page: Page) {
@@ -134,7 +134,7 @@ test.describe('Base', () => {
 
 		await rowLink(page, 'Bun').click()
 		await expect(page).toHaveURL(`${origin}/notes/${ids.get('02')}?from=base`)
-		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 		await expect(
 			page.getByRole('main').getByRole('link', { name: 'Base', exact: true }),
 		).toHaveAttribute('href', '/base')
@@ -199,7 +199,7 @@ test.describe('Base', () => {
 		const cardUrl = `${origin}/notes/${ids.get('01')}?from=base`
 
 		await expect(page).toHaveURL(cardUrl)
-		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(2)
+		await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 		await expect(sidebar(page).getByRole('link', { name: 'serendipity' })).toHaveAttribute(
 			'aria-current',
 			'true',

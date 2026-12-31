@@ -19,6 +19,13 @@ export const settingsRu: SettingsMessages = {
 		enginesAndDevices: 'Движки и устройства',
 		attention: 'Нужно внимание',
 	},
+	close: 'Закрыть настройки',
+	leave: {
+		title: 'Выйти без сохранения?',
+		text: 'Всё, что вы здесь ввели и не сохранили или не скопировали, пропадёт.',
+		confirm: 'Выйти',
+		cancel: 'Остаться',
+	},
 	data: {
 		export: 'Экспортировать данные',
 		erase: 'Удалить всё',

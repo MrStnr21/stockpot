@@ -90,7 +90,7 @@ test.describe('settings', () => {
 
 		const nav = page.getByRole('navigation', { name: 'Settings sections' })
 
-		await expect(nav.getByRole('link', { name: 'Digest' })).toHaveAttribute('aria-current', 'true')
+		await expect(nav.getByRole('link', { name: 'Digest' })).toHaveAttribute('aria-current', 'page')
 		await nav.getByRole('link', { name: 'Engines' }).click()
 		await hydrated(page)
 

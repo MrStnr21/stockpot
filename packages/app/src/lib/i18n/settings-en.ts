@@ -18,6 +18,13 @@ export const settingsEn = {
 		enginesAndDevices: 'Engines and devices',
 		attention: 'Needs attention',
 	},
+	close: 'Close settings',
+	leave: {
+		title: 'Leave without saving?',
+		text: 'What you entered here and have not saved or copied will be lost.',
+		confirm: 'Leave',
+		cancel: 'Stay',
+	},
 	data: {
 		export: 'Export data',
 		erase: 'Delete everything',

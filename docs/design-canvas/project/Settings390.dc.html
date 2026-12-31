@@ -82,9 +82,9 @@ a{color:#155857}a:hover{color:#1F605F}
 <div>
 <p class="b-kicker">stockpot screens · settings · 390</p>
 <h1 class="b-title">Settings on a phone</h1>
-<p class="b-lede" style="max-width: 1180px">One grouped list with pages behind it: the digest, cards and categories, engines, devices and the Shortcut, integrations, the app and the account. Long pages are drawn at full scroll length. Keys and tokens never come back to the browser in full; the agent command is set up on the server, not here, because it runs a program there.</p>
+<p class="b-lede" style="max-width: 1180px">On a phone the dialog is the whole screen: one grouped list with pages behind it, a close button on every page and the way back beside it. Long pages are drawn at full scroll length. Keys and tokens never come back to the browser in full; the agent command is set up on the server, not here, because it runs a program there.</p>
 </div>
-<span class="b-tag">DES-5 · 11 screens</span>
+<span class="b-tag">WEB-12 · 11 screens</span>
 </header>
 
 <div class="s-panels">
@@ -97,12 +97,11 @@ a{color:#155857}a:hover{color:#1F605F}
 <span class="b-state-label">{{st.n}} · {{st.name}}</span>
 <p class="s-cap">{{st.cap}}</p>
 <div class="frame" data-device="phone" data-len="{{st.len}}">
-<header class="topbar"><button class="icon-btn" type="button" aria-label="Open menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></button><button class="icon-btn" type="button" aria-label="New note"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg></button></header>
+<header class="topbar"><sc-for list="{{st.pgs}}" as="pg" hint-placeholder-count="1"><sc-if value="{{pg.top}}" hint-placeholder-val="{{true}}"><button class="btn" type="button" data-variant="ghost" data-size="s"><svg class="ico" data-dir="back" aria-hidden="true"><use href="#i-chevron"></use></svg><span>{{pg.back}}</span></button></sc-if><sc-if value="{{pg.isRoot}}" hint-placeholder-val="{{false}}"><b>{{pg.title}}</b></sc-if><span style="flex: 1"></span><sc-if value="{{pg.hasAction}}" hint-placeholder-val="{{false}}"><button class="btn" type="button" data-variant="ghost" data-size="s">{{pg.action}}</button></sc-if></sc-for><button class="icon-btn" type="button" aria-label="Close settings"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg></button></header>
 <div class="ph-page has-tabs"><sc-for list="{{st.pgs}}" as="pg" hint-placeholder-count="1">
-<sc-if value="{{pg.top}}" hint-placeholder-val="{{true}}"><div class="pg-top"><button class="btn" type="button" data-variant="ghost"><svg class="ico" data-dir="back" aria-hidden="true"><use href="#i-chevron"></use></svg><span>{{pg.back}}</span></button><sc-if value="{{pg.hasAction}}" hint-placeholder-val="{{false}}"><button class="btn" type="button" data-variant="ghost" data-size="s">{{pg.action}}</button></sc-if></div></sc-if>
 <sc-if value="{{pg.hasCrumb}}" hint-placeholder-val="{{false}}"><p class="crumb"><svg class="ico" data-dir="back" aria-hidden="true"><use href="#i-chevron"></use></svg>{{pg.crumb}}</p></sc-if>
 <div class="set-page">
-<h2 class="set-title">{{pg.title}}</h2>
+<sc-if value="{{pg.top}}" hint-placeholder-val="{{true}}"><h2 class="set-title">{{pg.title}}</h2></sc-if>
 <sc-if value="{{pg.hasIntro}}" hint-placeholder-val="{{false}}"><p class="set-intro">{{pg.intro}}</p></sc-if>
 <sc-for list="{{pg.groups}}" as="g" hint-placeholder-count="3">
 <div class="sgrp">
@@ -180,7 +179,7 @@ class Component extends DCLogic {
     const TEXT = (text) => item({ isText: true, text: text });
     const group = (o) => Object.assign({ head: '', foot: '', list: true, items: [] }, o, {
       hasHead: !!o.head, hasFoot: !!o.foot, cls: o.list === false ? 'sgrp-plain' : 'list' });
-    const page = (o) => Object.assign({ top: true, back: 'Settings', action: '', crumb: '', intro: '', groups: [] }, o, {
+    const page = (o) => Object.assign({ top: true, back: 'Settings', action: '', crumb: '', intro: '', groups: [] }, o, { isRoot: o.top === false,
       hasAction: !!o.action, hasCrumb: !!o.crumb, hasIntro: !!o.intro });
 
     const NEW_ICONS = [['book', 'Book'], ['flag', 'Flag'], ['music', 'Music'], ['coin', 'Money'], ['heart', 'Health'], ['globe', 'World'],

@@ -7,6 +7,7 @@
 	import { TextField } from '@stockpot/ui/text-field'
 	import { onDestroy } from 'svelte'
 
+	import { visit } from '#/lib/events'
 	import type { SettingsMessages } from '#/lib/i18n/settings-en'
 
 	import type { ShortcutPairing } from '../shared/shortcut-pairing'
@@ -41,7 +42,7 @@
 
 	function done() {
 		added.done()
-		location.assign('/settings/devices')
+		visit('/settings/devices')
 	}
 
 	async function copyAndInstall() {
@@ -58,6 +59,10 @@
 </script>
 
 <svelte:window onpagehide={() => added.done()} />
+
+{#if credential === null ? added.name.trim() !== '' : !added.copied}
+	<span hidden data-unsaved></span>
+{/if}
 
 <!-- DES-5 390-09: a name, then the token, shown once. -->
 <form

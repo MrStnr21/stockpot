@@ -17,10 +17,9 @@ const pages = [
 	{ path: '/', heading: 'Today', current: ['Today'] },
 	{ path: '/notes', heading: 'Notes', current: [] },
 	{ path: '/base', heading: 'Base', current: ['Base'] },
-	{ path: '/settings', heading: 'Settings', current: [] },
 ] as const
 
-const routes = [...pages.map(({ path }) => path), '/add']
+const routes = [...pages.map(({ path }) => path), '/add', '/settings']
 
 const widths = [
 	{ width: 390, height: 844 },
@@ -70,10 +69,7 @@ test.describe('app shell', () => {
 				test(`shows one navigation on ${path} at ${width} px`, async ({ page }) => {
 					await page.setViewportSize({ width, height })
 					await page.goto(`${origin}${path}`)
-					await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-						// From 768 px, /settings opens its Digest section beside the section list.
-						path === '/settings' && width >= 768 ? 'Digest' : heading,
-					)
+					await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
 
 					const side = await openSidebar(page)
 					const navigation = side.getByRole('navigation')

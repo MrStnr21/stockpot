@@ -8,7 +8,8 @@
 	import { SearchField } from '@stockpot/ui/search-field'
 	import { onDestroy, onMount, tick } from 'svelte'
 
-	import { listenToOthers, NotesAnnouncer } from '#/lib/events'
+	import { isPlainClick } from '#/lib/clicks'
+	import { listenToOthers, NotesAnnouncer, visit } from '#/lib/events'
 	import type { Messages } from '#/lib/i18n/en'
 	import type { NavKey } from '#/lib/nav'
 
@@ -24,7 +25,7 @@
 	import NotesFilter from './notes-filter.svelte'
 	import NotesToast from './notes-toast.svelte'
 	import { counted } from './notes-toasts.svelte'
-	import { isPlainClick, replaceFiltersUrl, replaceNoteUrl, rowHref } from './open-note'
+	import { replaceFiltersUrl, replaceNoteUrl, rowHref } from './open-note'
 	import { statusLabels, type NotesListStrings } from './row-view'
 	import SelectionBar from './selection-bar.svelte'
 	import SidebarLink from './sidebar-link.svelte'
@@ -96,16 +97,24 @@
 
 	const drawer = new Drawer({
 		onClosed: () => {
-			if (next === null) {
-				focusMenuButton().catch(() => null)
-			} else {
-				location.assign(next)
-				next = null
-			}
+			const href = next
+
+			next = null
+
+			// The focus comes back here from the settings dialog too, once that closes.
+			focusMenuButton()
+				.then(() => {
+					if (href !== null) {
+						visit(href)
+					}
+				})
+				.catch(() => null)
 		},
 	})
 
 	const labels = statusLabels(strings)
+
+	let path = ''
 
 	let topBar = $state<HTMLElement>()
 
@@ -145,6 +154,11 @@
 	 * only in the drawer, so each of them shows what the page shows now.
 	 */
 	function writeUrl() {
+		// Settings opened over this page have addresses of their own.
+		if (location.pathname !== path) {
+			return
+		}
+
 		replaceFiltersUrl(filtersSearch(controller.view.filters))
 
 		if (hasPane) {
@@ -158,7 +172,7 @@
 			next = href
 			drawer.close()
 		} else {
-			location.assign(href)
+			visit(href)
 		}
 	}
 
@@ -247,6 +261,7 @@
 			drawer.resized()
 		}
 
+		path = location.pathname
 		drawer.follow()
 		sidebar
 			?.querySelector('[data-history] [aria-current="true"]')
