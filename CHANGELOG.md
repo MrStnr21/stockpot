@@ -59,6 +59,11 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   explains the retired names, their billing and the limits of a free key
   ([#230](https://github.com/MrStnr21/stockpot/issues/230)).
 
+- stockpot has a new mark, a folded note in an inbox tray: in the browser tab, on the Home Screen, in
+  the sidebar and through setup and sign-in. The colours of the interface stay as they were. A Home
+  Screen icon added earlier can keep the old picture until you add the app again
+  ([#226](https://github.com/MrStnr21/stockpot/issues/226)).
+
 ### Removed
 
 - The Telegram bot, its setup guide and its environment variables. Notes it saved stay as they are,
