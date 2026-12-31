@@ -32,6 +32,26 @@ export interface UsageCounters {
 	take: (model: string, limit: UsageLimit, requests: number) => void
 }
 
+/*
+ * The retired names Google answers with another model since 2026-12-01
+ * (https://aistudio.google.com/docs/deprecations, checked 2026-12-31). Only fixed, documented routes
+ * belong here: `gemini-2.5-flash-lite` is not routed, and a `-latest` alias moves between models.
+ */
+const routedModels = new Map([
+	['gemini-2.5-flash', 'gemini-3.5-flash-lite'],
+	['gemini-2.5-pro', 'gemini-3.8-flash'],
+])
+
+/**
+ * The model whose requests a name counts with. Settings may hold a retired name while the run records
+ * the model that answered; without one key for both, a restart would lose the count.
+ */
+function countedModel(name: string): string {
+	const model = name.replace(/^models\//u, '')
+
+	return routedModels.get(model) ?? model
+}
+
 const minuteMs = 60_000
 
 // Long enough to hold a whole Pacific day, even the 25-hour one when daylight saving time ends.
@@ -60,8 +80,8 @@ export interface PastRequests {
 /**
  * The engine's runs of the last Pacific day, as requests. A run refused as `rate_limited`, by the
  * counters or by Google, is left out; any other run counts in full, even one that failed before a
- * request, which errs on the side of the limit. A run counts against the model it records, which is
- * the model Gemini reported.
+ * request, which errs on the side of the limit. A run carries the model it records, which is the
+ * model Gemini reported.
  */
 export function pastRequests(db: Db, engine: string): PastRequests[] {
 	const since = new Date(Date.now() - pacificDayMs)
@@ -164,7 +184,8 @@ function seed(past: readonly PastRequests[]): Map<string, ModelUsage> {
 	const today = pacificDay(now)
 	const usage = new Map<string, ModelUsage>()
 
-	for (const { model, at, requests } of past) {
+	for (const { model: name, at, requests } of past) {
+		const model = countedModel(name)
 		const current = usage.get(model) ?? { minute: [], day: today, dayCount: 0 }
 		const times = at > now - minuteMs ? Array.from({ length: requests }, () => at) : []
 		const dayCount = pacificDay(at) === today ? current.dayCount + requests : current.dayCount
@@ -195,7 +216,8 @@ export function createUsageCounters(past: readonly PastRequests[] = []): UsageCo
 
 			const now = Date.now()
 			const today = pacificDay(now)
-			const current = usage.get(model) ?? { minute: [], day: today, dayCount: 0 }
+			const counted = countedModel(model)
+			const current = usage.get(counted) ?? { minute: [], day: today, dayCount: 0 }
 			const minute = current.minute.filter((time) => time > now - minuteMs)
 			const dayCount = current.day === today ? current.dayCount : 0
 
@@ -214,7 +236,7 @@ export function createUsageCounters(past: readonly PastRequests[] = []): UsageCo
 				minute.push(now)
 			}
 
-			usage.set(model, { minute, day: today, dayCount: dayCount + requests })
+			usage.set(counted, { minute, day: today, dayCount: dayCount + requests })
 		},
 	}
 }

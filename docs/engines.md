@@ -451,7 +451,10 @@ The Gemini engine
   Pacific time, when Google resets daily quotas. A call that would pass a limit is refused before any
   request, as `rate_limited` until the window has room again (the next Pacific midnight for the daily
   limit), and records its run; a card counts as two requests and a report as seven (the plan, five
-  searches and the report, however many questions the plan holds). The counters live in memory, in the one
+  searches and the report, however many questions the plan holds). A retired name that Google
+  [routes to another model](https://aistudio.google.com/docs/deprecations#gemini-2.5-flash-models),
+  `gemini-2.5-flash` to `gemini-3.5-flash-lite` or `gemini-2.5-pro` to `gemini-3.8-flash`, shares one
+  count with that model, before and after a restart; the run still records the model Gemini reported. The counters live in memory, in the one
   server process, behind `UsageCounters` in
   [`gemini-usage.ts`](../packages/app/src/server/engines/gemini-usage.ts): they start from the engine's runs in `engine_runs`
   since the last Pacific midnight and in the last minute (a card counts two requests, a report
