@@ -49,6 +49,16 @@ describe('engine settings', () => {
 		})
 	})
 
+	describe("Gemini's default models", () => {
+		it('name one model for each tier', () => {
+			expect(defaultEngines().gemini.models).toEqual({
+				fast: 'gemini-3.1-flash-lite',
+				standard: 'gemini-3.5-flash-lite',
+				deep: 'gemini-2.5-pro',
+			})
+		})
+	})
+
 	describe('configuredEngines', () => {
 		describe('on a new instance', () => {
 			it('finds none', () => {

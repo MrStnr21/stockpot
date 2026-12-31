@@ -20,10 +20,19 @@ The weekly summary (DIG-7) is an exception: it was removed from the MVP in
 [DIG-8](https://github.com/MrStnr21/stockpot/issues/205). Its frames and its settings row stay in
 this export until the canvas is exported again. Do not implement them.
 
+The engine step's text is an exception as well: the first-run boards still promise that Gemini's free
+tier is enough to start and offer a free key. [BUG-18](https://github.com/MrStnr21/stockpot/issues/240)
+corrected both in the app; keep the app's text.
+
 The depth switch and **Deeper** are an exception too: since
 [WEB-10](https://github.com/MrStnr21/stockpot/issues/204) only a word's card has them. Any other card is one
 page, so frames 14 and 15 of Cards · 390, and the switch and the button on the other boards, hold for
 English words alone until the canvas is exported again.
+
+The brand mark is an exception as well: the boards still draw the pot tile, which
+[FEATURE-4](https://github.com/MrStnr21/stockpot/issues/226) replaced with a folded note in an inbox
+tray. Its source is [`favicon.svg`](../../packages/app/public/icons/favicon.svg). The mark has colours
+of its own and takes none from the kit.
 
 ## What is here
 
