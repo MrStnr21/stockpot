@@ -29,10 +29,27 @@ stockpot is a self-hosted inbox for the unfamiliar terms, words and ideas you ru
 day. Drop them in from your phone or your desktop; overnight, a language model of your choice
 researches each one, and in the morning you get a short digest of cards to read.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme-today-dark.png">
+    <img src=".github/readme-today-light.png" alt="Today on a desktop: the morning digest with cards for idempotency and Rust, and the Got it, Keep and Delete actions" width="608" height="380">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme-card-dark.png">
+    <img src=".github/readme-card-light.png" alt="A card on a phone: idempotency in short, then how it works" width="176" height="381">
+  </picture>
+</p>
+
+<p align="center">
+  <sub>Today and a card, on a test instance. The cards are unedited answers from the project's
+  <a href="packages/app/evals/references/generated.md">evaluation run</a>.</sub>
+</p>
+
 > [!NOTE]
 > stockpot works and is in daily use, but there is no release yet. You install it from source, and
 > things can still change between updates. The first release is tracked in
-> [#76](https://github.com/MrStnr21/stockpot/issues/76).
+> [#76](https://github.com/MrStnr21/stockpot/issues/76), and the [roadmap](ROADMAP.md#before-v010) says
+> what is left.
 
 ## Why stockpot
 
