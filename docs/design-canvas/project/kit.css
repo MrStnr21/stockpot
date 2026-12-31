@@ -257,7 +257,7 @@ button.cat:disabled .ico { color: var(--color-ink-disabled); }
 	padding: 0;
 	border: 0;
 	border-radius: var(--radius-full);
-	background: var(--color-fill-strong);
+	background: var(--color-line-strong);
 	transition: background-color var(--duration-base) var(--ease-standard);
 }
 .switch::after {
@@ -273,7 +273,7 @@ button.cat:disabled .ico { color: var(--color-ink-disabled); }
 	transition: transform var(--duration-base) var(--ease-standard), width var(--duration-fast) var(--ease-standard);
 }
 .switch[aria-checked='true'] { background: var(--color-accent); }
-.switch[aria-checked='true']::after { transform: translateX(20px); }
+.switch[aria-checked='true']::after { background: var(--color-on-accent); transform: translateX(20px); }
 .switch:active::after,
 .switch[data-state='pressed']::after { width: 33px; }
 .switch[aria-checked='true']:active::after,
@@ -535,6 +535,7 @@ button.cat:disabled .ico { color: var(--color-ink-disabled); }
 	color: var(--color-inverse-accent);
 	font: 600 15px/20px var(--font-ui);
 }
+.toast-action:focus-visible { outline-color: var(--color-inverse-accent); }
 .toast-action:active,
 .toast-action[data-state='pressed'] { background: color-mix(in oklch, var(--color-inverse), var(--color-on-inverse) 14%); }
 .toast-action:disabled { color: color-mix(in oklch, var(--color-on-inverse) 40%, var(--color-inverse)); cursor: not-allowed; }

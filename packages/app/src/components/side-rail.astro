@@ -22,7 +22,7 @@ const items = navItems.toSorted((a, b) => Number(b.key === 'add') - Number(a.key
 
 <nav
 	aria-label={label}
-	class="fixed inset-y-0 left-0 z-5 hidden w-rail flex-col items-center gap-1.5 border-r border-line bg-surface pt-10 pb-6 md:flex xl:hidden"
+	class="fixed inset-y-0 left-0 z-5 hidden w-rail flex-col items-center gap-1.5 border-r border-line bg-sidebar pt-10 pb-6 md:flex xl:hidden"
 >
 	{items.map((item) => (
 		<Tab
