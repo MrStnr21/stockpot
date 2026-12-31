@@ -75,7 +75,9 @@ the Shortcut; every step can be skipped.
   signed in are not affected, and the counts are kept in memory, starting again when the server
   restarts.
 - **A forgotten password.** Stop stockpot, delete the owner with
-  `sqlite3 <data directory>/stockpot.db "DELETE FROM owner"`, and start it again: it prints a new
+  `sqlite3 "<data directory>/stockpot.db" "DELETE FROM owner"`, and start it again. On a Mac, stop and
+  start it as [Stop and start](install/macos.md#stop-and-start) shows, because launchd restarts a
+  killed process. stockpot then prints a new
   setup code, and creating the owner again ends every old session and revokes every device token,
   so each device must be paired again with a new token.
 

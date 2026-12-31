@@ -4,10 +4,11 @@
 
 # Usage: update.sh [ref]
 #
-# Builds a release of stockpot and switches to it: the newest v* tag, or the tag, branch or commit
-# you name. The new release is fetched and built in a folder of its own, so a failed build leaves
-# the running one alone. The data folder is never touched; the server migrates the database when it
-# restarts, after copying it to stockpot.db.pre-migration.
+# Builds a release of stockpot and switches to it: the highest stable release (a prerelease only when
+# there is no stable one), or the tag, branch or commit you name. The new release is fetched and
+# built in a folder of its own, so a failed build leaves the running one alone. The data folder is
+# never touched; the server migrates the database when it restarts, and nothing keeps a copy from
+# before that, so back up the data folder first (docs/install/macos.md).
 
 set -eu
 
@@ -26,10 +27,10 @@ command -v git >/dev/null || fail "git is not on your PATH; install the Xcode co
 if [ -z "$ref" ]; then
 	tags="$(git ls-remote --tags --refs "$STOCKPOT_REPO" 'v*')" ||
 		fail "could not list the tags of $STOCKPOT_REPO"
-	ref="$(printf '%s\n' "$tags" | sed -n 's|^[0-9a-f]*[[:space:]]*refs/tags/||p' | grep -v '\^{}$' | sort -V | tail -n 1)" || true
+	ref="$(printf '%s\n' "$tags" | sed -n 's|^[0-9a-f]*[[:space:]]*refs/tags/||p' | default_release)"
 	[ -n "$ref" ] ||
 		fail "$STOCKPOT_REPO has no release tag yet; name a ref instead, such as: update.sh main"
-	say "the newest release is $ref"
+	say "the default release is $ref"
 fi
 
 # A ref is passed to git as an argument, so allow only what tags, branches and commits are made of.
@@ -109,18 +110,28 @@ if agent_loaded; then
 	launchctl kickstart -k "$service"
 	if ! wait_healthy "$old_pid"; then
 		db_dir="$(env_value STOCKPOT_DATA_DIR)"
+		# The agent runs in the data folder, so the server resolves a relative path from there.
+		case "$db_dir" in
+		/*) ;;
+		*) db_dir="$data_dir/$db_dir" ;;
+		esac
 		{
 			printf 'stockpot: %s did not answer 200 within 60 seconds.\n' "$(health_url)"
 			printf '  Look at the log: %s\n' "$log_file"
 			if [ -n "$previous" ]; then
-				printf '  To switch back to %s:\n' "$previous"
+				printf '  To switch back to %s, first stop stockpot, or launchd keeps restarting it:\n' "$previous"
+				printf '    launchctl bootout %s\n' "$service"
+				printf '    while launchctl print %s >/dev/null 2>&1 || lsof "%s/stockpot.db" >/dev/null 2>&1; do sleep 1; done\n' \
+					"$service" "$db_dir"
+				printf '  A migration that failed left the database as it was. One that finished changed it and kept\n'
+				printf '  no copy: put back the backup you made before the update. Do that too when you are not sure:\n'
+				printf '    %s\n' "$switch_back_guide"
+				printf '  Then switch the release and start stockpot:\n'
 				printf '    ln -sfh "releases/%s" "%s/current"\n' "$previous" "$home"
-				printf '    launchctl kickstart -k %s\n' "$service"
+				printf '    launchctl bootstrap %s "%s"\n' "$domain" "$plist"
 				printf '  Switch back before you run another update: it keeps only the release it\n'
 				printf '  replaces, so it would remove %s.\n' "$previous"
 			fi
-			printf '  If the new release migrated the database, the copy from before the migration is\n'
-			printf '  %s/stockpot.db.pre-migration; put it back as %s explains.\n' "$db_dir" "$restore_guide"
 		} >&2
 		exit 1
 	fi

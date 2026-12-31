@@ -94,30 +94,16 @@ the arguments, stdin and the files they name, then runs the agent. Each run reco
 
 ### Running on a free Gemini key
 
-The Gemini defaults do not suit a free key, so override them for the run:
+Do not expect a full run on a free key. Google lists no free Google Search for Gemini's default
+models, and since 2026-12-01 it routes `gemini-2.5-flash`, which the free runs used, to one of them
+(see [Model names](../../../docs/engines.md#model-names)). Every card searches, and a card that is
+refused for its usage limit stops the run after three more tries. On any key:
 
-```sh
-bun --env-file ~/.config/stockpot/dev.env run eval -- --engine gemini --limit 20 \
-  --model fast=gemini-2.5-flash --model standard=gemini-2.5-flash \
-  --model deep=gemini-2.5-flash --suggest-timeout 10000
-```
-
-- **Every tier on Gemini 2.5 Flash.** On the free tier, Google Search works only on Gemini 2.5
-  models: the default `fast` model, a Gemini 3 model, answers a search with 429 (see
-  [What the real calls showed](../../../docs/engines.md#what-the-real-calls-showed)). Every tier's
-  cards search, `fast` included, because it writes the vocabulary cards. Gemini 2.5 Flash-Lite
-  would be quicker, but on 2026-11-19 it answered 404 to new keys (see
-  [The first eval on a free key](../../../docs/engines.md#the-first-eval-on-a-free-key)). The
-  engine sends Gemini 2.5 Flash suggestions with thinking turned off (`thinkingBudget: 0`).
-- **`deep=gemini-2.5-flash`** rather than the default `gemini-2.5-pro`, whose free quota is smaller
-  than Flash's, so that the idea reports do not stop the run on a limit.
 - **A Gemini report is a research loop** of up to 7 requests (a plan, up to 5 searches and the
-  report; see [The Gemini engine](../../../docs/engines.md#the-gemini-engine)), so a free key runs
-  out quickly: each idea note costs a day's share. Searching on Gemini 3 and later needs a paid key.
-- **`--limit 20`**, because a free key's daily quota for Gemini 2.5 Flash ran out after about 20
-  requests, and a card takes two.
-- **`--suggest-timeout 10000`**, because the product's 3 s suggestion timeout cuts off most
-  free-tier answers: of 20 suggestions measured on the free tier, 7 answered within 3 s, and the
+  report; see [The Gemini engine](../../../docs/engines.md#the-gemini-engine)), and a card takes two,
+  so a small daily quota runs out quickly.
+- **Pass `--suggest-timeout 10000`** if the product's 3 s suggestion timeout cuts off most answers, as
+  it did on the free tier: of 20 suggestions measured on the free tier, 7 answered within 3 s, and the
   answers had a p95 of 19 s (see
   [Suggestion latency](../../../docs/engines.md#suggestion-latency)). A longer timeout lets more of
   them answer, so the report measures their content as well as their speed. The header records the

@@ -130,13 +130,13 @@ export const routingPatchSchema = v.partial(routingSchema)
 const noModels = { fast: null, standard: null, deep: null }
 
 /*
- * Gemini's tiers start on the models the owner's free key could use for each task in probes on
- * 2026-11-19 (docs/engines.md, "The Gemini engine"): search worked only on Gemini 2.5 there.
- * Settings change them.
+ * The models Gemini's tiers start on; settings change them. `standard` names the model that Google
+ * routes `gemini-2.5-flash` to. `deep` still names a routed ID: naming its replacement would raise
+ * the thinking level of reports, and so their cost (docs/engines.md, "Model names").
  */
 const geminiModels = {
 	fast: 'gemini-3.1-flash-lite',
-	standard: 'gemini-2.5-flash',
+	standard: 'gemini-3.5-flash-lite',
 	deep: 'gemini-2.5-pro',
 }
 

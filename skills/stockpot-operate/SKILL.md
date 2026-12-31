@@ -62,9 +62,9 @@ including non-loopback bindings, a reverse proxy and public exposure. Before fir
 explain that HTTPS publishes machine and tailnet names in Certificate Transparency logs. Never suggest Funnel.
 
 **Back up before an update, restore, rollback or build switch.** Record the running commit or exact
-image tag. Ask the Docker operator to make and verify a fresh stopped-volume archive and confirm its
-name. On Mac, list snapshots and identify one from today or yesterday. Explain that notes saved since
-its 03:00 run are absent and that the operator handles the off-disk copy. Wait for their yes.
+image tag. Ask the operator to stop stockpot, make and verify a fresh copy of the stopped data with the
+guide's commands (Docker: the volume archive; Mac: the data folder copy) and confirm its name. Explain
+that notes saved after it are absent and that the operator handles the off-disk copy. Wait for their yes.
 If the database is missing or cannot be archived, explain the gap, name the available snapshots and
 operator-confirmed archives (or say there are none), and let the operator decide before proceeding.
 Never suggest copying a live database or relying on the pre-migration copy, which migrations delete.
@@ -90,9 +90,10 @@ Stop at other errors or undocumented procedures. Never retry destructive steps a
   release contains the running commit. If none does, wait. For image to source or rollback, identify
   the original commit or image tag and obtain separate approval for restoring the pre-update archive.
 - **Mac.** Check release tags. With none, agree on an explicit ref such as `main` and explain that
-  it is unreleased. Confirm the snapshot and any removal of old releases before giving the operator
-  [docs/install/macos.md — Update](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#update). If startup fails, get approval and give the operator [docs/install/macos.md — Switch back](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#switch-back) before
-  another update. An older release may require a compatible snapshot after migration.
+  it is unreleased. Give the operator [docs/install/macos.md — Back up first](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#back-up-first).
+  Confirm that copy and any removal of old releases before giving the operator [docs/install/macos.md — Update](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#update). If startup fails, get approval and give the operator [docs/install/macos.md — Switch back](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#switch-back) before
+  another update. The old release goes on a database it can use: after a migration that finished, or when
+  unsure, the operator puts back the copy from before the update while stockpot is stopped.
 
 ## Restore
 
@@ -103,8 +104,8 @@ operator will lose. After their explicit yes, give them the applicable instructi
   removing it or switching projects.
 - [docs/install/docker.md — Restore a daily backup](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#restore-a-daily-backup) for a daily snapshot in the same volume. Keep displaced files
   and ask before deleting their `damaged-*` directory.
-- [docs/install/restore.md — Restore a backup](https://github.com/MrStnr21/stockpot/blob/main/docs/install/restore.md#restore-a-backup) for host data. On Mac the guides give no stop command. Hand the guide
-  to the operator to stop the service and restore privately. Killing the process allows launchd to restart it.
+- [docs/install/restore.md — Restore a backup](https://github.com/MrStnr21/stockpot/blob/main/docs/install/restore.md#restore-a-backup) for host data. On Mac, the operator stops and starts the service with
+  [docs/install/macos.md — Stop and start](https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#stop-and-start). Killing the process allows launchd to restart it.
 
 After an update or restore, check service state, filtered logs and health. Ask the operator to sign
 in and verify their notes.
