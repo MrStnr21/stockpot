@@ -20,7 +20,7 @@ label="$STOCKPOT_LABEL"
 plist="$HOME/Library/LaunchAgents/$label.plist"
 domain="gui/$(id -u)"
 service="$domain/$label"
-restore_guide="https://github.com/MrStnr21/stockpot/blob/main/docs/install/restore.md"
+switch_back_guide="https://github.com/MrStnr21/stockpot/blob/main/docs/install/macos.md#switch-back"
 
 fail() {
 	printf 'stockpot: %s\n' "$*" >&2
@@ -73,6 +73,20 @@ health_url() {
 	*) ;;
 	esac
 	printf 'http://%s:%s/healthz\n' "$host" "$port"
+}
+
+# Reads tag names, one per line, and prints the release to install by default: the highest stable
+# version, or the highest prerelease when no version is stable. Accepts the tags that releaseTag in
+# tools/release/plan.ts accepts and ignores the rest. Prints nothing when no tag is a release.
+default_release() {
+	n='(0|[1-9][0-9]*)'
+	# Each tag gets a sort key: 0 for a prerelease or 1 for a stable version, then its parts. As text,
+	# alpha, beta and rc are already in order.
+	LC_ALL=C sed -nE \
+		-e "s/^v($n\\.$n\\.$n)-(alpha|beta|rc)\\.$n\$/0.\\1.\\5.\\6 &/p" \
+		-e "s/^v($n\\.$n\\.$n)\$/1.\\1 &/p" |
+		LC_ALL=C sort -t . -k 1,1n -k 2,2n -k 3,3n -k 4,4n -k 5,5 -k 6,6n |
+		tail -n 1 | cut -d ' ' -f 2
 }
 
 agent_loaded() {

@@ -62,9 +62,9 @@ including non-loopback bindings, a reverse proxy and public exposure. Before fir
 explain that HTTPS publishes machine and tailnet names in Certificate Transparency logs. Never suggest Funnel.
 
 **Back up before an update, restore, rollback or build switch.** Record the running commit or exact
-image tag. Ask the Docker operator to make and verify a fresh stopped-volume archive and confirm its
-name. On Mac, list snapshots and identify one from today or yesterday. Explain that notes saved since
-its 03:00 run are absent and that the operator handles the off-disk copy. Wait for their yes.
+image tag. Ask the operator to stop stockpot, make and verify a fresh copy of the stopped data with the
+guide's commands (Docker: the volume archive; Mac: the data folder copy) and confirm its name. Explain
+that notes saved after it are absent and that the operator handles the off-disk copy. Wait for their yes.
 If the database is missing or cannot be archived, explain the gap, name the available snapshots and
 operator-confirmed archives (or say there are none), and let the operator decide before proceeding.
 Never suggest copying a live database or relying on the pre-migration copy, which migrations delete.

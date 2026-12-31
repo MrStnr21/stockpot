@@ -393,19 +393,17 @@ The Gemini engine
 `generateContent` through Google's `@google/genai` SDK, on API version `v1beta`:
 
 - **Settings only.** The key, the model for each tier and the limits are read from settings at
-  every call. A new instance starts with `gemini-3.1-flash-lite` for `fast`, `gemini-2.5-flash` for
-  `standard` and `gemini-2.5-pro` for `deep`: the models a free key could use for each task on
-  2026-11-19 (see [What the real calls showed](#what-the-real-calls-showed)). A call fails with an
+  every call. A new instance starts with `gemini-3.1-flash-lite` for `fast`, `gemini-3.5-flash-lite`
+  for `standard` and `gemini-2.5-pro` for `deep` (see [Model names](#model-names)). A call fails with an
   ordinary error, and records its run, when the key or the tier's model is not set.
 - **Suggestions** are one request with structured output, as little thinking as the model allows
   and no tools. The setting depends on the model's generation (`suggestionThinking` in
   [`gemini-thinking.ts`](../packages/app/src/server/engines/gemini-thinking.ts)): Gemini 3 and
   later get `thinkingLevel: MINIMAL`; Gemini 2.5 Flash and Flash-Lite, which take `thinkingBudget`
   rather than `thinkingLevel`, get a budget of 0, which turns thinking off; Gemini 2.5 Pro, which
-  cannot turn thinking off, and any model the engine does not recognize get no thinking setting. So
-  the `fast` tier may be a Gemini 3 or a Gemini 2.5 Flash model; a free key needs the latter, because
-  the tier also writes vocabulary cards, which search (see
-  [What the real calls showed](#what-the-real-calls-showed)).
+  cannot turn thinking off, and any model the engine does not recognize get no thinking setting. The
+  `fast` tier also writes vocabulary cards, which search, and Google lists no free search for its
+  default model (see [Model names](#model-names)).
 - **Cards** (`explain`) are two requests to the tier's model. The first has Google Search and URL
   context and no schema, and writes down the facts the card needs as plain notes; the second writes the card as structured output from those facts. The engine drops a source the first did not
   search or open, and marks an alternative as not checked unless URL context opened its page
@@ -451,7 +449,10 @@ The Gemini engine
   Pacific time, when Google resets daily quotas. A call that would pass a limit is refused before any
   request, as `rate_limited` until the window has room again (the next Pacific midnight for the daily
   limit), and records its run; a card counts as two requests and a report as seven (the plan, five
-  searches and the report, however many questions the plan holds). The counters live in memory, in the one
+  searches and the report, however many questions the plan holds). A retired name that Google
+  [routes to another model](https://aistudio.google.com/docs/deprecations#gemini-2.5-flash-models),
+  `gemini-2.5-flash` to `gemini-3.5-flash-lite` or `gemini-2.5-pro` to `gemini-3.8-flash`, shares one
+  count with that model, before and after a restart; the run still records the model Gemini reported. The counters live in memory, in the one
   server process, behind `UsageCounters` in
   [`gemini-usage.ts`](../packages/app/src/server/engines/gemini-usage.ts): they start from the engine's runs in `engine_runs`
   since the last Pacific midnight and in the last minute (a card counts two requests, a report
@@ -469,6 +470,40 @@ The Gemini engine
   blocked prompt, an answer that stops early (the token limit, safety), an empty answer, and text that
   is not JSON or breaks the format are `invalid`. No answer within the timeout, which covers both
   requests of a card, is `timeout`. The SDK's own retries are off: the job runner retries.
+
+### Model names
+
+Checked on 2026-12-31 against Google's documentation; no call was made. Since 2026-12-01 Google
+[routes the retired Gemini 2.5 names](https://aistudio.google.com/docs/deprecations#gemini-2.5-flash-models)
+to newer models, at the newer models' rates, and bills Google Search per query rather than per prompt:
+
+| Retired name       | Google routes it to     | In stockpot                                      |
+| ------------------ | ----------------------- | ------------------------------------------------ |
+| `gemini-2.5-flash` | `gemini-3.5-flash-lite` | `standard` now starts on `gemini-3.5-flash-lite` |
+| `gemini-2.5-pro`   | `gemini-3.8-flash`      | `deep` still starts on `gemini-2.5-pro`          |
+
+- **`standard`** writes cards, which send no thinking setting, so a card request is the same under
+  either name. Only an instance that routes idea reports to `standard` sees a difference: under the
+  new name their plan and report ask for `HIGH` thinking.
+- **`deep`** writes idea reports. Under `gemini-2.5-pro` the engine sends no thinking setting, and
+  [3.8 Flash's own default is `medium`](https://aistudio.google.com/docs/thinking?generate-content=true).
+  Under `gemini-3.8-flash` it sends `HIGH` for the plan and the report, which uses more thinking
+  tokens, billed as output. To choose that, set `deep` to `gemini-3.8-flash` in Engine settings.
+- **`fast`** stays on `gemini-3.1-flash-lite`. Google lists its shutdown for 2027-05-07, and its named
+  replacement, `gemini-3.5-flash-lite`, [costs more](https://aistudio.google.com/docs/pricing). Do not
+  put `gemini-3.8-flash` there: it rejects the `MINIMAL` thinking that suggestions ask for.
+- **Saved models do not change.** Saving any engine setting, a key included, stores all three model
+  names, so an instance that already has a Gemini key keeps the names it has. To move a card tier off
+  the retired name, set `standard` to `gemini-3.5-flash-lite` in Engine settings.
+- **Prices.** Google's rates for 3.8 Flash, which also apply to the routed `gemini-2.5-pro`, double on
+  2027-01-01. On Gemini 3 and later one search request can run, and bill, several queries.
+- **Free keys.** Google lists tokens for 3.8 Flash and both Flash-Lite defaults as free of charge, but
+  Google Search on them as not available on the free tier. Every card searches, so plan on a paid key
+  for cards; suggestions do not search.
+
+Google does not document which model a routed response reports, whether a new project may call the
+retired names, or how a routed request treats `thinkingBudget`. The two new names have not been called
+with stockpot's own requests either, except for the probes below.
 
 ### What the real calls showed
 
@@ -490,7 +525,7 @@ in [`tests/recordings/gemini/`](../packages/app/tests/recordings/gemini/suggest.
 | A bad key                            | _Recorded:_ 400 with the reason `API_KEY_INVALID` (`bad-key.json`).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | An overloaded model                  | _Recorded:_ 503 `UNAVAILABLE` from gemini-3.1-flash-lite (`unavailable.json`).                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-On this free key, then, Google Search worked only on Gemini 2.5, which refuses it together with
+On this free key, before Google retired the 2.5 names, Google Search worked only on Gemini 2.5, which refuses it together with
 structured output: hence the two-request card. Search without structured output on Gemini 3 or
 later was not tried, and neither was a paid key.
 
@@ -524,7 +559,8 @@ timeout. It stopped after 22 calls.
 - **The invented term got two sources.** The composed note made to be unknowable came back with
   sources instead of `uncertain`, failing the check that guards against invented facts.
 
-A free key works for trying the engine, but not for running stockpot. A paid key (Gemini 3 search,
+This was before `gemini-2.5-flash` was routed to a model without free search (see
+[Model names](#model-names)). A free key works for trying the engine, but not for running stockpot. A paid key (Gemini 3 search,
 higher quotas), or another engine as the primary, is the way to run it.
 
 ### Search grounding terms

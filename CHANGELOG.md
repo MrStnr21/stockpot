@@ -54,6 +54,16 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
   captured again gets a card of its own. English words keep their card, Nuance and Practice
   ([#204](https://github.com/MrStnr21/stockpot/issues/204)).
 
+- New instances use `gemini-3.5-flash-lite` for Gemini's `standard` tier, the model Google has routed the
+  retired `gemini-2.5-flash` to since 2026-12-01. Saved model names are not changed; the engine guide
+  explains the retired names, their billing and the limits of a free key
+  ([#230](https://github.com/MrStnr21/stockpot/issues/230)).
+
+- stockpot has a new mark, a folded note in an inbox tray: in the browser tab, on the Home Screen, in
+  the sidebar and through setup and sign-in. The colours of the interface stay as they were. A Home
+  Screen icon added earlier can keep the old picture until you add the app again
+  ([#226](https://github.com/MrStnr21/stockpot/issues/226)).
+
 ### Removed
 
 - The Telegram bot, its setup guide and its environment variables. Notes it saved stay as they are,
@@ -62,6 +72,12 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 
 ### Fixed
 
+- The Mac guide and the updater's messages now say how to stop the service, copy the data folder before
+  an update and switch back. Before, they pointed to the pre-migration copy, which is gone once a
+  migration succeeds ([#228](https://github.com/MrStnr21/stockpot/issues/228)).
+- The Mac installer and updater now pick the highest stable release, and a prerelease only when no
+  stable one exists. Before, `v0.1.0-rc.1` was chosen over `v0.1.0`. To run a prerelease, name its
+  tag ([#227](https://github.com/MrStnr21/stockpot/issues/227)).
 - A new note now enters the next morning digest and its push ahead of unread cards already shown.
   Before, a full digest of unread private or expiring cards came back unchanged. Today also catches
   up by itself after it opened a stored copy because the server was slow
@@ -81,6 +97,9 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - A deeper level whose engines all rejected their keys now says so in English and Russian and links
   to Engine settings. Before, its job ended as done and the level offered **Research now** again with
   no explanation ([#168](https://github.com/MrStnr21/stockpot/issues/168)).
+- The first run no longer says that Gemini's free tier is enough to start. It now says that cards use
+  Google Search, for which Google may require billing
+  ([#240](https://github.com/MrStnr21/stockpot/issues/240)).
 - A rejected key is now reported where it was hidden or misnamed: a draft whose rewrite met it says
   so and what to fix instead of looking unchanged; it is no longer replaced by a backup engine's
   timeout, which retried the rejected engine; the agent command is shown as not signed in, not as
@@ -101,3 +120,5 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 - A deeper card of a private note is asked to skip the basics its reader already knows. The prompt no
   longer refers to an earlier card that privacy keeps from the engine
   ([#36](https://github.com/MrStnr21/stockpot/issues/36)).
+- The release workflow now refuses a tag that differs from the app version shown in **About**,
+  including its prerelease suffix ([#229](https://github.com/MrStnr21/stockpot/issues/229)).

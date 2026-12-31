@@ -161,6 +161,7 @@ describe('release plan', () => {
 	describe('CLI', () => {
 		const script = join(import.meta.dir, 'plan.ts')
 		const notes = '### Added\n\nversion=another-value\n'
+		const datedChangelog = `## [Unreleased]\n\n${notes}\n## [0.1.0] - 2026-12-02\n\nStable notes.\n`
 		let root: string
 
 		beforeEach(async () => {
@@ -168,10 +169,45 @@ describe('release plan', () => {
 			root = created.trim()
 			await write(join(root, 'releases.json'), '[]')
 			await write(join(root, 'CHANGELOG.md'), `## [Unreleased]\n\n${notes}`)
+			await write(join(root, 'packages/app/package.json'), '{"version":"0.0.0-rc.0"}')
 		})
 
 		afterEach(async () => {
 			await $`rm -rf ${root}`
+		})
+
+		async function writeRelease(version: string) {
+			await write(join(root, 'packages/app/package.json'), JSON.stringify({ version }))
+			await write(join(root, 'CHANGELOG.md'), datedChangelog)
+		}
+
+		it.each(['0.1.0', '0.1.0-rc.1'])('accepts tag v%s for the same version', async (version) => {
+			await writeRelease(version)
+
+			const result =
+				await $`GITHUB_REF_NAME=${`v${version}`} bun ${script} ${image} releases.json notes.md`
+					.cwd(root)
+					.quiet()
+
+			expect(result.text()).toContain(`version=${version}\n`)
+		})
+
+		it.each([
+			['v0.1.0', '0.0.0'],
+			['v0.1.0', '0.1.0-rc.1'],
+			['v0.1.0-rc.1', '0.1.0-rc.2'],
+		])('refuses tag %s for app version %s', async (tag, version) => {
+			await writeRelease(version)
+
+			const result = await $`GITHUB_REF_NAME=${tag} bun ${script} ${image} releases.json notes.md`
+				.cwd(root)
+				.quiet()
+				.nothrow()
+
+			expect(result.stderr.toString()).toContain(`Tag ${tag} does not match version ${version} in`)
+			expect([result.exitCode, result.text(), await file(join(root, 'notes.md')).exists()]).toEqual(
+				[1, '', false],
+			)
 		})
 
 		it('prints only four one-line outputs and keeps the changelog body in the notes file', async () => {
@@ -187,10 +223,7 @@ describe('release plan', () => {
 		})
 
 		it('uses the synthetic prerelease while Unreleased contains notes', async () => {
-			await write(
-				join(root, 'CHANGELOG.md'),
-				`## [Unreleased]\n\n${notes}\n## [0.1.0] - 2026-12-02\n\nStable notes.\n`,
-			)
+			await write(join(root, 'CHANGELOG.md'), datedChangelog)
 
 			const result =
 				await $`GITHUB_REF_NAME=not-a-tag bun ${script} ${image} releases.json notes.md --dry-run`
@@ -214,6 +247,7 @@ describe('release plan', () => {
 			expect(result.text()).toBe(
 				`version=0.2.0\nprerelease=false\nlatest=true\ntags=${refs('0.2.0', '0.2', 'latest')}\n`,
 			)
+			expect(result.stderr.toString()).toContain('Dry run: nothing is published')
 			expect(await file(join(root, 'notes.md')).text()).toBe('New notes.\n')
 		})
 
