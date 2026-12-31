@@ -110,6 +110,11 @@ if agent_loaded; then
 	launchctl kickstart -k "$service"
 	if ! wait_healthy "$old_pid"; then
 		db_dir="$(env_value STOCKPOT_DATA_DIR)"
+		# The agent runs in the data folder, so the server resolves a relative path from there.
+		case "$db_dir" in
+		/*) ;;
+		*) db_dir="$data_dir/$db_dir" ;;
+		esac
 		{
 			printf 'stockpot: %s did not answer 200 within 60 seconds.\n' "$(health_url)"
 			printf '  Look at the log: %s\n' "$log_file"

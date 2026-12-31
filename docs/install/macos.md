@@ -108,19 +108,20 @@ Do not delete or move the file instead: stockpot would keep writing to the old o
 
 launchd starts stockpot again whenever it stops, so killing the process does not keep it stopped. To
 stop it, for a backup, a restore or a password reset, unload the agent. The commands below and in the
-next sections use these names, so set them first in each new terminal:
+next sections use these names, so set them first in each new terminal. If you installed with
+[overrides](#overrides), export the same ones before you do:
 
 ```sh
-home="$HOME/Library/Application Support/stockpot"
+home="${STOCKPOT_HOME:-$HOME/Library/Application Support/stockpot}"
+label="${STOCKPOT_LABEL:-local.stockpot}"
 data="$home/data"
 domain="gui/$(id -u)"
-service="$domain/local.stockpot"
-plist="$HOME/Library/LaunchAgents/local.stockpot.plist"
+service="$domain/$label"
+plist="$HOME/Library/LaunchAgents/$label.plist"
 ```
 
-If `stockpot.env` sets `STOCKPOT_DATA_DIR`, set `data` to that folder. With
-[overrides](#overrides), set `home` to your `STOCKPOT_HOME` and use your label in `service` and
-`plist`.
+If `stockpot.env` sets `STOCKPOT_DATA_DIR`, then set `data` to that folder, as an absolute path: a
+relative one there starts from `$home/data`.
 
 Stop it, and wait until the server has let go of the database:
 
@@ -131,9 +132,10 @@ launchctl bootout "$service"
 while launchctl print "$service" >/dev/null 2>&1 || lsof "${data:?}/stockpot.db" >/dev/null 2>&1; do sleep 1; done
 ```
 
-launchd gives the server a minute to finish. If the second command takes longer, press Control-C and
-run `lsof "$data/stockpot.db"`: it names the program that still has the database open. Go on only
-once nothing does. `No such process` from the first command means that the agent was not loaded.
+launchd gives the server a minute to finish. Go on only when the second command ends by itself. If it
+takes longer, press Control-C and find out why: `launchctl print "$service"` still finds the agent, so
+stop it again, or `lsof "$data/stockpot.db"` names a program that has the database open, so close it.
+Then run both commands again. `No such process` from the first one means that the agent was not loaded.
 
 Start it again:
 
