@@ -75,3 +75,22 @@ export function endsSelection(
 ): boolean {
 	return event.key === 'Escape' && !event.defaultPrevented && isSelecting && !isDialogOpen
 }
+
+/** The arrow keys on a row's link in a list: the focus moves to the next or the previous row's link. */
+export function stepRows(event: KeyboardEvent & { readonly currentTarget: HTMLElement }): void {
+	const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+	const link = event.target instanceof Element ? event.target.closest('a') : null
+
+	if (step === undefined || link === null) {
+		return
+	}
+
+	const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>('li a')]
+	const index = links.indexOf(link)
+	const next = index === -1 ? undefined : links[index + step]
+
+	if (next !== undefined) {
+		event.preventDefault()
+		next.focus()
+	}
+}

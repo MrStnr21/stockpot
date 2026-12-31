@@ -18,7 +18,7 @@
 	import BaseGroup from './base-group.svelte'
 	import BaseRow from './base-row.svelte'
 	import { cameBack, type BaseStrings } from './base-view'
-	import { limitInput } from './dom'
+	import { limitInput, stepRows } from './dom'
 	import NotesToast from './notes-toast.svelte'
 	import { counted } from './notes-toasts.svelte'
 	import { rowView, type NotesListStrings } from './row-view'
@@ -78,7 +78,8 @@
 
 <svelte:window onpageshow={handlePageShow} />
 
-<section aria-labelledby={headingId} class="flex flex-col gap-4">
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<section aria-labelledby={headingId} onkeydown={stepRows} class="flex flex-col gap-4">
 	<header class="flex min-h-10.5 items-end justify-between gap-3 pt-2">
 		<h1 id={headingId} class="text-title-l">{strings.heading}</h1>
 		{#if !isBlank}

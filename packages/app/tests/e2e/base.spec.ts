@@ -190,6 +190,10 @@ test.describe('Base', () => {
 		await page.setViewportSize({ width: 1440, height: 900 })
 		await keepAll(page)
 		await openBase(page)
+		await rowLink(page, 'serendipity').press('ArrowDown')
+		await expect(rowLink(page, 'Ollama')).toBeFocused()
+		await rowLink(page, 'Ollama').press('ArrowUp')
+		await expect(rowLink(page, 'serendipity')).toBeFocused()
 		await rowLink(page, 'serendipity').click()
 
 		const cardUrl = `${origin}/notes/${ids.get('01')}?from=base`
