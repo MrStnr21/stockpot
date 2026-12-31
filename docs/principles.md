@@ -48,10 +48,20 @@ and after and puts both figures in the pull request.
 The budgets start as targets. When a measurement shows that one is wrong, change it here in the
 same pull request as the measurement, and say where the number came from.
 
-The agent command measurements of 2026-12-22 ([Measured](engines.md#measured)) changed no budget:
+The agent command measurements ([Measured](engines.md#measured)) have changed no budget. Each comes
+from a small sample on one setup, so a budget met there is not a promise for another instance.
 
-- cards had a p50 of 23.3 s (n = 9) and the slowest idea report took 2.2 min (n = 3), both within
-  budget;
+[Since the first card became a full answer](engines.md#first-cards-since-the-richer-format), on one
+large model at medium effort (2026-12-24):
+
+- `technology`, `comparison` and `concept` cards had a p50 of 59.7 s (n = 8), just within budget; 4 of the 8
+  took over 60 s, the slowest 82.0 s. With two `vocabulary` cards the p50 was 54.3 s (n = 10);
+- the two idea reports took 106.1 s and 114.7 s, within budget.
+
+Before that, on another model and other notes (2026-12-22):
+
+- the shorter cards of the time, levels 1 and 2, had a p50 of 23.3 s (n = 9) and the slowest idea report took
+  2.2 min (n = 3), both within budget;
 - suggestions had a p95 of 9.3 s (n = 8) and miss theirs, which stays: `suggest` can be routed to a
   faster engine;
 - the nightly queue was not run. The agent command takes one call at a time, so ten ideas at the
