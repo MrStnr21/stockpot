@@ -5,9 +5,9 @@
 # Usage: install.sh [ref]
 #
 # Installs stockpot as a LaunchAgent: it starts when you log in and again whenever it stops. Creates
-# the folders and the env file, builds the release (the newest v* tag, or the ref you name), writes
-# the agent's plist and starts it. Safe to run again: it rewrites the plist and keeps the env file
-# and the data.
+# the folders and the env file, builds the release (the one update.sh picks, or the ref you name),
+# writes the agent's plist and starts it. Safe to run again: it rewrites the plist and keeps the env
+# file and the data.
 
 set -eu
 

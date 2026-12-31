@@ -20,8 +20,9 @@ git clone https://github.com/MrStnr21/stockpot.git
 sh stockpot/deploy/macos/install.sh
 ```
 
-The installer builds the newest release tag. Until the first release is tagged, name a ref instead:
-a tag, a branch or a commit, such as `sh stockpot/deploy/macos/install.sh main`.
+The installer builds the highest stable release, or the newest prerelease while there is no stable
+one. Until the first release is tagged, name a ref instead: a tag, a branch or a commit, such as
+`sh stockpot/deploy/macos/install.sh main`.
 
 It then:
 
@@ -105,17 +106,28 @@ Do not delete or move the file instead: stockpot would keep writing to the old o
 
 ## Update
 
-Run the update script of the installed release. Like the installer, it takes the newest release tag,
-or the ref you name:
+Run the update script of the installed release. Like the installer, it takes the highest stable
+release, or the ref you name:
 
 ```sh
 sh ~/Library/Application\ Support/stockpot/current/deploy/macos/update.sh
 sh ~/Library/Application\ Support/stockpot/current/deploy/macos/update.sh main
 ```
 
-It builds the new release in a folder of its own, switches `current` to it, restarts stockpot and
-waits up to a minute for `/healthz` to answer 200. When the build fails, it removes the new folder
-and stockpot keeps running the old release. Only one update runs at a time.
+A prerelease, such as `v0.2.0-rc.1`, is never chosen while a stable release exists, even when it is
+newer. To try one, name its tag:
+
+```sh
+sh ~/Library/Application\ Support/stockpot/current/deploy/macos/update.sh v0.2.0-rc.1
+```
+
+The choice is not remembered. An update without a ref goes back to the highest stable release, so
+until the stable version of your prerelease is out, name the tag each time: an older release may not
+open the database a newer one migrated.
+
+The script builds the new release in a folder of its own, switches `current` to it, restarts
+stockpot and waits up to a minute for `/healthz` to answer 200. When the build fails, it removes the
+new folder and stockpot keeps running the old release. Only one update runs at a time.
 
 At its start the new release applies its database migrations, after copying the database to
 `data/stockpot.db.pre-migration`. The update never touches the data folder itself. It keeps the new

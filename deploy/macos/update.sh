@@ -4,10 +4,11 @@
 
 # Usage: update.sh [ref]
 #
-# Builds a release of stockpot and switches to it: the newest v* tag, or the tag, branch or commit
-# you name. The new release is fetched and built in a folder of its own, so a failed build leaves
-# the running one alone. The data folder is never touched; the server migrates the database when it
-# restarts, after copying it to stockpot.db.pre-migration.
+# Builds a release of stockpot and switches to it: the highest stable release (a prerelease only when
+# there is no stable one), or the tag, branch or commit you name. The new release is fetched and
+# built in a folder of its own, so a failed build leaves the running one alone. The data folder is
+# never touched; the server migrates the database when it restarts, after copying it to
+# stockpot.db.pre-migration.
 
 set -eu
 
@@ -26,10 +27,10 @@ command -v git >/dev/null || fail "git is not on your PATH; install the Xcode co
 if [ -z "$ref" ]; then
 	tags="$(git ls-remote --tags --refs "$STOCKPOT_REPO" 'v*')" ||
 		fail "could not list the tags of $STOCKPOT_REPO"
-	ref="$(printf '%s\n' "$tags" | sed -n 's|^[0-9a-f]*[[:space:]]*refs/tags/||p' | grep -v '\^{}$' | sort -V | tail -n 1)" || true
+	ref="$(printf '%s\n' "$tags" | sed -n 's|^[0-9a-f]*[[:space:]]*refs/tags/||p' | default_release)"
 	[ -n "$ref" ] ||
 		fail "$STOCKPOT_REPO has no release tag yet; name a ref instead, such as: update.sh main"
-	say "the newest release is $ref"
+	say "the default release is $ref"
 fi
 
 # A ref is passed to git as an argument, so allow only what tags, branches and commits are made of.

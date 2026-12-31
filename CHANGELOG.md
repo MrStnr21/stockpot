@@ -62,6 +62,9 @@ Prereleases use the notes in `[Unreleased]`. Stable releases use a dated version
 
 ### Fixed
 
+- The Mac installer and updater now pick the highest stable release, and a prerelease only when no
+  stable one exists. Before, `v0.1.0-rc.1` was chosen over `v0.1.0`. To run a prerelease, name its
+  tag ([#227](https://github.com/MrStnr21/stockpot/issues/227)).
 - A new note now enters the next morning digest and its push ahead of unread cards already shown.
   Before, a full digest of unread private or expiring cards came back unchanged. Today also catches
   up by itself after it opened a stored copy because the server was slow
