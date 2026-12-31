@@ -36,7 +36,7 @@ an acceptance check open; those are listed under [Before v0.1.0](#before-v010).
   uses stockpot nearly every day, but has not yet shown the bar of opening the digest on at least 4 of
   7 mornings, two weeks running, with no manual server fixes, since the last corrections.
 - **Card quality** ([#203](https://github.com/MrStnr21/stockpot/issues/203),
-  [#37](https://github.com/MrStnr21/stockpot/issues/37)). In the last
+  [#37](https://github.com/MrStnr21/stockpot/issues/37)). In the last full
   [evaluation run](packages/app/evals/references/README.md#the-result-of-res-6), 8 of 10 cards passed
   the rubric and some bars were missed. The owner decides whether that is enough.
 - **The card on a phone** ([#204](https://github.com/MrStnr21/stockpot/issues/204)). The owner accepted
@@ -59,13 +59,12 @@ an acceptance check open; those are listed under [Before v0.1.0](#before-v010).
 
 ## Next
 
-A calmer interface, each step starting with a layout or palette that the owner approves:
+A simpler layout, each step starting with a design that the owner approves:
 
 - one sidebar for navigation and recent notes
   ([#218](https://github.com/MrStnr21/stockpot/issues/218));
 - settings in a dialog instead of separate pages
-  ([#219](https://github.com/MrStnr21/stockpot/issues/219));
-- a neutral colour palette ([#220](https://github.com/MrStnr21/stockpot/issues/220)).
+  ([#219](https://github.com/MrStnr21/stockpot/issues/219)).
 
 ## Later
 
