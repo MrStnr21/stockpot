@@ -50,8 +50,10 @@ digest of cards.
 - **Today**, a morning digest with a daily limit. New notes come first, and unread cards carry over to
   the next morning.
 - **Got it**, **Keep** and **Delete** on every card.
-- **Base** for the cards you keep, and a notes list with filters, bulk actions and an archive. Search
-  covers notes and cards.
+- One sidebar with search, filters, Today, **Base** for the cards you keep, and your recent notes. On
+  a phone it opens from a menu. Search covers notes and cards, and you can select several notes to
+  research, move or archive.
+- Settings in a dialog over the page you were reading, so closing it brings you back to your place.
 - Optional push notifications for the morning digest and for a card you asked for with **Research
   now**. They need HTTPS and, on an iPhone, the app on the Home Screen.
 - The last copies of Today and Notes stay readable when the server is out of reach.

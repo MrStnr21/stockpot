@@ -40,7 +40,8 @@ an acceptance check open; those are listed under [Before v0.1.0](#before-v010).
   [evaluation run](packages/app/evals/references/README.md#the-result-of-res-6), 8 of 10 cards passed
   the rubric and some bars were missed. The owner decides whether that is enough.
 - **The card on a phone** ([#204](https://github.com/MrStnr21/stockpot/issues/204)). The owner accepted
-  the desktop layout; the phone is still to be confirmed.
+  the card's layout on the desktop; the phone is still to be confirmed. The new sidebar and settings
+  dialog have not been tried on a physical phone or in Safari either.
 - **Engine measurements** ([#16](https://github.com/MrStnr21/stockpot/issues/16),
   [#17](https://github.com/MrStnr21/stockpot/issues/17),
   [#18](https://github.com/MrStnr21/stockpot/issues/18),
@@ -56,15 +57,6 @@ an acceptance check open; those are listed under [Before v0.1.0](#before-v010).
   [#64](https://github.com/MrStnr21/stockpot/issues/64)). A release candidate has to prove that the
   published image runs. Then come a clean secret scan of the whole history and v0.1.0, whose own
   image has to pull and run.
-
-## Next
-
-A simpler layout, each step starting with a design that the owner approves:
-
-- one sidebar for navigation and recent notes
-  ([#218](https://github.com/MrStnr21/stockpot/issues/218));
-- settings in a dialog instead of separate pages
-  ([#219](https://github.com/MrStnr21/stockpot/issues/219)).
 
 ## Later
 
