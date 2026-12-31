@@ -60,6 +60,17 @@ describe('Drawer', () => {
 		expect([drawer.isOpen, closed]).toEqual([true, 0])
 	})
 
+	it('opens on its own entry when the window narrows there, without another entry', () => {
+		pinned = true
+		entries.push({ drawer: true })
+		drawer.follow()
+		pinned = false
+		drawer.resized()
+		drawer.open()
+
+		expect([drawer.isOpen, entries]).toEqual([true, [null, { drawer: true }]])
+	})
+
 	it('has no drawer while the sidebar stays on the page', () => {
 		drawer.open()
 		pinned = true

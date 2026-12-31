@@ -49,6 +49,7 @@ test.describe('sidebar as a drawer', () => {
 			'true',
 		)
 		await expect(page.getByRole('main')).toHaveAttribute('inert')
+		await expect(drawer(page).getByRole('button', { name: 'Close' })).toBeFocused()
 
 		await page.goBack()
 		await expect(drawer(page)).toHaveCount(0)

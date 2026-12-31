@@ -76,6 +76,8 @@ export class Drawer {
 	public resized(): void {
 		if (this.#isPinned()) {
 			this.close()
+		} else {
+			this.follow()
 		}
 	}
 }

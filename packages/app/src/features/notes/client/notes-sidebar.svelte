@@ -279,6 +279,10 @@
 		if (event.persisted) {
 			drawer.follow()
 			controller.notesChanged()
+
+			if (drawer.isOpen) {
+				focusCloseButton().catch(() => null)
+			}
 		}
 	}}
 />
@@ -339,7 +343,8 @@
 		'transition-[translate,visibility] duration-(--duration-base) ease-enter motion-reduce:transition-none',
 		// Too low for a list of its own, as a phone on its side: the sidebar scrolls as a whole.
 		'short:overflow-y-auto',
-		'max-lg:invisible max-lg:w-drawer max-lg:-translate-x-full max-lg:data-open:visible max-lg:data-open:translate-x-0 max-lg:data-open:shadow-(--shadow-toast)',
+		// An open drawer is visible from the first frame of its slide, so its close button takes the focus.
+		'max-lg:invisible max-lg:w-drawer max-lg:-translate-x-full max-lg:data-open:visible max-lg:data-open:translate-x-0 max-lg:data-open:shadow-(--shadow-toast) max-lg:data-open:transition-[translate]',
 		'max-md:data-[as-page=phone]:visible max-md:data-[as-page=phone]:w-full max-md:data-[as-page=phone]:translate-x-0 max-md:data-[as-page=phone]:border-e-0',
 		'max-lg:data-[as-page=narrow]:visible max-lg:data-[as-page=narrow]:w-full max-lg:data-[as-page=narrow]:translate-x-0 max-lg:data-[as-page=narrow]:border-e-0',
 	]}
