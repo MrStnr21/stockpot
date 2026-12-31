@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&amp;family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..500&amp;display=swap">
 <style>
 body{margin:0}
-a{color:#9D1E60}a:hover{color:#AC1E68}
+a{color:#155857}a:hover{color:#1F605F}
 .sw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}
 .sw-row{display:flex;align-items:center;gap:12px;min-height:44px}
 .sw{flex:none;width:44px;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--color-line)}
@@ -44,9 +44,9 @@ a{color:#9D1E60}a:hover{color:#AC1E68}
 <div>
 <p class="b-kicker">stockpot kit · 01</p>
 <h1 class="b-title">Colour</h1>
-<p class="b-lede">Blush-tinted neutrals, one rose accent and one red for destructive actions. Everything else that is colourful belongs to the six categories. Light and dark share the same roles, and every text pair passes 4.5:1.</p>
+<p class="b-lede">Ivory and graphite neutrals, graphite buttons, teal for links, selection and focus, and one red for destructive actions. Everything else that is colourful belongs to the six categories. Light and dark share the same roles, and every text pair passes 4.5:1.</p>
 </div>
-<span class="b-tag">Accent: Rose · OKLCH hue 355</span>
+<span class="b-tag">Accent: Graphite and teal</span>
 </header>
 
 <div class="b-schemes">
@@ -74,7 +74,7 @@ a{color:#9D1E60}a:hover{color:#AC1E68}
 </div>
 
 <section class="b-section" style="margin-top: 48px">
-<h2 class="b-h">Pink accent options <small>Rose is drawn across the kit. Orchid leans violet, Flamingo leans coral; all three keep white text on the button at 4.8:1.</small></h2>
+<h2 class="b-h">Palette options <small>Graphite is drawn across the kit. Teal buttons sit close to the Technology colour in dark, and slate leans blue; the text on every button passes 4.5:1.</small></h2>
 <div class="cand-grid">
 <sc-for list="{{candidates}}" as="c" hint-placeholder-count="3">
 <article class="cand" data-current="{{c.current}}">
@@ -83,20 +83,20 @@ a{color:#9D1E60}a:hover{color:#AC1E68}
 <span class="cand-hue">{{c.hue}}</span>
 </div>
 <div class="cand-halves">
-<div class="cand-half" style="background: #FBF6F8; color: #2E1D25">
-<span class="cand-btn" style="background: {{c.l.accent}}; color: #FFFDFD">Save</span>
+<div class="cand-half" style="background: {{c.l.ground}}; color: {{c.l.text}}">
+<span class="cand-btn" style="background: {{c.l.accent}}; color: {{c.l.on}}">Save</span>
 <div class="cand-row">
 <span class="cand-badge" style="background: {{c.l.soft}}; color: {{c.l.ink}}">New</span>
-<span class="cand-badge" style="background: {{c.l.accent}}; color: #FFFDFD">Ready</span>
+<span class="cand-badge" style="background: {{c.l.accent}}; color: {{c.l.on}}">Ready</span>
 </div>
 <span class="cand-link" style="color: {{c.l.ink}}">bun.sh/docs</span>
 <span class="cand-hex">{{c.l.accent}} · {{c.l.soft}} · {{c.l.ink}}</span>
 </div>
-<div class="cand-half" style="background: #130C0F; color: #F5EEF1">
-<span class="cand-btn" style="background: {{c.d.accent}}; color: #2C101C">Save</span>
+<div class="cand-half" style="background: {{c.d.ground}}; color: {{c.d.text}}">
+<span class="cand-btn" style="background: {{c.d.accent}}; color: {{c.d.on}}">Save</span>
 <div class="cand-row">
 <span class="cand-badge" style="background: {{c.d.soft}}; color: {{c.d.ink}}">New</span>
-<span class="cand-badge" style="background: {{c.d.accent}}; color: #2C101C">Ready</span>
+<span class="cand-badge" style="background: {{c.d.accent}}; color: {{c.d.on}}">Ready</span>
 </div>
 <span class="cand-link" style="color: {{c.d.ink}}">bun.sh/docs</span>
 <span class="cand-hex">{{c.d.accent}} · {{c.d.soft}} · {{c.d.ink}}</span>
@@ -113,91 +113,95 @@ class Component extends DCLogic {
   renderVals() {
     const t = (name, hex, role) => ({ name, hex, role });
     const light = [
-      { name: 'Surfaces', note: 'blush neutrals, hue 350', tokens: [
-        t('canvas', '#FBF6F8', 'app background'),
-        t('surface', '#FFFEFE', 'cards, sheets, rows'),
-        t('fill', '#F6ECF0', 'fields, chips, pressed rows'),
-        t('fill-strong', '#EDE0E5', 'pressed fills, switch off'),
-        t('line', '#E7DCE1', 'dividers, card borders'),
-        t('line-strong', '#C8B9BF', 'outlines, grabber'),
+      { name: 'Surfaces', note: 'ivory neutrals, hue 80', tokens: [
+        t('canvas', '#FCFBF8', 'app background'),
+        t('surface', '#FFFFFE', 'cards, sheets, rows'),
+        t('sidebar', '#F5F3F0', 'side rail and sidebar'),
+        t('fill', '#F1EEEA', 'fields, chips, pressed rows'),
+        t('fill-strong', '#E6E2DD', 'pressed fills'),
+        t('line', '#E0DDD9', 'dividers, card borders'),
+        t('line-strong', '#878D92', 'outlines, grabber, switch off · 3.3:1'),
       ] },
       { name: 'Ink', note: 'text on surface', tokens: [
-        t('ink', '#2E1D25', 'text · 15.8:1'),
-        t('ink-2', '#66515A', 'secondary text · 7.2:1'),
-        t('ink-3', '#76656C', 'placeholder, meta · 5.4:1'),
-        t('ink-disabled', '#B3A7AC', 'disabled only'),
+        t('ink', '#12191F', 'text · 17.7:1'),
+        t('ink-2', '#464E55', 'secondary text · 8.4:1'),
+        t('ink-3', '#5F676D', 'placeholder, meta · 5.7:1'),
+        t('ink-disabled', '#A0A5A9', 'disabled only'),
       ] },
-      { name: 'Accent', note: 'Rose, hue 355', tokens: [
-        t('accent', '#CB317F', 'primary button, Ready'),
-        t('accent-pressed', '#AC1E68', 'pressed primary'),
-        t('on-accent', '#FFFDFD', 'text on accent · 4.8:1'),
-        t('accent-soft', '#FFE2EC', 'tonal, New, selection'),
-        t('accent-soft-pressed', '#FFD1E1', 'pressed tonal'),
-        t('accent-ink', '#9D1E60', 'links, tonal text · 6.2:1'),
+      { name: 'Accent', note: 'graphite, teal', tokens: [
+        t('accent', '#1F282E', 'primary button, Ready, switch on'),
+        t('accent-pressed', '#384147', 'pressed primary'),
+        t('on-accent', '#FCFAF6', 'text on accent · 14.3:1'),
+        t('accent-soft', '#E1EEEC', 'tonal, New, selection'),
+        t('accent-soft-pressed', '#D2E4E1', 'pressed tonal'),
+        t('accent-ink', '#155857', 'links, tonal text · 6.8:1'),
+        t('focus', '#1F605F', 'focus ring · 7.2:1'),
       ] },
       { name: 'Danger', note: 'delete only, hue 27', tokens: [
         t('danger', '#C92324', 'delete button and swipe'),
         t('danger-pressed', '#A91518', 'pressed delete'),
-        t('on-danger', '#FFFDFC', 'text on danger · 5.5:1'),
+        t('on-danger', '#FFFDFD', 'text on danger · 5.5:1'),
         t('danger-soft', '#FFE6E3', 'error ground'),
-        t('danger-ink', '#A51F1E', 'error text · 6.3:1'),
+        t('danger-ink', '#A51F1E', 'error text · 6.2:1'),
       ] },
       { name: 'Inverse and loading', note: 'toast, skeleton', tokens: [
-        t('inverse', '#322028', 'toast ground'),
-        t('on-inverse', '#F6F0F2', 'toast text · 13.6:1'),
-        t('inverse-accent', '#FB9DC2', 'toast action · 7.8:1'),
-        t('skeleton', '#F0E6EA', 'skeleton block'),
-        t('skeleton-shine', '#F8F1F4', 'shimmer highlight'),
+        t('inverse', '#1B2329', 'toast ground'),
+        t('on-inverse', '#F6F3EE', 'toast text · 14.3:1'),
+        t('inverse-accent', '#98CBB6', 'toast action · 8.7:1'),
+        t('skeleton', '#EAE7E3', 'skeleton block'),
+        t('skeleton-shine', '#F5F3F0', 'shimmer highlight'),
       ] },
     ];
     const dark = [
-      { name: 'Surfaces', note: 'plum-black, hue 350', tokens: [
-        t('canvas', '#130C0F', 'app background'),
-        t('surface', '#1D1418', 'cards, sheets, rows'),
-        t('fill', '#291E23', 'fields, chips, pressed rows'),
-        t('fill-strong', '#35282E', 'pressed fills, switch off'),
-        t('line', '#33282D', 'dividers, card borders'),
-        t('line-strong', '#514349', 'outlines, grabber'),
+      { name: 'Surfaces', note: 'graphite, hue 240', tokens: [
+        t('canvas', '#101418', 'app background'),
+        t('surface', '#171D21', 'cards, sheets, rows'),
+        t('sidebar', '#0B0F12', 'side rail and sidebar'),
+        t('fill', '#20262B', 'fields, chips, pressed rows'),
+        t('fill-strong', '#2C3338', 'pressed fills'),
+        t('line', '#2A3035', 'dividers, card borders'),
+        t('line-strong', '#6E767B', 'outlines, grabber, switch off · 3.6:1'),
       ] },
       { name: 'Ink', note: 'text on surface', tokens: [
-        t('ink', '#F5EEF1', 'text · 15.8:1'),
-        t('ink-2', '#C4B6BC', 'secondary text · 9.2:1'),
-        t('ink-3', '#A3939A', 'placeholder, meta · 6.2:1'),
-        t('ink-disabled', '#5E5157', 'disabled only'),
+        t('ink', '#F3F0EA', 'text · 14.9:1'),
+        t('ink-2', '#C1BDB7', 'secondary text · 9.0:1'),
+        t('ink-3', '#A29E98', 'placeholder, meta · 6.3:1'),
+        t('ink-disabled', '#595E63', 'disabled only'),
       ] },
-      { name: 'Accent', note: 'Rose, hue 355', tokens: [
-        t('accent', '#F589B6', 'primary button, Ready'),
-        t('accent-pressed', '#E170A0', 'pressed primary'),
-        t('on-accent', '#2C101C', 'text on accent · 7.6:1'),
-        t('accent-soft', '#4B1F32', 'tonal, New, selection'),
-        t('accent-soft-pressed', '#5E283F', 'pressed tonal'),
-        t('accent-ink', '#FCACCB', 'links, tonal text · 7.7:1'),
+      { name: 'Accent', note: 'ivory, sea-glass', tokens: [
+        t('accent', '#ECE7DF', 'primary button, Ready, switch on'),
+        t('accent-pressed', '#CBC7BF', 'pressed primary'),
+        t('on-accent', '#12191F', 'text on accent · 14.4:1'),
+        t('accent-soft', '#20322E', 'tonal, New, selection'),
+        t('accent-soft-pressed', '#29403B', 'pressed tonal'),
+        t('accent-ink', '#98CBB6', 'links, tonal text · 7.4:1'),
+        t('focus', '#8CBEAA', 'focus ring · 8.1:1'),
       ] },
       { name: 'Danger', note: 'delete only, hue 27', tokens: [
         t('danger', '#F27166', 'delete button and swipe'),
         t('danger-pressed', '#DD574E', 'pressed delete'),
-        t('on-danger', '#250E0C', 'text on danger · 6.4:1'),
+        t('on-danger', '#250E0C', 'text on danger · 6.3:1'),
         t('danger-soft', '#4B1E1A', 'error ground'),
         t('danger-ink', '#FEABA1', 'error text · 7.7:1'),
       ] },
       { name: 'Inverse and loading', note: 'toast, skeleton', tokens: [
-        t('inverse', '#EFE5E9', 'toast ground'),
-        t('on-inverse', '#2A1921', 'toast text · 13.5:1'),
-        t('inverse-accent', '#AB2368', 'toast action · 5.4:1'),
-        t('skeleton', '#2A1F24', 'skeleton block'),
-        t('skeleton-shine', '#362A2F', 'shimmer highlight'),
+        t('inverse', '#EBE7E1', 'toast ground'),
+        t('on-inverse', '#161E24', 'toast text · 13.6:1'),
+        t('inverse-accent', '#155857', 'toast action · 6.6:1'),
+        t('skeleton', '#21272C', 'skeleton block'),
+        t('skeleton-shine', '#2D3439', 'shimmer highlight'),
       ] },
     ];
     const candidates = [
-      { name: 'Orchid', hue: 'hue 330', current: false,
-        l: { accent: '#B63FAF', soft: '#F9E3F7', ink: '#8C2A87' },
-        d: { accent: '#E38FDB', soft: '#442241', ink: '#EDB0E6' } },
-      { name: 'Rose', hue: 'hue 355 · in use', current: true,
-        l: { accent: '#CB317F', soft: '#FFE2EC', ink: '#9D1E60' },
-        d: { accent: '#F589B6', soft: '#4B1F32', ink: '#FCACCB' } },
-      { name: 'Flamingo', hue: 'hue 12', current: false,
-        l: { accent: '#D32E59', soft: '#FFE3E6', ink: '#A31B41' },
-        d: { accent: '#FC8999', soft: '#4D1F27', ink: '#FFAEB7' } },
+      { name: 'Graphite', hue: 'teal for links and focus · in use', current: true,
+        l: { ground: '#FCFBF8', text: '#12191F', accent: '#1F282E', on: '#FCFAF6', soft: '#E1EEEC', ink: '#155857' },
+        d: { ground: '#101418', text: '#F3F0EA', accent: '#ECE7DF', on: '#12191F', soft: '#20322E', ink: '#98CBB6' } },
+      { name: 'Graphite, teal buttons', hue: 'teal fills the buttons too', current: false,
+        l: { ground: '#FCFBF8', text: '#12191F', accent: '#1F605F', on: '#FCFAF6', soft: '#DDF0ED', ink: '#155857' },
+        d: { ground: '#101418', text: '#F3F0EA', accent: '#8CBEAA', on: '#12191F', soft: '#1D362F', ink: '#9FD1BD' } },
+      { name: 'Cool slate', hue: 'blue-grey, petrol accent', current: false,
+        l: { ground: '#F9FBFE', text: '#131920', accent: '#2C5C6E', on: '#FAFCFE', soft: '#E0EEF5', ink: '#215467' },
+        d: { ground: '#10141A', text: '#ECF1F6', accent: '#8DBDCD', on: '#10171F', soft: '#213642', ink: '#A4D0DE' } },
     ];
     return {
       schemes: [

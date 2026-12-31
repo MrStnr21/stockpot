@@ -44,10 +44,10 @@
 >
 	<span
 		aria-hidden="true"
-		class="relative block h-switch-height w-full rounded-full bg-fill-strong transition-colors duration-(--duration-base) ease-standard group-aria-checked/switch:bg-accent motion-reduce:transition-none"
+		class="relative block h-switch-height w-full rounded-full bg-line-strong transition-colors duration-(--duration-base) ease-standard group-aria-checked/switch:bg-accent motion-reduce:transition-none"
 	>
 		<span
-			class="absolute start-0.5 top-0.5 h-switch-knob w-(--knob-width) rounded-full bg-switch-knob shadow-switch-knob transition-[inset-inline-start,width] [transition-duration:var(--duration-base),var(--duration-fast)] ease-standard group-aria-checked/switch:start-[calc(100%-var(--knob-width)-var(--spacing)*0.5)] motion-reduce:transition-none"
+			class="absolute start-0.5 top-0.5 h-switch-knob w-(--knob-width) rounded-full bg-switch-knob shadow-switch-knob transition-[inset-inline-start,width] [transition-duration:var(--duration-base),var(--duration-fast)] ease-standard group-aria-checked/switch:start-[calc(100%-var(--knob-width)-var(--spacing)*0.5)] group-aria-checked/switch:bg-on-accent motion-reduce:transition-none"
 		></span>
 	</span>
 </button>

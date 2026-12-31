@@ -257,7 +257,7 @@ button.cat:disabled .ico { color: var(--color-ink-disabled); }
 	padding: 0;
 	border: 0;
 	border-radius: var(--radius-full);
-	background: var(--color-fill-strong);
+	background: var(--color-line-strong);
 	transition: background-color var(--duration-base) var(--ease-standard);
 }
 .switch::after {
@@ -273,7 +273,7 @@ button.cat:disabled .ico { color: var(--color-ink-disabled); }
 	transition: transform var(--duration-base) var(--ease-standard), width var(--duration-fast) var(--ease-standard);
 }
 .switch[aria-checked='true'] { background: var(--color-accent); }
-.switch[aria-checked='true']::after { transform: translateX(20px); }
+.switch[aria-checked='true']::after { background: var(--color-on-accent); transform: translateX(20px); }
 .switch:active::after,
 .switch[data-state='pressed']::after { width: 33px; }
 .switch[aria-checked='true']:active::after,

@@ -34,6 +34,10 @@ The brand mark is an exception as well: the boards still draw the pot tile, whic
 tray. Its source is [`favicon.svg`](../../packages/app/public/icons/favicon.svg). The mark has colours
 of its own and takes none from the kit.
 
+The palette changed in this export first: [WEB-13](https://github.com/MrStnr21/stockpot/issues/220)
+replaced the pink one in the tokens and the boards here. Copy `project/` back into the design tool
+before the next export, or the export brings the old colours back.
+
 ## What is here
 
 | Path                     | What it is                                                                                                                                                                                           |
@@ -75,17 +79,19 @@ in the last comments of [DES-1](https://github.com/MrStnr21/stockpot/issues/8),
 [DES-4](https://github.com/MrStnr21/stockpot/issues/11) and
 [DES-5](https://github.com/MrStnr21/stockpot/issues/12); in short:
 
-- **Palette:** neutrals tinted toward pink (OKLCH hue 350), one accent, Rose (hue 355: #CB317F in
-  light, #F589B6 in dark), and red (hue 27) only for destructive actions. Every text pair passes
-  4.5:1 in both schemes. OKLCH in `kit.css` is the source; the hex on the boards is its sRGB
-  rendering.
+- **Palette** (WEB-13, approved on 2026-12-31): ivory grounds (OKLCH hue 80) and graphite ink
+  (hue 240) in light, the reverse in dark. The accent that fills buttons is graphite in light
+  (#1F282E) and ivory in dark (#ECE7DF); teal (#155857) and sea-glass (#98CBB6) mark links, focus
+  and selection. Red (hue 27) is only for destructive actions and errors. Every text pair passes
+  4.5:1 in both schemes; category icons, focus rings and control outlines pass 3:1. OKLCH in
+  `kit.css` is the source; the hex on the boards is its sRGB rendering.
 - **Type:** Inter for the interface (title-l 28/34 down to micro 11/14), Literata for card titles,
   card text and reports (read-display 34/40 down to read-quote 15/22 italic). Both are variable and
   cover Latin and Cyrillic.
 - **Spacing, radius, elevation, motion:** Tailwind's 4 px step; radius xs 6, sm 10, md 14, lg 20,
   xl 28 and full; shadows in light, borders and depth in dark; fast 120 ms, base 200 ms, slow
   320 ms, shimmer 1400 ms, with standard, enter and exit easings. Reduced motion keeps colour
-  changes and drops scale, slide and shimmer. Focus is a 2 px accent ring with a 2 px gap.
+  changes and drops scale, slide and shimmer. Focus is a 2 px teal ring with a 2 px gap.
 - **Categories:** six colours, each with solid (icon), soft (ground) and ink (text) values in both
   schemes, and an icon from one stroke set (24 px grid, 1.75 stroke). The icon and the name always
   come with the colour, so no category depends on hue alone.
@@ -96,7 +102,7 @@ in the last comments of [DES-1](https://github.com/MrStnr21/stockpot/issues/8),
   | AI         | 300 | #814EC6     | #B995F6    | sparkles                |
   | Technology | 195 | #008C8C     | #57C5C5    | code brackets           |
   | Concept    | 145 | #419547     | #77CB7B    | shapes                  |
-  | Idea       | 65  | #C5770F     | #F3B94C    | lightbulb               |
+  | Idea       | 65  | #C27405     | #F3B94C    | lightbulb               |
   | Other      | 265 | #6D7584     | #9DA5B5    | circle with three dots  |
 
 - **State** is drawn with `data-state` and ARIA attributes (pressed, disabled, `aria-busy` for
@@ -111,7 +117,7 @@ Images are named `<page>-<board>-<width>-<scheme>.webp`. A screen board has one 
 cut to its light or dark panel; the first-run board for 768 and 1440 has one per width. Sheets that
 draw light and dark side by side have one image of the whole board, named `light-dark`. Type and
 Spacing are drawn on a light sheet only; their `dark` image is the same board rendered with the dark
-tokens. Images are lossy WebP at 1x: 47 images, 6.9 MB.
+tokens. Images are lossy WebP at 1x: 47 images, 7.1 MB.
 
 | Page                   | Board (file)                                               | Shows                                                                                                                                                                                     | Width     | Schemes      | Designed in | Built in                                                                                                                                                                          | Images                                                                                                                                                                                                            |
 | ---------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
