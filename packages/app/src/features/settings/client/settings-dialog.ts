@@ -34,8 +34,8 @@ const entryDepth = v.pipe(v.number(), v.integer(), v.minValue(0))
 const entry = v.object({
 	/** How many settings entries lie between this one and the page behind, this one counted. */
 	depth: entryDepth,
-	/** Whether a page lies behind them. */
-	over: v.boolean(),
+	/** The address of the page behind them, or `null` for settings that were loaded directly. */
+	behind: v.nullable(v.string()),
 })
 
 const settingsEntry = v.object({ settings: entry })
@@ -43,27 +43,31 @@ const settingsEntry = v.object({ settings: entry })
 function currentEntry() {
 	const parsed = v.safeParse(settingsEntry, history.state)
 
-	return parsed.success ? parsed.output.settings : { depth: 0, over: false }
+	return parsed.success ? parsed.output.settings : { depth: 0, behind: null }
 }
 
 /** Goes back to the page behind the dialog, or home when there is none. */
 function leaveSettings() {
-	const { depth, over } = currentEntry()
+	const { depth, behind } = currentEntry()
 
-	if (over) {
+	// A browser keeps some 50 entries, so after many sections the one behind may be gone.
+	if (behind !== null && depth < history.length) {
 		history.go(-depth)
 	} else {
-		location.assign(homePath)
+		location.assign(behind ?? homePath)
 	}
 }
 
 export interface SettingsDialogOptions {
 	/** Asks whether to leave what is unsaved; the answer "leave" calls `leave`. */
 	readonly ask: (leave: () => void) => void
+	/** The frame the question was about is gone. */
+	readonly dismiss: () => void
 }
 
 export class SettingsDialog {
 	readonly #ask: SettingsDialogOptions['ask']
+	readonly #dismiss: SettingsDialogOptions['dismiss']
 	readonly #listening = new AbortController()
 	/** The document was loaded at a settings address, so it has no page behind the dialog. */
 	readonly #isPage = isSettingsPath(location.pathname)
@@ -73,8 +77,9 @@ export class SettingsDialog {
 	#requests = 0
 	#categoriesChanged = false
 
-	public constructor({ ask }: SettingsDialogOptions) {
+	public constructor({ ask, dismiss }: SettingsDialogOptions) {
 		this.#ask = ask
+		this.#dismiss = dismiss
 
 		const { signal } = this.#listening
 
@@ -166,13 +171,19 @@ export class SettingsDialog {
 	}
 
 	async #open(href: string) {
-		const isShowing = this.#dialog !== null || this.#isPage
-		const { depth, over } = isShowing ? currentEntry() : { depth: 0, over: true }
+		// The section on screen stays as it is: fetched again, it could miss a change still being saved.
+		if (this.#dialog !== null && href === location.href) {
+			this.#requests += 1
+			this.#dialog.removeAttribute('aria-busy')
+
+			return
+		}
+
+		const { depth, behind } =
+			this.#dialog === null ? { depth: 0, behind: location.href } : currentEntry()
 
 		await this.#load(href, () => {
-			if (href !== location.href) {
-				history.pushState({ settings: { depth: depth + 1, over } }, '', href)
-			}
+			history.pushState({ settings: { depth: depth + 1, behind } }, '', href)
 		})
 	}
 
@@ -219,6 +230,7 @@ export class SettingsDialog {
 
 		const wasInNav = document.activeElement?.closest('nav') !== null
 
+		this.#dismiss()
 		dialog.removeAttribute('aria-busy')
 		dialog.replaceChildren(...frame.childNodes)
 		stopRemovedIslands()
@@ -245,6 +257,7 @@ export class SettingsDialog {
 
 		this.#requests += 1
 		this.#dialog = null
+		this.#dismiss()
 		dialog.close()
 		dialog.remove()
 		stopRemovedIslands()

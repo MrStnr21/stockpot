@@ -23,6 +23,9 @@
 			ask: (answer) => {
 				leave = answer
 			},
+			dismiss: () => {
+				leave = null
+			},
 		})
 
 		return () => {

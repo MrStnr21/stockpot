@@ -45,6 +45,8 @@
 
 	const toasts = new SettingsToasts()
 
+	let isGone = false
+
 	// The first props seed the editor; it owns the form after them.
 	const editor = new CategoryEditor({
 		id,
@@ -55,7 +57,10 @@
 		toasts,
 		strings: { ...strings.errors, nameTaken: strings.editor.nameTaken },
 		done: () => {
-			visit('/settings/categories')
+			// The answer to a save may arrive after the owner has left the editor.
+			if (!isGone) {
+				visit('/settings/categories')
+			}
 		},
 	})
 
@@ -119,6 +124,7 @@
 	}
 
 	onDestroy(() => {
+		isGone = true
 		toasts.destroy()
 	})
 </script>

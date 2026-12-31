@@ -106,8 +106,12 @@ test.describe('settings dialog', () => {
 
 		await question.getByRole('button', { name: 'Stay' }).click()
 		await expect(settings(page).getByLabel('Name')).toHaveValue('Cooking')
+		await page.keyboard.press('Escape')
+		await expect(question).toBeVisible()
 
+		// The question goes with the draft it was about.
 		await page.goBack()
+		await expect(question).toBeHidden()
 		await expect(settings(page).getByRole('heading', { level: 1 })).toHaveText('Categories')
 		await page.goBack()
 		await expect(page).toHaveURL(`${origin}/settings`)

@@ -106,7 +106,7 @@ export class CategoryEditor {
 		this.busy = $state.raw(false)
 		this.question = $state.raw(null)
 		this.#id = options.id
-		this.#saved = options.initial
+		this.#saved = $state.raw(options.initial)
 		this.#options = options
 	}
 
