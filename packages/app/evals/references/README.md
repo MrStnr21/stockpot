@@ -168,6 +168,25 @@ effect are saved together. No card misses more than one.
 blind judge found `bite-the-bullet` equal and preferred the old `though`; as the prompt is the same, that is
 variation between runs.
 
+### Idea reports, prompt version 5
+
+On 2026-12-31 the first idea report got a length for each field and a rule to spell out the names of algorithms and
+licences. No other format's instructions or schema changed. Three idea notes, the two here and `digest-app` from the
+[public set](../notes.jsonl), ran twice on each side with the same command, model and effort. One judge scored all
+twelve reports without knowing which side they came from; the owner scored none.
+
+| Measure, six reports each             | Version 4    | Version 5    |
+| ------------------------------------- | ------------ | ------------ |
+| Plain terms at 2                      | 2            | 4            |
+| Accuracy at 2, and the pass rule met  | 3            | 4            |
+| Rubric total, mean of 18              | 16.8         | 17.3         |
+| Automatic checks                      | all pass     | all pass     |
+| Words                                 | 1,052–1,169  | 928–1,044    |
+| Time from the start of the job to end | 92.6–130.5 s | 96.5–113.2 s |
+
+The sample is small, so the gain in accuracy may be chance. Reports are still over 900 words, and two of six still had
+a wrong detail. `digest-app` has no reference, so it was scored without must-holds.
+
 ### A second engine
 
 The first version of the new prompts was measured on the Codex setup from

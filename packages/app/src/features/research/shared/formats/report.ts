@@ -113,7 +113,7 @@ export const report = {
 		1: {
 			isDated: true,
 			instructions: [
-				'This is the first report on the idea: what it stands on, what exists already, how it could be built, what you recommend, what could go wrong and where to start. Make it thorough but tight: 650 to 900 words in all, sources apart. That is a limit, not a goal. Name what you could not find out under `gaps`.',
+				'This is the first report on the idea: what it stands on, what exists already, how it could be built, what you recommend, what could go wrong and where to start. Make it thorough but tight: 650 to 900 words in all, sources apart, with about 70 for `summary`, 140 for `background`, 80 each for `example` and `recommendation`, and at most four items of 25 words in each list. Spell out the names of algorithms and licences too where each first appears: saying what one does is not enough. Name what you could not find out under `gaps`.',
 				answerRules,
 				alternativesRules('existing'),
 				'Look for the closest matches first: products and projects that already do what the note says, for the reader it implies (their language, their country, self-hosted or not). Do not soften it when they cover the idea.',
