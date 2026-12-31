@@ -7,8 +7,6 @@
  * is a history entry: back walks through them, and closing goes back to the page behind. A settings
  * address loaded directly draws the same frame, with no page to go back to.
  */
-import * as v from 'valibot'
-
 import { isPlainClick } from '#/lib/clicks'
 import {
 	askedSettings,
@@ -17,6 +15,7 @@ import {
 	settingsAskedEvent,
 } from '#/lib/events'
 
+import { currentEntry, leaveSettings, pushEntry } from './settings-entry'
 import {
 	fetchSettings,
 	focusFrame,
@@ -25,38 +24,6 @@ import {
 	showFrame,
 	stopRemovedIslands,
 } from './settings-frame-swap'
-
-/** Where a closed dialog leads when nothing is behind it. */
-const homePath = '/'
-
-const entryDepth = v.pipe(v.number(), v.integer(), v.minValue(0))
-
-const entry = v.object({
-	/** How many settings entries lie between this one and the page behind, this one counted. */
-	depth: entryDepth,
-	/** The address of the page behind them, or `null` for settings that were loaded directly. */
-	behind: v.nullable(v.string()),
-})
-
-const settingsEntry = v.object({ settings: entry })
-
-function currentEntry() {
-	const parsed = v.safeParse(settingsEntry, history.state)
-
-	return parsed.success ? parsed.output.settings : { depth: 0, behind: null }
-}
-
-/** Goes back to the page behind the dialog, or home when there is none. */
-function leaveSettings() {
-	const { depth, behind } = currentEntry()
-
-	// A browser keeps some 50 entries, so after many sections the one behind may be gone.
-	if (behind !== null && depth < history.length) {
-		history.go(-depth)
-	} else {
-		location.assign(behind ?? homePath)
-	}
-}
 
 export interface SettingsDialogOptions {
 	/** Asks whether to leave what is unsaved; the answer "leave" calls `leave`. */
@@ -74,6 +41,8 @@ export class SettingsDialog {
 	readonly #title = document.title
 
 	#dialog: HTMLDialogElement | null = null
+	/** The address of the section on screen; the page's own runs ahead of it while one loads. */
+	#shown: string | null = null
 	#requests = 0
 	#categoriesChanged = false
 
@@ -101,6 +70,7 @@ export class SettingsDialog {
 				// The server draws it open, for a page without scripts; only `showModal` makes it modal.
 				frame.removeAttribute('open')
 				this.#present(frame)
+				this.#shown = location.href
 			}
 		}
 	}
@@ -171,10 +141,8 @@ export class SettingsDialog {
 	}
 
 	async #open(href: string) {
-		// The section on screen stays as it is: fetched again, it could miss a change still being saved.
 		if (this.#dialog !== null && href === location.href) {
-			this.#requests += 1
-			this.#dialog.removeAttribute('aria-busy')
+			await this.#stay(href)
 
 			return
 		}
@@ -183,8 +151,21 @@ export class SettingsDialog {
 			this.#dialog === null ? { depth: 0, behind: location.href } : currentEntry()
 
 		await this.#load(href, () => {
-			history.pushState({ settings: { depth: depth + 1, behind } }, '', href)
+			pushEntry({ depth: depth + 1, behind }, href)
 		})
+	}
+
+	/** The address stays: nothing to do but to finish what is on its way to it, or drop what is not. */
+	async #stay(href: string) {
+		if (this.#shown !== href) {
+			await this.#load(href)
+
+			return
+		}
+
+		// Not fetched again: it could miss a change that is still being saved.
+		this.#requests += 1
+		this.#dialog?.removeAttribute('aria-busy')
 	}
 
 	/** Fetches a settings page and shows its frame, unless another was asked for or the page moved on. */
@@ -215,6 +196,7 @@ export class SettingsDialog {
 		renameIds(frame)
 		this.#show(document.adoptNode(frame))
 		document.title = page.title
+		this.#shown = href
 	}
 
 	#show(frame: HTMLDialogElement) {
@@ -257,6 +239,7 @@ export class SettingsDialog {
 
 		this.#requests += 1
 		this.#dialog = null
+		this.#shown = null
 		this.#dismiss()
 		dialog.close()
 		dialog.remove()
