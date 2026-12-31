@@ -150,18 +150,29 @@ export function control(
 	)
 }
 
+/* Shortcuts refuses to compare text with an output of unknown type, such as a dictionary value,
+ * so a text test reads it as text. */
+const asText = [
+	{ Type: 'WFCoercionVariableAggrandizement', CoercionItemClass: 'WFStringContentItem' },
+]
+
 export function condition(
 	group: string,
 	reference: PlistDictionary,
 	test: 100 | 101 | { readonly code: 4 | 99; readonly operand: string },
 ): PlistDictionary {
-	const input = { Type: 'Variable', Variable: attachment(reference) }
-
 	if (test === 100 || test === 101) {
+		const input = { Type: 'Variable', Variable: attachment(reference) }
+
 		return control('conditional', group, {
 			mode: 0,
 			parameters: { WFInput: input, WFCondition: test },
 		})
+	}
+
+	const input = {
+		Type: 'Variable',
+		Variable: attachment({ ...reference, Aggrandizements: asText }),
 	}
 
 	return control('conditional', group, {

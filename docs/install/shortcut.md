@@ -14,16 +14,19 @@ HTTPS. Set `STOCKPOT_PUBLIC_ORIGIN` to that HTTPS address. If you use
 3. Tap **Copy and install** to copy the code and open the iCloud link. In Shortcuts, tap
    **Add Shortcut** and paste the code when asked for **Setup code**. If you need to copy it
    again while the pairing screen is open, tap **Copy**.
-4. Return to stockpot and tap **Done**. On the first run, allow the connection to your stockpot
-   address. Allow notifications if you want to see the Shortcut’s result banners.
+4. Return to stockpot and tap **Done**. On the first runs, allow the Shortcut to copy to the
+   clipboard and to connect to your stockpot address. iOS may ask again when you first share from
+   Safari; choose **Always Allow**. Allow notifications if you want to see the Shortcut’s result
+   banners.
 
 ## Run the Shortcut
 
 - **Share sheet.** Open Safari’s share sheet, scroll to **Edit Actions**, and add **Add to
   stockpot** to Favourites so it appears near the top. If it’s missing, check **Show in Share
-  Sheet** in the Shortcut’s details. The intended three-tap path after selecting text is
-  **Share → Add to stockpot → a suggested category**. Check that the note holds both the
-  selection and the Safari page URL. The Shortcut saves a URL when the share sheet supplies it.
+  Sheet** in the Shortcut’s details. After selecting text, open the page’s own share sheet, then
+  tap **Add to stockpot** and a suggested category. The note gets both the selection and the page
+  URL. In Safari’s Compact layout, the page’s **Share** is behind the **⋯** button, which adds a
+  tap. **Share…** in the menu over the selected text sends only the text, without the URL.
   [Apple’s share sheet guide](https://support.apple.com/guide/shortcuts/apd163eb9f95/ios)
 - **Siri.** Say “Add to stockpot.” With no shared input, the Shortcut asks “What’s the word,
   term or idea?” Dictate or type it, then pick a category when the menu appears.

@@ -274,6 +274,20 @@ describe('Add to stockpot Shortcut', () => {
 		})
 	})
 
+	it('reads every response value as text before comparing it', () => {
+		const comparisons = actions.filter(
+			({ parameters }) => 'WFConditionalActionString' in parameters,
+		)
+
+		const asText = [
+			{ Type: 'WFCoercionVariableAggrandizement', CoercionItemClass: 'WFStringContentItem' },
+		]
+
+		expect(comparisons.map(({ parameters }) => parameters.WFInput)).toMatchObject(
+			Array.from({ length: 6 }, () => ({ Variable: { Value: { Aggrandizements: asText } } })),
+		)
+	})
+
 	it('contains no credentials, concrete hosts, email addresses or device names', () => {
 		expect(xml).not.toMatch(/sp1_[A-Za-z0-9_-]+/u)
 		expect(xml).not.toMatch(/https?:\/\/[\p{L}\d%]|https?:\/\/\[[\dA-Fa-f:]/iu)
