@@ -6,6 +6,7 @@ import { firstCardInput } from '#tests/factories/engine-input'
 import { engineRunRowFactory } from '#tests/factories/jobs'
 import explainCard from '#tests/recordings/gemini/explain-card.json'
 import explainFacts from '#tests/recordings/gemini/explain-facts.json'
+import quotaExceeded from '#tests/recordings/gemini/quota-exceeded.json'
 import { createTestDb, type TestDb } from '#tests/setup/db'
 import { errorOf } from '#tests/setup/engines'
 import { fakeGeminiFetch, recorded, type Answer, type SentRequest } from '#tests/setup/gemini'
@@ -93,6 +94,19 @@ describe('Gemini limits for the names Google routes to another model', () => {
 			{ outcome: 'ok', model: reported },
 			{ outcome: 'rate_limited', model: saved },
 		])
+	})
+
+	it('keep a card that Google limits after its first request in the count after a restart', async () => {
+		current = { ...current, limits: { ...current.limits, standard: oneCardADay } }
+		answers = [recorded(explainFacts), recorded(quotaExceeded)]
+
+		expect(await errorOf(start().explain(cardInput, standard))).toMatchObject({
+			message: 'Gemini is rate limited',
+		})
+		expect(await errorOf(start().explain(cardInput, standard))).toMatchObject({
+			failure: { kind: 'rate_limited', resetsAt: midnight },
+		})
+		expect(sent).toHaveLength(2)
 	})
 
 	it('share one count between tiers set to the retired name and to its replacement', async () => {
