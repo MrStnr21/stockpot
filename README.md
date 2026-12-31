@@ -32,22 +32,22 @@ researches each one, and in the morning you get a short digest of cards to read.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme-today-dark.png">
-    <img src=".github/readme-today-light.png" alt="Today on a desktop: the sidebar with recent notes, and the morning digest with cards for idempotency and Rust" width="608" height="380">
+    <img src=".github/readme-today-light.png" alt="Today on a desktop: the sidebar with recent notes, and the morning digest with cards for idempotency and Rust" width="608">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme-card-dark.png">
-    <img src=".github/readme-card-light.png" alt="A card on a phone: idempotency in short, then how it works" width="176" height="381">
+    <img src=".github/readme-card-light.png" alt="A card on a phone: idempotency in short, then how it works" width="176">
   </picture>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme-settings-dark.png">
-    <img src=".github/readme-settings-light.png" alt="Settings on a desktop: a dialog over the open card, with the digest time and the number of cards" width="608" height="380">
+    <img src=".github/readme-settings-light.png" alt="Settings on a desktop: a dialog over the open card, with the digest time and the number of cards" width="608">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme-menu-dark.png">
-    <img src=".github/readme-menu-light.png" alt="The menu on a phone: search, New note, Today, Base, recent notes and Settings" width="176" height="381">
+    <img src=".github/readme-menu-light.png" alt="The menu on a phone: search, New note, Today, Base, recent notes and Settings" width="176">
   </picture>
 </p>
 
