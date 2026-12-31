@@ -399,7 +399,8 @@ The Gemini engine
 - **Suggestions** are one request with structured output, as little thinking as the model allows
   and no tools. The setting depends on the model's generation (`suggestionThinking` in
   [`gemini-thinking.ts`](../packages/app/src/server/engines/gemini-thinking.ts)): Gemini 3 and
-  later get `thinkingLevel: MINIMAL`; Gemini 2.5 Flash and Flash-Lite, which take `thinkingBudget`
+  later get `thinkingLevel: MINIMAL` where [Google lists it](https://aistudio.google.com/docs/thinking?generate-content=true)
+  and `LOW` on the others, such as 3.8 Flash and the Pro models, which reject `MINIMAL`; Gemini 2.5 Flash and Flash-Lite, which take `thinkingBudget`
   rather than `thinkingLevel`, get a budget of 0, which turns thinking off; Gemini 2.5 Pro, which
   cannot turn thinking off, and any model the engine does not recognize get no thinking setting. The
   `fast` tier also writes vocabulary cards, which search, and Google lists no free search for its
@@ -456,7 +457,7 @@ The Gemini engine
   server process, behind `UsageCounters` in
   [`gemini-usage.ts`](../packages/app/src/server/engines/gemini-usage.ts): they start from the engine's runs in `engine_runs`
   since the last Pacific midnight and in the last minute (a card counts two requests, a report
-  seven, and a run refused as `rate_limited` none), so a restart keeps the day's count. A run counts against the model
+  seven, and a run refused as `rate_limited` before any answer none), so a restart keeps the day's count. A run counts against the model
   Gemini reported, so a tier set to an alias such as `gemini-flash-latest` is seeded under the model
   the alias pointed to. Google's own quota still applies.
 - **Errors**
@@ -490,8 +491,8 @@ to newer models, at the newer models' rates, and bills Google Search per query r
   Under `gemini-3.8-flash` it sends `HIGH` for the plan and the report, which uses more thinking
   tokens, billed as output. To choose that, set `deep` to `gemini-3.8-flash` in Engine settings.
 - **`fast`** stays on `gemini-3.1-flash-lite`. Google lists its shutdown for 2027-05-07, and its named
-  replacement, `gemini-3.5-flash-lite`, [costs more](https://aistudio.google.com/docs/pricing). Do not
-  put `gemini-3.8-flash` there: it rejects the `MINIMAL` thinking that suggestions ask for.
+  replacement, `gemini-3.5-flash-lite`, [costs more](https://aistudio.google.com/docs/pricing). `gemini-3.8-flash` can go there too, but it
+  thinks at `LOW` for a suggestion, because it rejects `MINIMAL`; its latency is unmeasured.
 - **Saved models do not change.** Saving any engine setting, a key included, stores all three model
   names, so an instance that already has a Gemini key keeps the names it has. To move a card tier off
   the retired name, set `standard` to `gemini-3.5-flash-lite` in Engine settings.
@@ -642,7 +643,10 @@ ENG-5) posts to `<base URL>/chat/completions` on any endpoint that speaks that A
   [`seen-pages.ts`](../packages/app/src/server/engines/seen-pages.ts)): its cards name no page. The prompt also
   tells it never to say that it searched.
 - **Strict schema.** The format's schema goes in `response_format` as `json_schema` with `strict`,
-  adapted as [Provider schemas](#provider-schemas) says.
+  adapted as [Provider schemas](#provider-schemas) says. The schema is not repeated in the prompt, so
+  the endpoint has to support `json_schema`. Z.ai's [API reference](https://docs.z.ai/api-reference/llm/chat-completion),
+  read on 2026-12-31, lists only `text` and `json_object`, and its model list leaves out GLM-4.7-Flash. No call
+  has tested GLM-4.7-Flash with stockpot, so do not count on it before an eval passes.
 - **One request at a time**, with one `engine_runs` row each, recording the reported model and the
   prompt and completion tokens.
 - **Errors.** 429 is `rate_limited` until the latest of `retry-after` (seconds or an HTTP date),
@@ -816,7 +820,9 @@ login errors.
   instead of `brief`.
 - **Suggestions miss their budget and their timeout.** The runs allowed a suggestion 60 s in order
   to time it. The fastest took 4.7 s, so the product's 3 s timeout would have dropped all 8. Keep
-  `suggest` on another engine; with the agent command alone, capture has only history.
+  `suggest` on another engine; with the agent command alone, capture has only history. The
+  [baseline of the reference cards](../packages/app/evals/references/README.md#what-was-measured), on another
+  model a day later, took 2.9–4.0 s for 16 suggestions: faster, but none within the 1.5 s budget and 14 past the timeout.
 - **The answered `language` was wrong for 2 of 8 suggestions:** `ru`, the card language, for the
   English notes "though" and "local LLM runners". The eval has no check for this field, so the pass
   rates do not show it.

@@ -15,6 +15,13 @@ describe('gemini-thinking', () => {
 			},
 		)
 
+		it.each(['gemini-3.8-flash', 'models/gemini-3.1-pro-preview', 'gemini-4-neon'])(
+			'gives %s, which rejects minimal thinking, the low level',
+			(model) => {
+				expect(suggestionThinking(model)).toEqual({ thinkingLevel: ThinkingLevel.LOW })
+			},
+		)
+
 		it.each(['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash-preview-09-2025'])(
 			'turns thinking off on %s with a zero budget',
 			(model) => {

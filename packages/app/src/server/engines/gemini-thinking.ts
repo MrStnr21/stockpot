@@ -9,9 +9,13 @@ import { ThinkingLevel, type ThinkingConfig } from '@google/genai'
 
 const generation = /^(?:models\/)?gemini-(?<major>\d+)(?:\.(?<minor>\d+))?-(?<family>[a-z]+)/u
 
+// The Gemini 3 models Google lists with `minimal`; 3.8 Flash, the Pro models and most of Gemini 4 reject it.
+const takesMinimal = /^(?:models\/)?gemini-3(?:\.[156])?-flash/u
+
 /**
  * The thinking config for a suggestion, which should answer with as little thinking as the model
- * allows. Gemini 3 takes `thinkingLevel`; Gemini 2.5 takes `thinkingBudget` instead, where 0 turns
+ * allows. Gemini 3 and later take `thinkingLevel`: `minimal` where Google lists it, else `low`, which
+ * every one of their text models takes. Gemini 2.5 takes `thinkingBudget` instead, where 0 turns
  * thinking off on Flash and Flash-Lite, while Pro cannot turn it off and so gets no config. A model
  * this does not recognize gets none either, rather than a field it may reject.
  */
@@ -19,7 +23,7 @@ export function suggestionThinking(model: string): ThinkingConfig | undefined {
 	const { major, minor, family } = generation.exec(model)?.groups ?? {}
 
 	if (Number(major) >= 3) {
-		return { thinkingLevel: ThinkingLevel.MINIMAL }
+		return { thinkingLevel: takesMinimal.test(model) ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW }
 	}
 
 	if (major === '2' && minor === '5' && family === 'flash') {

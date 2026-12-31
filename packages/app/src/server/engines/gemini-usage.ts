@@ -8,7 +8,7 @@
  * necessary (docs/architecture.md); they start from the runs in `engine_runs`, so a restart keeps the
  * day's count. Only `gemini.ts` uses them.
  */
-import { and, eq, gte, ne } from 'drizzle-orm'
+import { and, eq, gte, isNotNull, ne, or } from 'drizzle-orm'
 
 import type { Db } from '#/server/db/client'
 import { engineRuns } from '#/server/db/schema/jobs'
@@ -78,8 +78,9 @@ export interface PastRequests {
 }
 
 /**
- * The engine's runs of the last Pacific day, as requests. A run refused as `rate_limited`, by the
- * counters or by Google, is left out; any other run counts in full, even one that failed before a
+ * The engine's runs of the last Pacific day, as requests. A run refused as `rate_limited` before
+ * any answer, by the counters or by Google, is left out; one that Google limited after an answer has
+ * its tokens and counts. Any other run counts in full, even one that failed before a
  * request, which errs on the side of the limit. A run carries the model it records, which is the
  * model Gemini reported.
  */
@@ -92,16 +93,12 @@ export function pastRequests(db: Db, engine: string): PastRequests[] {
 		startedAt: engineRuns.startedAt,
 	}
 
+	const isCounted = or(ne(engineRuns.outcome, 'rate_limited'), isNotNull(engineRuns.inputTokens))
+
 	const runs = db
 		.select(columns)
 		.from(engineRuns)
-		.where(
-			and(
-				eq(engineRuns.engine, engine),
-				gte(engineRuns.startedAt, since),
-				ne(engineRuns.outcome, 'rate_limited'),
-			),
-		)
+		.where(and(eq(engineRuns.engine, engine), gte(engineRuns.startedAt, since), isCounted))
 		.all()
 
 	return runs.flatMap(({ model, task, startedAt }) =>
