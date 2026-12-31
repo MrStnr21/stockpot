@@ -14,7 +14,7 @@
     },
     "packages/app": {
       "name": "@stockpot/app",
-      "version": "0.0.0",
+      "version": "0.1.0-rc.1",
       "dependencies": {
         "@astrojs/node": "^11.2.2",
         "@astrojs/svelte": "^9.1.7",
