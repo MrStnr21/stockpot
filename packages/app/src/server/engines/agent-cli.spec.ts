@@ -41,6 +41,8 @@ ${printAnswer}`,
 	'limit.sh':
 		'printf \'%s\' \'{"error":{"kind":"rate_limited","resets_at":"2026-11-19T15:00:00Z"}}\'; exit 1',
 	'limit-no-reset.sh': 'printf \'%s\' \'{"error":{"kind":"rate_limited"}}\'; exit 1',
+	'limit-null-reset.sh':
+		'printf \'%s\' \'{"error":{"kind":"rate_limited","resets_at":null}}\'; exit 1',
 	'login.sh': 'printf \'%s\' \'{"error":{"kind":"auth"}}\'; exit 1',
 	'crash.sh': 'pwd > "$1/cwd"; echo \'out of memory\' >&2; exit 3',
 	'hang.sh': 'pwd > "$1/cwd"; echo $$ > "$1/pid"; exec sleep 30',
@@ -205,15 +207,18 @@ describe('agent-cli', () => {
 			expect(runRows()).toMatchObject([{ outcome: failure.kind }])
 		})
 
-		it('assumes a limit without a reset time resets in an hour', async () => {
-			jest.useFakeTimers({ now: new Date('2026-11-19T12:00:00Z') })
+		it.each(['limit-no-reset.sh', 'limit-null-reset.sh'] as const)(
+			'assumes the limit of %s resets in an hour',
+			async (agent) => {
+				jest.useFakeTimers({ now: new Date('2026-11-19T12:00:00Z') })
 
-			const error = await errorOf(engineWith('limit-no-reset.sh').suggest(input, options))
+				const error = await errorOf(engineWith(agent).suggest(input, options))
 
-			expect(error).toMatchObject({
-				failure: { kind: 'rate_limited', resetsAt: new Date('2026-11-19T13:00:00Z') },
-			})
-		})
+				expect(error).toMatchObject({
+					failure: { kind: 'rate_limited', resetsAt: new Date('2026-11-19T13:00:00Z') },
+				})
+			},
+		)
 
 		it('fails a crash with an ordinary error that carries the status and stderr', async () => {
 			const error = await errorOf(engineWith('crash.sh').suggest(input, options))

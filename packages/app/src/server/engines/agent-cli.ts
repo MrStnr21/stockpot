@@ -118,7 +118,10 @@ function printedJson(stdout: string): JsonValue | undefined {
 	}
 }
 
-const limitSchema = v.object({ kind: v.literal('rate_limited'), resets_at: v.optional(v.string()) })
+// A null or odd reset time still reports the limit; its end is then assumed.
+const resetTime = v.fallback(v.nullable(v.string()), null)
+
+const limitSchema = v.object({ kind: v.literal('rate_limited'), resets_at: resetTime })
 
 const loginSchema = v.object({ kind: v.literal('auth') })
 
@@ -212,6 +215,21 @@ function readAnswer<TSchema extends v.GenericSchema>(
 	return parseOutput(output, unwrap(printed ?? parseJsonText(stdout), report))
 }
 
+// Process-wide, because an erase replaces the engine while a run of the old one may still be ending.
+const stopping = new AbortController()
+
+const activeRuns = new Set<Promise<unknown>>()
+
+/**
+ * Aborts every run and waits until each agent is gone and its files are removed, at most three grace
+ * periods. For the process's exit only: no agent runs afterwards. A caller gives up on an aborted run
+ * at once, so without this the server would exit before the signals that follow SIGINT.
+ */
+export async function stopAgentRuns(): Promise<void> {
+	stopping.abort()
+	await Promise.allSettled(activeRuns)
+}
+
 export interface AgentCommandOptions {
 	/** The owner's command template, `config.agentCommand`. */
 	readonly command: string
@@ -235,13 +253,28 @@ export function createAgentCommandEngine({
 	) {
 		const record = { db, engine: engineId, task: input.task, jobId: options.jobId ?? null }
 
-		return inTurn(options.signal, async () =>
+		const signal = AbortSignal.any([
+			stopping.signal,
+			...(options.signal === undefined ? [] : [options.signal]),
+		])
+
+		const runOptions = { ...options, signal }
+
+		const running = inTurn(signal, async () =>
 			recordRun(record, async (report) => {
-				const exit = await runAgent({ template, input, options, graceMs })
+				const exit = await runAgent({ template, input, options: runOptions, graceMs })
 
 				return readAnswer(input.output, exit, report)
 			}),
 		)
+
+		activeRuns.add(running)
+
+		try {
+			return await running
+		} finally {
+			activeRuns.delete(running)
+		}
 	}
 
 	return { id: engineId, suggest: run, explain: run, research: run }

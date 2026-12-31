@@ -124,9 +124,9 @@ after the stop, it is marked `done`. If it rejects while stopping, its row stays
 is requeued on the next start.
 
 [`src/boot.ts`](../../boot.ts), which the `boot` integration in `astro.config.ts` runs when the
-built server starts, calls `startInstanceRunner()` after it opens the database, and calls `stopRunner()` on
-`SIGTERM` and `SIGINT` before the process exits; the Node adapter installs no signal handlers of its
-own. The dev server does not run `boot.ts`, so no runner works there and `/healthz` reports it as
+built server starts, calls `startInstanceRunner()` after it opens the database. On `SIGTERM` and
+`SIGINT` it calls `stopRunner()` and then `stopAgentRuns()`, which waits until no agent command is
+left, before the process exits; the Node adapter installs no signal handlers of its own. The dev server does not run `boot.ts`, so no runner works there and `/healthz` reports it as
 failing.
 
 Routes reach the runner through `currentRunner()`: the build bundles `runner.ts` once, so a route

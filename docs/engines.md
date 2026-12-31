@@ -688,7 +688,8 @@ The schema is the derived draft-07 schema, as it is: stockpot validates the answ
   or an abort, the engine sends SIGINT to the run's process group, then SIGTERM after 5 seconds and
   SIGKILL after 5 more, so a wrapper script and the agent it started stop together. Whenever the
   command exits, on its own or after a signal, anything left in its group is killed, so a child that
-  holds stdout open cannot delay the answer and nothing outlives the run.
+  holds stdout open cannot delay the answer and nothing outlives the run. A stopping server waits for
+  these signals before it exits.
 - **One `engine_runs` row** per run, with its outcome, its duration and the model and usage the
   agent reported.
 
@@ -717,7 +718,7 @@ limit or a login failure with an `error` object on stdout, with any exit status:
 
 | The command                                                         | The engine reports                                                          |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| prints `{"error":{"kind":"rate_limited","resets_at":"<ISO 8601>"}}` | `rate_limited` until `resets_at`; an hour from now when it is missing       |
+| prints `{"error":{"kind":"rate_limited","resets_at":"<ISO 8601>"}}` | `rate_limited` until `resets_at`; an hour from now without a valid time     |
 | prints `{"error":{"kind":"auth"}}`                                  | `auth`, shown as not signed in                                              |
 | exits with another status and no `error` object                     | an ordinary error with the status and the end of stderr, retried by the job |
 | exits with 0 and prints no JSON, or JSON that breaks the format     | `invalid`                                                                   |
