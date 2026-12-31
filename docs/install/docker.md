@@ -201,9 +201,9 @@ docker compose -p "$project" up --build --wait --wait-timeout 120
 ```
 
 Stopping the container does not wait for research to finish. stockpot aborts the job in hand,
-waits at most 10 seconds for it and exits; an interrupted job runs again at the next start. The new
-image applies pending database migrations on startup and removes its temporary migration copy after
-success. If you need to go back to an earlier image, use the backup from before the update.
+waits at most 10 seconds for it, then up to 15 more for an agent command that is slow to stop, and
+exits; an interrupted job runs again at the next start. The new image applies pending database
+migrations on startup and removes its temporary migration copy after success. If you need to go back to an earlier image, use the backup from before the update.
 
 ### Restore to a new volume
 

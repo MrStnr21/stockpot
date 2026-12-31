@@ -12,6 +12,7 @@ import { startInstanceRunner } from '#/instance-runner'
 import { instanceAuth } from '#/server/auth'
 import { config } from '#/server/config'
 import { instanceDb } from '#/server/db/instance'
+import { stopAgentRuns } from '#/server/engines/agent-cli'
 import { stopRunner } from '#/server/jobs/runner'
 import { log } from '#/server/log'
 import { finishInterruptedErase } from '#/server/owner-data/erase'
@@ -52,6 +53,7 @@ function shutDown(signal: NodeJS.Signals) {
 	log.info(`Received ${signal}, stopping background work`)
 	settleErase()
 		.then(async () => stopRunner())
+		.then(stopAgentRuns)
 		.then(
 			() => {
 				exit(0)
