@@ -15,7 +15,7 @@ import { cardBlocks, type CardBody } from '#/features/research/shared/blocks-lev
 import { earlierBodies, formats, type EarlierFormat } from '#/features/research/shared/formats'
 import type { FormatId } from '#/lib/format-ids'
 import type { explanations } from '#/server/db/schema/explanations'
-import type { Depth } from '#/server/engines/contract'
+import type { Depth, JsonValue } from '#/server/engines/contract'
 
 const stored = new Set(['sources', 'uncertain'])
 
@@ -44,10 +44,31 @@ function bodySchema(format: FormatId, depth: Depth): v.GenericSchema {
 /** A stored card: its body as the database holds it. */
 export type StoredCard = Pick<typeof explanations.$inferSelect, 'body'>
 
+const blockText = v.string()
+
+/*
+ * The blocks with `\"` in their texts as a plain quote: an engine can escape a quote twice in its JSON,
+ * which leaves the backslash in the stored text. Code may need it, and an option's address stays as it is.
+ */
+function withPlainQuotes(blocks: Block[]): Block[] {
+	return blocks.map((block) => {
+		if (block.kind === 'code') {
+			return block
+		}
+
+		const cleaned: unknown = JSON.parse(JSON.stringify(block), (key, value: JsonValue) =>
+			key !== 'source' && v.is(blockText, value) ? value.replaceAll(String.raw`\"`, '"') : value,
+		)
+
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: a block is plain JSON, and only the text inside its strings changed.
+		return cleaned as Block
+	})
+}
+
 function readEarlierBody(format: EarlierFormat, card: StoredCard): Block[] | null {
 	const parsed = v.safeParse(earlierBodies[format], card.body)
 
-	return parsed.success ? earlierCardBlocks(format, parsed.output) : null
+	return parsed.success ? withPlainQuotes(earlierCardBlocks(format, parsed.output)) : null
 }
 
 /** The blocks of a stored card read as `format` at `depth`, or `null` when its body does not fit. */
@@ -61,5 +82,5 @@ export function readCardBody(format: FormatId, depth: Depth, card: StoredCard): 
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: the body passed this format and depth's own schema, less the two fields a stored body omits.
 	const body = parsed.output as CardBody<typeof format, typeof depth>
 
-	return cardBlocks(format, depth, body)
+	return withPlainQuotes(cardBlocks(format, depth, body))
 }

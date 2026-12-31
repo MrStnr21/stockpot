@@ -143,6 +143,29 @@ describe('readCardBody', () => {
 		})
 	})
 
+	it('reads an escaped quote as a plain one, except in code and addresses', () => {
+		const option = {
+			name: 'Podman',
+			cons: 'Fewer guides.',
+			source: String.raw`https://a.example/?q=\"b\"`,
+		}
+
+		const answered = read('technology', 1, {
+			code: String.raw`echo "{\"id\": 1}"`,
+			alternatives: [{ ...option, pros: String.raw`No \"daemon\".` }],
+		})
+
+		const word = read('vocabulary', 1, { mistake: String.raw`Say \"though\", not \"but\".` })
+
+		expect(answered?.find(({ kind }) => kind === 'code')).toMatchObject({
+			text: String.raw`echo "{\"id\": 1}"`,
+		})
+		expect(answered?.find(({ kind }) => kind === 'compare')).toMatchObject({
+			items: [{ ...option, pros: 'No "daemon".' }],
+		})
+		expect(word?.at(-1)).toMatchObject({ kind: 'note', text: 'Say "though", not "but".' })
+	})
+
 	it('splits text on blank lines and trims it', () => {
 		const blocks = read('technology', 2, { howItWorks: '  First part.\n\nSecond part.\n  \n' })
 
