@@ -34,7 +34,7 @@ an acceptance check open; those are listed under [Before v0.1.0](#before-v010).
 
 - **Two weeks of real mornings** ([#57](https://github.com/MrStnr21/stockpot/issues/57)). The owner
   uses stockpot nearly every day, but has not yet shown the bar of opening the digest on at least 4 of
-  7 mornings, two weeks running, since the last fixes.
+  7 mornings, two weeks running, with no manual server fixes, since the last corrections.
 - **Card quality** ([#203](https://github.com/MrStnr21/stockpot/issues/203),
   [#37](https://github.com/MrStnr21/stockpot/issues/37)). In the last
   [evaluation run](packages/app/evals/references/README.md#the-result-of-res-6), 8 of 10 cards passed
@@ -46,13 +46,16 @@ an acceptance check open; those are listed under [Before v0.1.0](#before-v010).
   [#18](https://github.com/MrStnr21/stockpot/issues/18),
   [#20](https://github.com/MrStnr21/stockpot/issues/20),
   [#35](https://github.com/MrStnr21/stockpot/issues/35)). Full evaluation reports, limits and speed for
-  each engine. [What is measured so far](docs/engines.md#measured) is a small sample.
+  each engine, and a check that **Research now** notifies once per finished note.
+  [What is measured so far](docs/engines.md#measured) is a small sample.
 - **Capture outside the app** ([#32](https://github.com/MrStnr21/stockpot/issues/32),
   [#68](https://github.com/MrStnr21/stockpot/issues/68)). The iPhone Shortcut needs a signed public
-  install link and a timed run from Safari; the Mac Quick Action needs its hotkey confirmed.
+  install link and a confirmed save from a Safari selection in at most three taps; the Mac Quick
+  Action needs its hotkey confirmed.
 - **The release itself** ([#59](https://github.com/MrStnr21/stockpot/issues/59),
   [#64](https://github.com/MrStnr21/stockpot/issues/64)). A release candidate has to prove that the
-  published image installs and runs. Then v0.1.0 follows.
+  published image runs. Then come a clean secret scan of the whole history and v0.1.0, whose own
+  image has to pull and run.
 
 ## Next
 

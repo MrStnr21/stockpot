@@ -23,8 +23,8 @@ digest of cards.
 - Category suggestions while you type, a choice of meanings when a term has several, and a hint when
   you have saved the term before.
 - **Private** notes: only the term goes to the engine, together with the category's own settings.
-- A Mac Quick Action that saves the text selected in any app, from a hotkey or the Services menu
-  ([guide](https://mrstnr21.github.io/stockpot/install/mac-quick-action/)).
+- A Mac Quick Action that saves the text selected in an app that supports macOS Services, from a hotkey
+  or the Services menu ([guide](https://mrstnr21.github.io/stockpot/install/mac-quick-action/)).
 - An iPhone Shortcut for the share sheet, Siri and the Action button. Its public install link is not
   published yet, so the app shows **Not available yet**
   ([guide](https://mrstnr21.github.io/stockpot/install/shortcut/)).
@@ -38,8 +38,9 @@ digest of cards.
 - One card to read from top to bottom. Technology, comparison and concept cards explain how the thing
   works, with an example, trade-offs, current alternatives where there are any, and how to decide.
   Cards for words can go further, with **Nuance** and **Practice**.
-- Sources on the card when the engine can search. stockpot drops links that do not open, and marks an
-  alternative without a page behind it **Not checked**.
+- Sources on the card when the engine can search. stockpot drops links that do not open, except
+  Gemini's search links, which it keeps unchecked. An alternative without a page behind it is marked
+  **Not checked**.
 - Three kinds of engine: Gemini, any OpenAI-compatible endpoint with strict JSON Schema output, and a
   command-line agent you already use. When one reaches its limit, another can write a draft that is
   rewritten later ([guide](https://mrstnr21.github.io/stockpot/engines/)).
@@ -73,8 +74,8 @@ digest of cards.
 
 ### Known limitations
 
-- **Cards can be wrong.** They are written by a language model. A link shows that a page exists, not
-  that it backs the claim, so open the sources before you rely on a card.
+- **Cards can be wrong.** They are written by a language model. A link does not prove that the
+  page backs the claim, so open the sources before you rely on a card.
 - **You bring the engine.** There is no hosted version. Gemini cards search the web, which Google does
   not list on the free tier for the default models, so plan on a paid key. An OpenAI-compatible engine
   has no web sources.
