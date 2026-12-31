@@ -766,9 +766,14 @@ exit "$status"
 
 ## Measured
 
-What ENG-7 ([#20](https://github.com/MrStnr21/stockpot/issues/20)) has measured so far. The samples are
-small, so these are early readings, not limits to rely on. **Unmeasured** means that there is no
+What the evals have measured so far. The samples are small and each ran on one setup, so these are
+readings, not limits to rely on or a forecast for your instance. **Unmeasured** means that there is no
 measurement to report.
+
+**The card and report times in this table are historical.** ENG-7
+([#20](https://github.com/MrStnr21/stockpot/issues/20)) took them before
+[#216](https://github.com/MrStnr21/stockpot/pull/216) made the first card a full answer. For the cards
+stockpot writes now, see [First cards since the richer format](#first-cards-since-the-richer-format).
 
 | Measure                          | Agent command, 2026-12-22                     | Gemini free tier, 2026-11-19                                   | GLM, OpenAI-compatible |
 | -------------------------------- | --------------------------------------------- | -------------------------------------------------------------- | ---------------------- |
@@ -820,9 +825,6 @@ login errors.
 - **It is not the full set.** The runs used 8 of the 27 public notes, each once, with Russian cards
   and no local notes, so they do not accept an engine by the rubric.
 
-A later baseline, on other notes and another model, sits next to the
-[reference cards](../packages/app/evals/references/README.md) that the owner approved as the target (ENG-8).
-
 To repeat this eval, copy the lines with these ids from
 [`notes.jsonl`](../packages/app/evals/notes.jsonl) into two files outside the repository, set
 `STOCKPOT_AGENT_COMMAND` as in the [example](#example), and run from the repository root:
@@ -836,10 +838,50 @@ bun run eval -- --engine agent-command --notes <second file> --language ru \
   --suggest-timeout 60000 --limit 8 --out <folder>
 ```
 
+### First cards since the richer format
+
+[#216](https://github.com/MrStnr21/stockpot/pull/216) made the first `technology`, `comparison` and `concept`
+cards full answers with a worked example, and asked reports for more too. Two experiments timed
+the change and a third repeated two notes, all through the agent command, at level 1, with English
+cards and one call at a time. In both comparisons these cards and reports took longer than before, and
+`vocabulary` cards did not. The experiments differ in model, wording or notes, so compare a time only
+with the others in its own row.
+
+| Experiment                       | Cards timed                                   | Before #216                | After #216                 |
+| -------------------------------- | --------------------------------------------- | -------------------------- | -------------------------- |
+| A. Large model, full set         | `technology`, `comparison`, `concept` (n = 8) | p50 18.3 s, slowest 27.7 s | p50 59.7 s, slowest 82.0 s |
+|                                  | The same and two `vocabulary` cards (n = 10)  | p50 16.3 s, slowest 27.7 s | p50 54.3 s, slowest 82.0 s |
+|                                  | `vocabulary`, prompt unchanged (n = 2)        | 6.4 s, 7.9 s               | 6.3 s, 6.6 s               |
+|                                  | `report` (n = 2)                              | 69.8 s, 95.9 s             | 106.1 s, 114.7 s           |
+| B. Codex setup, earlier wording  | `technology`, `comparison`, `concept` (n = 8) | p50 12.9 s, slowest 24.3 s | p50 44.4 s, slowest 51.9 s |
+|                                  | `vocabulary`, prompt unchanged (n = 2)        | 8.4 s, 9.3 s               | 8.4 s, 8.4 s               |
+|                                  | `report` (n = 2)                              | 56.6 s, 64.8 s (invalid)   | 84.3 s, 84.2 s             |
+| C. Two notes again, a week later | One `technology` and one `comparison` card    | Not run                    | 63.3 s, 63.9 s             |
+
+- **A** ran the twelve [reference notes](../packages/app/evals/references/notes.jsonl), before on 2026-12-23
+  and after on 2026-12-24 (UTC), with one large model at medium effort for every tier, and web search and page
+  fetching as its only tools. The [record](../packages/app/evals/references/README.md#what-was-measured) keeps
+  the model's name with the owner. "After" is the last of three runs, the only one on the final
+  wording. The p50 of the eight cards was 52.9 s and 53.7 s in the first two. In the last run 4 of the 8 took over 60 s.
+- **B** ran the same notes on the setup of [the agent command eval](#the-agent-command-eval), at medium effort
+  for cards and high for reports, with the first version of the new prompts. The final wording was
+  not measured there, because the usage limit ran out. The record gives no date.
+- **C** ran only `sqlite-wal` and `mixture-of-experts` on 2026-12-30 (UTC), with the final wording and A's
+  model settings. In A's last run the same two notes took 50.8 s and 77.4 s, so a single
+  card's time moves by many seconds between runs. Its reports are not in the repository.
+
+With eight cards the nearest-rank p50 is the fourth fastest, so half of the cards took longer, and p95 is
+the slowest. One card written through the app took 111 s from the button to the page, while other work ran
+on the machine; the eval times only the engine call. The
+[full result](../packages/app/evals/references/README.md#the-result-of-res-6) has the quality scores and the bars that were missed.
+
+**Not measured with the richer format:** Gemini, an OpenAI-compatible engine, Russian cards, `brief`, private notes and level 2.
+
 ### Agent usage per ten notes
 
-The agent reported its tokens for every call of the same runs. The last column multiplies the mean
-by ten; it is an estimate, not a run of ten notes. Web calls are the agent's web search tool calls: of
+The agent reported its tokens for every call of [the agent command eval](#the-agent-command-eval), so
+these counts predate the richer first card. In experiment B above, the input of all 24 calls grew
+from 1.11 M to 1.73 M tokens. The last column multiplies the mean by ten; it is an estimate, not a run of ten notes. Web calls are the agent's web search tool calls: of
 all 39, 30 were searches, 2 opened or searched a page and 7 did not say.
 
 | Call              | Calls | Mean input tokens (cached) | Mean output tokens | Mean web calls | Input / output for ten |
