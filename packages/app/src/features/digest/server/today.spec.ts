@@ -109,6 +109,7 @@ describe('readToday', () => {
 			[open.id, 5, null, null],
 		])
 		expect(result.items[0]?.card.title).toBe(deleted.text)
+		expect(result.items.map(({ isDeleted }) => isDeleted)).toEqual([true, false, false, false])
 	})
 
 	it('uses the carry-over order and only reads the first six terms', async () => {

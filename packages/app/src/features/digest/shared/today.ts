@@ -51,6 +51,8 @@ export const todayItemSchema = v.object({
 	action: v.nullable(todayActionSchema),
 	actedBy: v.nullable(v.picklist(['today', 'elsewhere'])),
 	deeperLevel: v.nullable(v.picklist([2, 3])),
+	/** A deleted note keeps its done row, but has no page to open. */
+	isDeleted: v.boolean(),
 })
 
 export const todayItemResponseSchema = v.object({ item: todayItemSchema })

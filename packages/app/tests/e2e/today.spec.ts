@@ -6,6 +6,7 @@ import { expect, test, type BrowserContext, type Locator, type Page } from '@pla
 
 import { ownerServer } from './owner-server'
 import { openedAt, seedToday } from './seed-today'
+import { attach, card, loaded, saved } from './today-page'
 
 const { origin, startServer, createOwner } = ownerServer(12)
 
@@ -16,14 +17,6 @@ const sizes = [
 	{ width: 768, height: 1024 },
 	{ width: 1440, height: 900 },
 ] as const
-
-function card(page: Page, name: string) {
-	return page.getByRole('article', { name, exact: true })
-}
-
-async function loaded(page: Page) {
-	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
-}
 
 async function gotoToday(page: Page) {
 	await page.goto(`${origin}/`)
@@ -47,25 +40,6 @@ async function drag(page: Page, surface: Locator, dx: number) {
 	await page.mouse.move(x, y)
 	await page.mouse.down()
 	await page.mouse.move(x + dx, y, { steps: 8 })
-}
-
-async function saved(page: Page, method: 'POST' | 'DELETE', input: () => Promise<void>) {
-	const reply = page.waitForResponse(
-		(response) => response.url().includes('/items/') && response.request().method() === method,
-	)
-
-	await input()
-
-	const response = await reply
-
-	expect(response.status()).toBe(200)
-}
-
-async function attach(page: Page, name: string) {
-	await test.info().attach(name, {
-		body: await page.screenshot({ fullPage: true }),
-		contentType: 'image/png',
-	})
 }
 
 async function attachSizes(page: Page, scheme: string, state: string) {

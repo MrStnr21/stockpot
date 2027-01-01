@@ -38,12 +38,24 @@
 			{@const busy = isBusy(item.card.noteId)}
 			<li
 				aria-busy={busy || undefined}
-				class="relative flex min-h-12 items-center gap-2.5 py-1 pr-1.5 pl-3.5 not-first:before:absolute not-first:before:inset-s-11 not-first:before:inset-e-0 not-first:before:top-0 not-first:before:border-t not-first:before:border-line"
+				class="relative flex min-h-12 items-center gap-2.5 py-1 pr-1.5 pl-3.5 not-first:before:absolute not-first:before:inset-s-11 not-first:before:inset-e-0 not-first:before:top-0 not-first:before:border-t not-first:before:border-line has-[a:active]:bg-fill"
 			>
 				<Icon name={icons[item.action]} size={16} class="shrink-0 text-accent-ink" />
-				<span class="min-w-0 flex-1 truncate font-ui text-body-compact font-semibold">
-					{item.card.title}
-				</span>
+				<!-- A deleted note has no page. While an action is being saved, leaving could cancel it. -->
+				{#if item.isDeleted || busy}
+					<span class="min-w-0 flex-1 truncate font-ui text-body-compact font-semibold">
+						{item.card.title}
+					</span>
+				{:else}
+					<!-- The link's ::after covers the whole row; Undo sits above it. -->
+					<a
+						href={`/notes/${item.card.noteId}`}
+						aria-label={`${strings.readCard}: ${item.card.title}`}
+						class="min-w-0 flex-1 truncate font-ui text-body-compact font-semibold outline-none after:absolute after:inset-0 focus-visible:after:rounded-sm focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+					>
+						{item.card.title}
+					</a>
+				{/if}
 				<span class="text-end font-ui text-body-s text-ink-2">{doneLabel(item, locale)}</span>
 				{#if item.actedBy === 'today'}
 					<button
@@ -51,7 +63,7 @@
 						aria-label={strings.undoNote.replace('{title}', () => item.card.title)}
 						disabled={offline || busy}
 						onclick={() => onUndo(item.card.noteId)}
-						class="min-h-10 min-w-11 shrink-0 cursor-pointer rounded-md px-2.5 font-ui text-body-compact font-semibold text-accent-ink focus-visible:outline-2 focus-visible:outline-focus enabled:active:bg-fill disabled:cursor-not-allowed disabled:text-ink-disabled"
+						class="relative z-1 min-h-10 min-w-11 shrink-0 cursor-pointer rounded-md px-2.5 font-ui text-body-compact font-semibold text-accent-ink focus-visible:outline-2 focus-visible:outline-focus enabled:active:bg-fill disabled:cursor-not-allowed disabled:text-ink-disabled"
 					>
 						{strings.undo}
 					</button>

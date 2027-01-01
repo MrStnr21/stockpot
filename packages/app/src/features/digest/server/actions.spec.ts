@@ -57,6 +57,7 @@ describe('actOnItem', () => {
 					action,
 					actedBy: action === null ? null : 'today',
 					deeperLevel: action === 'deeper' ? 2 : null,
+					isDeleted: false,
 				}
 			},
 		}
