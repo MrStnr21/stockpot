@@ -71,15 +71,6 @@ describe('CardController polling and the pane', () => {
 			expect(harness.requests.calls).toHaveLength(1)
 		})
 
-		it('starts on level 1 for each note', () => {
-			harness.controller.open(3).catch(() => null)
-			harness.requests.call(0).answer(note(3))
-			harness.controller.pick(2)
-			harness.controller.open(4).catch(() => null)
-
-			expect(harness.controller.picked).toBe(1)
-		})
-
 		it('says there is no such note on a 404', () => {
 			harness.controller.open(3).catch(() => null)
 			harness.requests.call(0).answer({ error: { code: 'not_found', message: 'Gone.' } }, 404)

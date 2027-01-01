@@ -7,10 +7,10 @@
 	import { Icon } from '@stockpot/ui/icon'
 	import { onDestroy } from 'svelte'
 
+	import ConfirmDialog from '#/components/confirm-dialog.svelte'
 	import type { SettingsMessages } from '#/lib/i18n/settings-en'
 
 	import type { DeviceRow } from '../shared/types'
-	import ConfirmDialog from './confirm-dialog.svelte'
 	import { deviceIcon, DevicesList, deviceSubtitle } from './devices-controller.svelte'
 	import { createSettingsApi } from './settings-api'
 	import SettingsGroup from './settings-group.svelte'

@@ -3,10 +3,10 @@
 	SPDX-FileCopyrightText: 2026 The stockpot authors
 -->
 <script lang="ts">
+	import ConfirmDialog from '#/components/confirm-dialog.svelte'
 	import type { SettingsMessages } from '#/lib/i18n/settings-en'
 	import { pagesCacheName } from '#/lib/offline/policy'
 
-	import ConfirmDialog from './confirm-dialog.svelte'
 	import { eraseFailure } from './erase-outcome'
 	import PasswordField from './password-field.svelte'
 	import { createSettingsApi } from './settings-api'

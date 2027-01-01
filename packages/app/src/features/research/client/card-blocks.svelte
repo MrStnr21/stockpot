@@ -10,6 +10,8 @@
 
 	interface Props {
 		blocks: readonly Block[] | null
+		/** The title above the blocks is the first one's heading already. */
+		skipsFirstHeading: boolean
 		/** What to say in place of a stored body that this version cannot read. */
 		unreadable: string
 		/** What to say about the pages next to a card's options, when nobody can vouch for them. */
@@ -17,7 +19,7 @@
 		strings: CardMessages
 	}
 
-	const { blocks, unreadable, optionPagesNote, strings }: Props = $props()
+	const { blocks, skipsFirstHeading, unreadable, optionPagesNote, strings }: Props = $props()
 
 	const blockClass = 'flex flex-col gap-1.5'
 
@@ -27,7 +29,9 @@
 </script>
 
 {#snippet heading(block: Block)}
-	<h4 class={headingClass}>{headingText(strings, block.heading)}</h4>
+	{#if !skipsFirstHeading || block !== blocks?.[0]}
+		<h4 class={headingClass}>{headingText(strings, block.heading)}</h4>
+	{/if}
 {/snippet}
 
 {#if blocks === null}

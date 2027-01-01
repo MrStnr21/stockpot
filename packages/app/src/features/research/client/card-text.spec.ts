@@ -3,13 +3,14 @@
 
 import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
 import { cardView, jobView, levelCard, levels } from '#tests/factories/card-views'
+import { partAt } from '#tests/setup/card-parts'
 import { cardStrings } from '#tests/setup/card-strings'
 
 import { cardRu } from '#/lib/i18n/card-ru'
 
 import type { CardView } from '../shared/card-view'
 import { bannerTexts } from './card-banner'
-import { cardLayout, type BlocksPanel, type Depth, type WaitPanel } from './card-panel'
+import type { BlocksPanel, Depth, WaitPanel } from './card-panel'
 import { stepText } from './card-steps'
 import { engineName, levelName, metaLine, waitTexts, type TextContext } from './card-text'
 
@@ -23,9 +24,9 @@ const context: TextContext = {
 const now = new Date('2026-11-19T07:00:00Z')
 
 function waitOf(view: CardView, depth: Depth = 1): WaitPanel {
-	const { panel } = cardLayout(view, depth)
+	const panel = partAt(view, depth)
 
-	if (panel.kind !== 'wait') {
+	if (panel?.kind !== 'wait') {
 		throw new Error('The card shows its blocks, not a wait panel.')
 	}
 
@@ -33,9 +34,9 @@ function waitOf(view: CardView, depth: Depth = 1): WaitPanel {
 }
 
 function blocksOf(view: CardView, depth: Depth = 1): BlocksPanel {
-	const { panel } = cardLayout(view, depth)
+	const panel = partAt(view, depth)
 
-	if (panel.kind !== 'blocks') {
+	if (panel?.kind !== 'blocks') {
 		throw new Error('The card shows a wait panel, not its blocks.')
 	}
 
@@ -147,22 +148,13 @@ describe('card text', () => {
 			})
 		})
 
-		it('names the levels that wait', () => {
+		it('names a level that waits', () => {
 			const view = cardView('vocabulary', {
 				note: { status: 'read' },
 				levels: levels({ card: levelCard('vocabulary', 1) }, { job: jobView() }),
 			})
 
-			const after = cardView('vocabulary', {
-				note: { status: 'read' },
-				levels: levels({ card: levelCard('vocabulary', 1) }),
-			})
-
-			expect([
-				waitTexts(view, waitOf(view, 2), context).title,
-				waitTexts(after, waitOf(after, 2), context).title,
-				waitTexts(after, waitOf(after, 3), context).title,
-			]).toEqual(['Nuance comes tonight', 'Nuance isn’t written yet', 'Comes after Nuance'])
+			expect(waitTexts(view, waitOf(view, 2), context).title).toBe('Nuance comes tonight')
 		})
 
 		it('says an idea is being researched', () => {
@@ -249,7 +241,7 @@ describe('card text', () => {
 			})
 
 			expect(metaLine(view, blocksOf(view, 2), context)).toBe(
-				'Level 2 · written by Gemini · 19 Nov, 09:31 · translations in Russian, the card language',
+				'Nuance · written by Gemini · 19 Nov, 09:31 · translations in Russian, the card language',
 			)
 		})
 

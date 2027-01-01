@@ -36,16 +36,8 @@ async function openPane(page: Page, search: string) {
 async function checkFrame(page: Page, frame: Frame, id: number | undefined) {
 	await openCard(page, id)
 
-	if (frame.tab !== undefined) {
-		await page.getByRole('tab', { name: frame.tab }).click()
-		await expect(page.getByRole('tab', { name: frame.tab })).toHaveAttribute(
-			'aria-selected',
-			'true',
-		)
-	}
-
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(frame.title)
-	await expect(page.getByRole('tablist')).toHaveCount(frame.isWord === true ? 1 : 0)
+	await expect(page.getByRole('tablist')).toHaveCount(0)
 
 	for (const text of frame.texts) {
 		// oxlint-disable-next-line no-await-in-loop -- Each text of the frame, one after the other.
@@ -127,7 +119,9 @@ test.describe('opened cards', () => {
 	test('deletes a card and brings it back with Undo at 390 px', async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 })
 		await openCard(page, ids.get('06'))
+		await page.getByRole('button', { name: 'More', exact: true }).click()
 		await page.getByRole('button', { name: 'Delete' }).click()
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
 		await expect(page.getByRole('heading', { name: 'Note deleted' })).toBeVisible()
 		await page.getByRole('button', { name: 'Undo' }).click()
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bauhaus')

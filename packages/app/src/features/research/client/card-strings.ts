@@ -59,9 +59,6 @@ export interface CardStrings {
 	readonly retriesOther: string
 	readonly levelTonightTitle: string
 	readonly levelTonightText: string
-	readonly levelNotWrittenTitle: string
-	readonly levelNotWrittenText: string
-	readonly levelAfterTitle: string
 	readonly draftTitle: string
 	readonly draftText: string
 	readonly draftRedoText: string
@@ -74,7 +71,6 @@ export interface CardStrings {
 	readonly unsureNoSourcesText: string
 	readonly unsureDeeperText: string
 	readonly unsureNoSourcesDeeperText: string
-	readonly levelNumber: string
 	readonly partWaits: string
 	readonly partQueued: string
 	readonly partWriting: string

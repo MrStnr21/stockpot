@@ -9,6 +9,7 @@
 	import { TextField } from '@stockpot/ui/text-field'
 	import { onDestroy, tick } from 'svelte'
 
+	import ConfirmDialog from '#/components/confirm-dialog.svelte'
 	import { categoryIcons } from '#/lib/category-look'
 	import { visit } from '#/lib/events'
 	import type { SettingsMessages } from '#/lib/i18n/settings-en'
@@ -21,7 +22,6 @@
 		type CategoryDraft,
 	} from './category-editor-state.svelte'
 	import { formatOptions, radioTarget } from './category-view'
-	import ConfirmDialog from './confirm-dialog.svelte'
 	import { engineDisplayOrder, engineName } from './engine-view'
 	import SettingRow from './setting-row.svelte'
 	import { createSettingsApi } from './settings-api'

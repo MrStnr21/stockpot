@@ -15,7 +15,7 @@ import { waitTexts, type TextContext } from './card-text'
 const failure = { kind: 'error', attempts: 1, at: '2026-11-19T06:41:00.000Z' } as const
 
 function texts(view: CardView, strings: TextContext['strings'], locale: string) {
-	const { panel } = cardLayout(view, 1)
+	const { panel } = cardLayout(view)
 
 	return panel.kind === 'wait'
 		? waitTexts(view, panel, { strings, locale, timeZone: 'UTC', batchTime: '06:30' })

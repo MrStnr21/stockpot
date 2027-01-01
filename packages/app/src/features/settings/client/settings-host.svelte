@@ -5,9 +5,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
 
+	import ConfirmDialog from '#/components/confirm-dialog.svelte'
 	import type { SettingsMessages } from '#/lib/i18n/settings-en'
 
-	import ConfirmDialog from './confirm-dialog.svelte'
 	import { SettingsDialog } from './settings-dialog'
 
 	interface Props {

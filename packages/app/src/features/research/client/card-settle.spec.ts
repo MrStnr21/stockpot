@@ -14,8 +14,8 @@ describe('settlement', () => {
 	it.each<[string, ActionOutcome, object]>([
 		[
 			'done',
-			{ kind: 'done', toast: 'Kept in Base', depth: 2 },
-			{ depth: 2, toast: { title: 'Kept in Base', tone: 'default' }, notesChanged: true },
+			{ kind: 'done', toast: 'Kept in Base' },
+			{ toast: { title: 'Kept in Base', tone: 'default' }, notesChanged: true },
 		],
 		[
 			'conflict',
@@ -33,7 +33,7 @@ describe('settlement', () => {
 	})
 
 	it.each<[string, ActionOutcome, object]>([
-		['done', { kind: 'done', toast: 'Kept in Base', depth: 2 }, { notesChanged: true }],
+		['done', { kind: 'done', toast: 'Kept in Base' }, { notesChanged: true }],
 		['conflict', { kind: 'conflict' }, { notesChanged: false }],
 		[
 			'deleted',
@@ -50,12 +50,12 @@ describe('settlement', () => {
 	])('leaves the card alone for %s once the pane moved on', (_, outcome, expected) => {
 		const settled = settlement(view, outcome, { onScreen: false, strings })
 
-		expect(settled).toMatchObject({ state: null, depth: null, ...expected })
+		expect(settled).toMatchObject({ state: null, ...expected })
 	})
 
 	it('fetches the card again only after a change or a conflict', () => {
 		const outcomes: ActionOutcome[] = [
-			{ kind: 'done', toast: null, depth: null },
+			{ kind: 'done', toast: null },
 			{ kind: 'conflict' },
 			{ kind: 'deleted', canUndo: true },
 			{ kind: 'missing' },

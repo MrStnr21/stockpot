@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
 import { cardView, jobView, levelCard, levels } from '#tests/factories/card-views'
+import { partAt } from '#tests/setup/card-parts'
 
 import { cardEn } from '#/lib/i18n/card-en'
 import { cardRu } from '#/lib/i18n/card-ru'
@@ -36,7 +37,7 @@ function draftBanner(
 		}),
 	})
 
-	const { panel } = cardLayout(view, 1)
+	const { panel } = cardLayout(view)
 
 	return panel.kind === 'blocks' ? bannerTexts(panel, context) : null
 }
@@ -47,9 +48,9 @@ function levelTexts(levelFailure: FailureView, context: TextContext) {
 		levels: levels({ card: levelCard('vocabulary', 1) }, { failure: levelFailure }),
 	})
 
-	const { panel } = cardLayout(view, 2)
+	const panel = partAt(view, 2)
 
-	return panel.kind === 'wait' ? waitTexts(view, panel, context) : null
+	return panel?.kind === 'wait' ? waitTexts(view, panel, context) : null
 }
 
 describe('card failure texts', () => {

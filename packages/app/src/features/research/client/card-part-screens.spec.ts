@@ -31,7 +31,7 @@ function draftBanner(failure: FailureView | null, redoAt: string | null = null, 
 		),
 	})
 
-	const part = cardLayout(view, 1).parts.at(0)
+	const part = cardLayout(view).parts.at(0)
 
 	return part?.kind === 'blocks' ? bannerScreen(part, context) : null
 }
@@ -99,11 +99,11 @@ describe('card part screens', () => {
 		})
 
 		it('titles each further part and says when an awaited one comes', () => {
-			const parts = partScreens(view, cardLayout(view, 1), context)
+			const parts = partScreens(view, cardLayout(view), context)
 
 			expect(parts).toMatchObject([
 				{ kind: 'blocks', depth: 1, title: null },
-				{ kind: 'blocks', depth: 2, title: 'In more depth' },
+				{ kind: 'blocks', depth: 2, title: 'In more depth', repeatsTitle: false },
 				{
 					kind: 'awaited',
 					depth: 3,
@@ -113,7 +113,7 @@ describe('card part screens', () => {
 		})
 
 		it('closes with each source once, every suggestion and who wrote each part', () => {
-			const { sources, suggestions, metas } = cardFooter(view, cardLayout(view, 1), context)
+			const { sources, suggestions, metas } = cardFooter(view, cardLayout(view), context)
 
 			expect(sources).toEqual([
 				{ ...shared, supports: 'The limit', host: 'example.com/docs' },
@@ -129,11 +129,32 @@ describe('card part screens', () => {
 		it('has no sources to show while the card waits', () => {
 			const waiting = cardView('technology')
 
-			expect(cardFooter(waiting, cardLayout(waiting, 1), context)).toEqual({
+			expect(cardFooter(waiting, cardLayout(waiting), context)).toEqual({
 				sources: null,
 				suggestions: [],
 				metas: [],
 			})
 		})
+	})
+
+	it('titles each level of a word, a waiting one over its panel', () => {
+		const word = cardView('vocabulary', {
+			note: { status: 'ready' },
+			levels: levels(
+				{ card: levelCard('vocabulary', 1) },
+				{ card: levelCard('vocabulary', 2) },
+				{ job: jobView() },
+			),
+		})
+
+		expect(partScreens(word, cardLayout(word), context)).toMatchObject([
+			{ kind: 'blocks', title: null },
+			{ kind: 'blocks', title: 'Nuance', repeatsTitle: true },
+			{
+				kind: 'wait',
+				title: 'Practice',
+				screen: { title: 'Practice comes tonight', buttons: [{ label: 'Research now' }] },
+			},
+		])
 	})
 })

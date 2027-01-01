@@ -17,12 +17,8 @@ async function openCard(page: Page, id: number | undefined) {
 	await expect(page.locator('astro-island[client="load"]:not([ssr])')).toHaveCount(3)
 }
 
-async function expectFailedPractice(page: Page, id: number | undefined, heading: string) {
-	await page.setViewportSize({ width: 390, height: 844 })
-	await openCard(page, id)
-	// A level queued for the night names its state in the tab too.
-	await page.getByRole('tab', { name: /^Practice/u }).click()
-	await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+async function expectFailedPractice(page: Page, id: number | undefined) {
+	await expect(page.getByRole('heading', { name: 'Practice comes tonight' })).toBeVisible()
 
 	const queued = page.waitForResponse(
 		(response) =>
@@ -62,13 +58,22 @@ test.describe('deeper levels of a word', () => {
 		await stopServer?.()
 	})
 
-	test('explains the failed Practice level and links to Engine settings', async ({ page }) => {
-		await expectFailedPractice(page, ids.get('17'), 'Practice isn’t written yet')
+	test('asks for Practice from More, then explains its failure and links to Engine settings', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 })
+		await openCard(page, ids.get('17'))
+		await expect(page.getByRole('heading', { name: 'Practice' })).toHaveCount(0)
+		await page.getByRole('button', { name: 'More', exact: true }).click()
+		await page.getByRole('button', { name: 'Deeper', exact: true }).click()
+		await expectFailedPractice(page, ids.get('17'))
 	})
 
 	test('explains the failed Practice run when the level is queued for the night', async ({
 		page,
 	}) => {
-		await expectFailedPractice(page, ids.get('18'), 'Practice comes tonight')
+		await page.setViewportSize({ width: 390, height: 844 })
+		await openCard(page, ids.get('18'))
+		await expectFailedPractice(page, ids.get('18'))
 	})
 })

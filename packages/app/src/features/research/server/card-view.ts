@@ -239,10 +239,8 @@ export function readCardView(
 
 	const [one, two, three] = levels
 	const firstBlocks = one.card?.blocks ?? null
-	const levelSet = levelSetOf(format)
-	// A word shows one level at a time; any other card shows all it has, one after the other.
-	const shownLevels = levelSet === 'word' ? [one] : levels
-	const shownBlocks = shownLevels.flatMap(({ card }) => card?.blocks ?? [])
+	// The card shows every level it has, one after the other.
+	const shownBlocks = levels.flatMap(({ card }) => card?.blocks ?? [])
 	const sense = first === undefined ? null : v.safeParse(senseBody, first.body)
 
 	return {
@@ -256,7 +254,7 @@ export function readCardView(
 		},
 		category: categoryOf(note),
 		format,
-		levelSet,
+		levelSet: levelSetOf(format),
 		sense: sense?.success === true ? sense.output.sense : null,
 		// Only a body that fits its level has facts to show, as it has blocks.
 		facts: firstBlocks === null ? null : factsOf(note, first),

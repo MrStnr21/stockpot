@@ -68,12 +68,6 @@ describe('CardController actions', () => {
 		expect([harness.toast(), harness.notesChanged]).toEqual([toast, 1])
 	})
 
-	it('moves the depth switch to the level Deeper asked for', async () => {
-		await act({ kind: 'deeper' })
-
-		expect(harness.controller.picked).toBe(2)
-	})
-
 	it('takes a kept note out of Base', async () => {
 		harness.controller.destroy()
 		harness = new CardHarness(readyCard({ isKept: true }))

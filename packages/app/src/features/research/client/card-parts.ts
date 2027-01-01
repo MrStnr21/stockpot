@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * The written levels of an opened card, as card-panel.ts puts them on it. A word shows one level at a
- * time; any other card shows the first and then the older ones as further parts.
+ * The written levels of an opened card, as card-panel.ts puts them on it: the first and then the
+ * further ones, one after the other.
  */
 import type { CardView, FailureView, JobView, LevelCard, LevelView } from '../shared/card-view'
 
@@ -30,7 +30,8 @@ export interface AwaitedPart {
 	readonly job: JobView
 }
 
-export type CardPart = BlocksPanel | AwaitedPart
+/** A further part of a card that is one whole answer. */
+export type AnswerPart = BlocksPanel | AwaitedPart
 
 function flagOf(card: LevelCard): CardFlag | null {
 	if (card.isDraft) {
@@ -40,7 +41,7 @@ function flagOf(card: LevelCard): CardFlag | null {
 	return card.isUncertain ? 'unsure' : null
 }
 
-/** Only a word's card has levels to pick and to ask for. */
+/** Only a word's card has further levels to ask for. */
 export function hasLevels(view: CardView): boolean {
 	return view.levelSet === 'word'
 }
@@ -65,15 +66,11 @@ export function blocksPanel(view: CardView, depth: Depth): BlocksPanel | null {
 }
 
 /*
- * The older levels of a card without a switch. A level nobody asked for, or whose job failed, leaves
- * no trace: the first card is the whole answer and there is nothing to ask for again.
+ * The older levels of a card that is one whole answer. A level nobody asked for, or whose job failed,
+ * leaves no trace: the first card is the whole answer and there is nothing to ask for again.
  */
-export function cardParts(view: CardView): CardPart[] {
-	if (hasLevels(view)) {
-		return []
-	}
-
-	return ([2, 3] as const).flatMap((depth): CardPart[] => {
+export function answerParts(view: CardView): AnswerPart[] {
+	return ([2, 3] as const).flatMap((depth): AnswerPart[] => {
 		const written = blocksPanel(view, depth)
 		const { job } = levelOf(view, depth)
 

@@ -89,11 +89,7 @@ test.describe('one card per note', () => {
 
 			await expect(headings).toHaveText(sections, { timeout: 20_000 })
 			await expect(page.getByRole('tablist')).toHaveCount(0)
-			await expect(page.getByRole('toolbar').getByRole('button')).toHaveText([
-				'Got it',
-				'Keep',
-				'Delete',
-			])
+			await expect(page.getByRole('toolbar').getByRole('button')).toHaveText(['Keep', 'Got it'])
 
 			await page.getByRole('button', { name: 'Got it' }).click()
 			await expect(page.getByRole('button', { name: 'Got it' })).toBeDisabled()

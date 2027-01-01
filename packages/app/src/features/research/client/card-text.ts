@@ -215,18 +215,6 @@ export function waitTexts(view: CardView, panel: WaitPanel, context: TextContext
 			return { title, text: strings.levelTonightText, meta: null }
 		}
 
-		case 'levelNotWritten': {
-			const title = fill(strings.levelNotWrittenTitle, { level })
-
-			return { title, text: strings.levelNotWrittenText, meta: null }
-		}
-
-		case 'levelAfter': {
-			const previous = levelName(strings, view.levelSet, panel.depth === 3 ? 2 : 1)
-
-			return { title: fill(strings.levelAfterTitle, { level: previous }), text: null, meta: null }
-		}
-
 		default: {
 			return { title: level, text: null, meta: null }
 		}
@@ -259,20 +247,15 @@ function bylineKey(view: CardView, card: LevelCard, depth: Depth): keyof CardStr
 }
 
 /**
- * "Written by Gemini · 19 Nov, 06:31": a further level names itself first, a word's by its number and
- * another card's by the title its part has. A word adds the card language.
+ * "Written by Gemini · 19 Nov, 06:31": a further level names itself first, by the title its part has. A
+ * word adds the card language.
  */
 export function metaLine(view: CardView, panel: BlocksPanel, context: TextContext): string {
 	const { strings } = context
 	const { card, depth } = panel
 
-	const level =
-		view.levelSet === 'word'
-			? fill(strings.levelNumber, { level: `${depth}` })
-			: levelName(strings, view.levelSet, depth)
-
 	const byline = fill(strings[bylineKey(view, card, depth)], {
-		level,
+		level: levelName(strings, view.levelSet, depth),
 		engine: engineName(strings, card.engine),
 		time: dateTime(card.createdAt, context),
 	})

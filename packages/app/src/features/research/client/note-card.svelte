@@ -7,16 +7,14 @@
 	import { CardContext } from '@stockpot/ui/card'
 	import { CategoryChip } from '@stockpot/ui/category'
 	import { Icon } from '@stockpot/ui/icon'
-	import { Segmented, SegmentedItem } from '@stockpot/ui/segmented'
 	import { Badge, FlagBadge, StatusBadge } from '@stockpot/ui/status-badge'
 
 	import type { CardView } from '../shared/card-view'
 	import CardBlocks from './card-blocks.svelte'
-	import type { CardLayout, Depth } from './card-panel'
+	import type { CardLayout } from './card-panel'
 	import { cardFooter, partScreens, type BannerScreen } from './card-part-screens'
 	import {
 		difficultyText,
-		levelControls,
 		optionPagesNote,
 		readingTime,
 		senseLine,
@@ -39,11 +37,10 @@
 		headingLevel: 1 | 2
 		/** An action is on its way: the card's buttons wait for it. */
 		busy: boolean
-		onpick: (depth: Depth) => void
 		onbutton: (control: WaitControl) => void
 	}
 
-	const { view, layout, context, statuses, headingLevel, busy, onpick, onbutton }: Props = $props()
+	const { view, layout, context, statuses, headingLevel, busy, onbutton }: Props = $props()
 
 	const strings = $derived(context.strings)
 
@@ -52,6 +49,8 @@
 	const parts = $derived(partScreens(view, layout, context))
 
 	const footer = $derived(cardFooter(view, layout, context))
+
+	const partTitleClass = 'mt-1 border-t border-line pt-4 font-read text-title-m text-ink'
 
 	const sense = $derived(senseLine(view))
 
@@ -139,24 +138,6 @@
 		</div>
 	{/if}
 
-	{#if layout.levels !== null}
-		<Segmented label={strings.depth}>
-			{#each levelControls(view, layout, strings) as level (level.depth)}
-				<SegmentedItem
-					selected={level.selected}
-					muted={level.muted}
-					dot={level.dot}
-					dotLabel={level.dotLabel}
-					onclick={() => {
-						onpick(level.depth)
-					}}
-				>
-					{level.label}
-				</SegmentedItem>
-			{/each}
-		</Segmented>
-	{/if}
-
 	{#if panel.kind === 'wait'}
 		<CardWait {panel} screen={waitScreen(view, panel, context)} disabled={busy} {onbutton} />
 	{/if}
@@ -167,15 +148,25 @@
 				<Icon name="clock" size={16} class="shrink-0" />
 				{part.text}
 			</p>
+		{:else if part.kind === 'wait'}
+			<h3 class={partTitleClass}>{part.title}</h3>
+			<CardWait
+				panel={part.panel}
+				screen={part.screen}
+				headingLevel={4}
+				disabled={busy}
+				{onbutton}
+			/>
 		{:else}
 			{#if part.title !== null}
-				<h3 class="mt-1 border-t border-line pt-4 font-read text-title-m text-ink">{part.title}</h3>
+				<h3 class={partTitleClass}>{part.title}</h3>
 			{/if}
 			{#if part.banner !== null}
 				{@render bannerBox(part.banner)}
 			{/if}
 			<CardBlocks
 				blocks={part.card.blocks}
+				skipsFirstHeading={part.repeatsTitle}
 				unreadable={unreadableText(view, strings)}
 				optionPagesNote={optionPagesNote(part.card, strings)}
 				{strings}

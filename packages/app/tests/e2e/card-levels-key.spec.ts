@@ -44,8 +44,9 @@ test.describe('an agent command that is not signed in', () => {
 
 		await page.setViewportSize({ width: 390, height: 844 })
 		await openCard(page, id)
-		await page.getByRole('tab', { name: 'Practice', exact: true }).click()
-		await expect(page.getByRole('heading', { name: 'Practice isn’t written yet' })).toBeVisible()
+		await page.getByRole('button', { name: 'More', exact: true }).click()
+		await page.getByRole('button', { name: 'Deeper', exact: true }).click()
+		await expect(page.getByRole('heading', { name: 'Practice comes tonight' })).toBeVisible()
 
 		const queued = page.waitForResponse(
 			(response) =>

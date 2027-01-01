@@ -7,10 +7,10 @@
 	import { Badge, StatusBadge } from '@stockpot/ui/status-badge'
 	import { onDestroy } from 'svelte'
 
+	import ConfirmDialog from '#/components/confirm-dialog.svelte'
 	import type { SettingsMessages } from '#/lib/i18n/settings-en'
 
 	import type { PublicSettings } from '../shared/types'
-	import ConfirmDialog from './confirm-dialog.svelte'
 	import { EngineKey, type KeyEngine, type KeyState } from './engine-key.svelte'
 	import { EngineTester } from './engine-tester.svelte'
 	import { engineBadge, testResultLine, testState } from './engine-view'

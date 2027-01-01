@@ -9,24 +9,14 @@ import type { CardMessages } from '#/lib/i18n/card-en'
 
 import type { CardSource, CardView, LevelCard } from '../shared/card-view'
 import type { CardAction } from './card-actions'
-import type { CardLayout, LevelTab, WaitButton, WaitPanel } from './card-panel'
+import type { WaitButton, WaitPanel } from './card-panel'
 import { stepText } from './card-steps'
-import { counted, levelName, waitTexts, type TextContext, type WaitTexts } from './card-text'
+import { counted, waitTexts, type TextContext, type WaitTexts } from './card-text'
 
 export { headingText } from '../shared/block-headings'
 
 export interface ScreenContext extends TextContext {
 	readonly strings: CardMessages
-}
-
-export interface LevelControl {
-	readonly depth: LevelTab['depth']
-	readonly label: string
-	readonly selected: boolean
-	/** Not written yet: drawn fainter. */
-	readonly muted: boolean
-	readonly dot: 'queued' | 'researching' | null
-	readonly dotLabel: string | null
 }
 
 export type BannerButton = 'redo' | 'engineSettings'
@@ -64,27 +54,6 @@ export function readingTime(strings: CardMessages, view: CardView): string | nul
 	const minutes = view.readingMinutes
 
 	return minutes === null ? null : counted(strings.minutesOne, strings.minutesOther, minutes)
-}
-
-export function levelControls(
-	view: CardView,
-	layout: CardLayout,
-	strings: CardMessages,
-): LevelControl[] {
-	const shown = layout.panel.depth
-
-	return (layout.levels ?? []).map(({ depth, state }) => {
-		const dot = state === 'queued' || state === 'researching' ? state : null
-
-		return {
-			depth,
-			label: levelName(strings, view.levelSet, depth),
-			selected: depth === shown,
-			muted: state !== 'ready',
-			dot,
-			dotLabel: dot === null ? null : strings[dot === 'queued' ? 'levelWaits' : 'levelWriting'],
-		}
-	})
 }
 
 const waitButtons = {

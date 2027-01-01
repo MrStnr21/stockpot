@@ -37,7 +37,7 @@ digest of cards.
   instructions and an engine of its own.
 - One card to read from top to bottom. Technology, comparison and concept cards explain how the thing
   works, with an example, trade-offs, current alternatives where there are any, and how to decide.
-  Cards for words can go further, with **Nuance** and **Practice**.
+  Cards for words can go further: **Deeper** adds **Nuance** and then **Practice** below.
 - Sources on the card when the engine can search. stockpot drops links that do not open, except
   Gemini's search links, which it keeps unchecked. An alternative without a page behind it is marked
   **Not checked**.
@@ -49,7 +49,9 @@ digest of cards.
 
 - **Today**, a morning digest with a daily limit. New notes come first, and unread cards carry over to
   the next morning.
-- **Got it**, **Keep** and **Delete** on every card.
+- **Keep** and **Got it** on every card. On an opened card, **Delete** is under **More** and asks first.
+- **Share** and **Copy as Markdown** for an opened card. The text holds the title, the answer and its
+  sources, and leaves out your context and the address of your server.
 - One sidebar with search, filters, Today, **Base** for the cards you keep, and your recent notes. On
   a phone it opens from a menu. Search covers notes and cards, and you can select several notes to
   research, move or archive.

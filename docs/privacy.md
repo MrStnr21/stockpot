@@ -56,6 +56,10 @@ passwords. The service worker caches app assets in `assets-*` and the last succe
 - Web Push goes to your browser's push service with an end-to-end encrypted payload. A private note
   appears as “a private note” in notifications. The VAPID subject is stockpot's source code URL by
   default, or the source URL set by your operator.
+- **Share** and **Copy as Markdown**, under **More** on an opened card, hand its title, answer and
+  sources to your device's share sheet or clipboard, for a private note as well. They run only when
+  you choose them, make no public link, and leave out your context, the note's category and status,
+  and the address of your server. What you share is then up to the app you pick.
 
 ## Export your data
 

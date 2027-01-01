@@ -236,12 +236,11 @@ describe('readCardView', () => {
 		expect(read()?.readingMinutes).toBeGreaterThan(alone + 2)
 	})
 
-	it('counts the first level alone for a word, which shows one at a time', () => {
+	it('counts every level of a word as well', () => {
 		card(1)
 		card(2, { body: { nuance: 'a '.repeat(500), synonyms: [], collocations: [] } })
 
-		expect(read()?.levels[1].card?.blocks).not.toBeNull()
-		expect(read()?.readingMinutes).toBe(1)
+		expect(read()?.readingMinutes).toBeGreaterThan(3)
 	})
 
 	it('reads a body that no longer fits as no blocks, and logs it once', async () => {

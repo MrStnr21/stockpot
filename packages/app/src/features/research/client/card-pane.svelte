@@ -3,6 +3,7 @@
 	SPDX-FileCopyrightText: 2026 The stockpot authors
 -->
 <script lang="ts">
+	import { IconButton } from '@stockpot/ui/button'
 	import { onDestroy, onMount } from 'svelte'
 
 	import { NotesAnnouncer } from '#/lib/events'
@@ -38,7 +39,9 @@
 
 	const context = { strings, locale, timeZone, batchTime }
 
-	let categoryOpen = $state(false)
+	let moreOpen = $state(false)
+
+	const hasCard = $derived(controller.state.kind === 'card')
 
 	onMount(() => connectCard({ controller, announcer, followsList: true }))
 
@@ -48,5 +51,17 @@
 </script>
 
 <div class="mx-auto w-full max-w-column px-5 pt-10 pb-10 xl:px-0">
-	<OpenedCard {controller} {categories} {context} {statuses} placement="pane" bind:categoryOpen />
+	{#if hasCard}
+		<div class="-mx-2 -mt-8 flex h-11 items-center justify-end">
+			<IconButton
+				icon="more"
+				label={strings.more}
+				variant="plain"
+				onclick={() => {
+					moreOpen = true
+				}}
+			/>
+		</div>
+	{/if}
+	<OpenedCard {controller} {categories} {context} {statuses} placement="pane" bind:moreOpen />
 </div>

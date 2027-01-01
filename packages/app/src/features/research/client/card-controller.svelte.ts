@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * The opened card's state, on its own page and in the pane beside the list: the card on screen, the
- * level picked, one action at a time, polling while research runs, and the toasts. Every request for
+ * The opened card's state, on its own page and in the pane beside the list: the card on screen,
+ * one action at a time, polling while research runs, and the toasts. Every request for
  * the card goes through one sequence, so only the newest answer for the note on screen ever lands.
  */
 import { notesChangedEvent } from '#/lib/events'
@@ -11,7 +11,7 @@ import { notesChangedEvent } from '#/lib/events'
 import type { CardView } from '../shared/card-view'
 import { sendAction, type ActionKind, type ActionOutcome, type CardAction } from './card-actions'
 import { createCardApi, type CardApi, type CardResult, type JsonFetch } from './card-api'
-import { cardLayout, type CardLayout, type Depth } from './card-panel'
+import { cardLayout, type CardLayout } from './card-panel'
 import { CardLoads, refetches, settlement, type GoneState } from './card-settle'
 import type { CardStrings } from './card-text'
 import { CardToasts } from './card-toasts.svelte'
@@ -52,9 +52,6 @@ const unsettled = new Set(['queued', 'researching'])
 export class CardController {
 	public state = $state.raw<CardState>({ kind: 'empty' })
 
-	/** The level the owner picked on the depth switch. */
-	public picked = $state.raw<Depth>(1)
-
 	/** The action on its way: every action button waits for it. */
 	public running = $state.raw<ActionKind | null>(null)
 
@@ -89,9 +86,7 @@ export class CardController {
 			this.state = { kind: 'card', view: options.initial }
 		}
 
-		this.layout = $derived(
-			this.state.kind === 'card' ? cardLayout(this.state.view, this.picked) : null,
-		)
+		this.layout = $derived(this.state.kind === 'card' ? cardLayout(this.state.view) : null)
 		this.canAct = $derived(this.running === null && !this.loading)
 		this.#poller = cardPoller(
 			() => (this.state.kind === 'card' ? this.state.view : null),
@@ -103,10 +98,6 @@ export class CardController {
 	/** Starts polling in the browser, once the card is on the page. */
 	public start(): void {
 		this.#poller.update()
-	}
-
-	public pick(depth: Depth): void {
-		this.picked = depth
 	}
 
 	/**
@@ -121,7 +112,6 @@ export class CardController {
 		}
 
 		this.#noteId = id
-		this.picked = 1
 		this.loading = true
 
 		const result = await this.#load(id)
@@ -223,7 +213,6 @@ export class CardController {
 		const settled = settlement(view, outcome, { onScreen, strings: this.#strings })
 
 		this.state = settled.state ?? this.state
-		this.picked = settled.depth ?? this.picked
 
 		if (settled.toast !== null) {
 			this.toasts.show(settled.toast.title, settled.toast.tone)

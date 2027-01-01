@@ -31,8 +31,8 @@ export type CardAction =
 export type ActionKind = CardAction['kind']
 
 export type ActionOutcome =
-	/** Fetch the card again, then show the toast and, if given, that level. */
-	| { readonly kind: 'done'; readonly toast: string | null; readonly depth: Depth | null }
+	/** Fetch the card again, then show the toast. */
+	| { readonly kind: 'done'; readonly toast: string | null }
 	/** The note is gone: Undo brings it back only when this card deleted it. */
 	| { readonly kind: 'deleted'; readonly canUndo: boolean }
 	| { readonly kind: 'missing' }
@@ -41,8 +41,8 @@ export type ActionOutcome =
 	| { readonly kind: 'conflict' }
 	| { readonly kind: 'error'; readonly toast: string }
 
-function done(toast: string | null = null, depth: Depth | null = null): ActionOutcome {
-	return { kind: 'done', toast, depth }
+function done(toast: string | null = null): ActionOutcome {
+	return { kind: 'done', toast }
 }
 
 function settled<T>(
@@ -90,12 +90,12 @@ async function goDeeper(
 
 	return settled(result, strings, ({ outcome, depth }) => {
 		if (outcome === 'deepest' || depth === null || now) {
-			return done(null, depth)
+			return done()
 		}
 
 		const level = levelName(strings, view.levelSet, depth)
 
-		return done(strings.levelTonightTitle.replaceAll('{level}', level), depth)
+		return done(strings.levelTonightTitle.replaceAll('{level}', level))
 	})
 }
 
@@ -127,7 +127,7 @@ export async function sendAction(
 			const { depth } = action
 			const result = depth === 1 ? await api.research(id) : await api.redo(id, depth)
 
-			return settled(result, strings, () => done(null, depth))
+			return settled(result, strings, () => done())
 		}
 
 		case 'keep': {
