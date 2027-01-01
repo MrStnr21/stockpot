@@ -889,9 +889,10 @@ the slowest. One card written through the app took 111 s from the button to the 
 on the machine; the eval times only the engine call. The
 [full result](../packages/app/evals/references/README.md#the-result-of-res-6) has the quality scores and the bars that were missed.
 
-**Through the app, 2026-12-31.** **Research now** ran 22 times in a built copy of the app, one at a
-time, with one large model at medium effort for every tier, and English cards. The time runs from the button
-to the finished card, so it includes the link check. All 22 finished on the first attempt.
+**Through the app, 2026-12-31.** The request behind **Research now** was sent 22 times to a built copy of the app, one at a
+time, with one large model at medium effort for every tier, and English cards. The time runs from the
+request to `POST /api/notes/:id/research` to the end of its job, so it includes the link check but not showing
+the card. All 22 finished on the first attempt.
 
 | Card                                                                        | Time                         |
 | --------------------------------------------------------------------------- | ---------------------------- |
@@ -900,9 +901,9 @@ to the finished card, so it includes the link check. All 22 finished on the firs
 | `vocabulary` (n = 2)                                                        | 6.3 s, 6.5 s                 |
 | `report`, [prompt version 5][report-v5]: three ideas, twice each (n = 6)    | p50 107.1 s, slowest 113.2 s |
 
-Of the 14 cards, 7 took over 60 s. The log of each report shows a single answer and no draft before it: the agent
-read for 55 to 75 s, then wrote the whole report in the last 27 to 39 s. A run stopped before that end leaves no
-partial report to keep. No recorded run has reached the 15-minute limit, so a real timeout is unmeasured.
+Of the 14 cards, 7 took over 60 s. The log of each report shows a single answer and no draft before it: the
+last web result came after 55 to 75 s, and the whole report 27 to 39 s later, at the end. In these runs a stop before
+that would have left no partial report to keep. No recorded run has reached the 15-minute limit, so a real timeout is unmeasured.
 
 [report-v5]: ../packages/app/evals/references/README.md#idea-reports-prompt-version-5
 
@@ -913,7 +914,7 @@ partial report to keep. No recorded run has reached the 15-minute limit, so a re
 The last column of both tables multiplies the mean by ten; it is an estimate, not a run of ten notes.
 
 **Cards as they are now**, from the 22 runs [through the app](#first-cards-since-the-richer-format) on
-2026-12-31. Web calls are searches and opened pages.
+2026-12-31. Web calls are the agent's search and page-fetch calls, including fetches that failed or were redirected.
 
 | Call                                           | Calls | Mean input tokens (cached) | Mean output tokens | Mean web calls | Input / output for ten |
 | ---------------------------------------------- | ----- | -------------------------- | ------------------ | -------------- | ---------------------- |
