@@ -156,7 +156,31 @@ describe('push worker', () => {
 			},
 		)
 
-		it('shows a generic notification for a path that is not a URL', async () => {
+		it.each([origin, null])(
+			'shows and opens a push for %p without URL.parse and URL.canParse, as on iOS 16.4',
+			async (from) => {
+				const { parse, canParse } = Object.getOwnPropertyDescriptors(URL)
+
+				const payload = pushPayload(
+					{ title: 'Ready: Kafka', body: '', path: '/notes/7', tag: 'ready-7' },
+					{ origin: from, lang: 'en' },
+				)
+
+				Object.assign(URL, { parse: undefined, canParse: undefined })
+
+				try {
+					await worker.push(pushJson(payload))
+					await worker.click(clicked({ navigate: card }))
+				} finally {
+					Object.defineProperties(URL, { parse, canParse })
+				}
+
+				expect(showNotification.mock.calls).toMatchObject([['Ready: Kafka', { navigate: card }]])
+				expect(steps).toEqual(['close', `open ${card}`])
+			},
+		)
+
+		it('opens Today for a path that is not a URL', async () => {
 			const payload = pushPayload(
 				{ title: 'Ready: Kafka', body: '', path: '//', tag: 'ready-7' },
 				{ origin: null, lang: 'en' },

@@ -78,11 +78,16 @@ function readPayload(data: PushDataLike | null): PushPayload | null {
 export function createPushWorker(env: PushWorkerEnv): PushWorker {
 	const home = new URL('/', env.origin).href
 
-	/** `url`, or a path resolved against `base`, if it is a page of this app, else Today. */
+	/* `url`, or a path resolved against `base`, if it is a page of this app, else Today. iOS 16.4 has
+	 * neither `URL.parse` nor `URL.canParse`, and a throw here would show no notification at all. */
 	function ownPage(url: string, base?: string): string {
-		const page = URL.parse(url, base)
+		try {
+			const page = new URL(url, base)
 
-		return page?.origin === env.origin ? page.href : home
+			return page.origin === env.origin ? page.href : home
+		} catch {
+			return home
+		}
 	}
 
 	return {
