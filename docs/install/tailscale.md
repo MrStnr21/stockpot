@@ -126,6 +126,10 @@ Settings then reads "On this device: the digest and Ready". Each browser and dev
 for itself; on a computer, Settings → **Allow notifications** works in the browser as it is. **Turn
 off** in the same place stops them for that device.
 
+A tap opens stockpot at the address that device uses, also when it is not `STOCKPOT_PUBLIC_ORIGIN`,
+such as a second HTTPS name on your home network. The app's service worker does that, so after an
+update that changes notifications, open the app once on each device to let the worker update too.
+
 What leaves the Mac: for each notification, stockpot sends one encrypted message, padded to a fixed
 size, to the push service of the device's browser: Apple's, Google's, Mozilla's or Microsoft's. The
 push service delivers it and sees when it was sent and how big it is, but not its text. A private

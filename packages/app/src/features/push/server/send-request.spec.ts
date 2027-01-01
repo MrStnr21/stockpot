@@ -102,7 +102,7 @@ describe('createPushSender requests', () => {
 	async function subscribed(locale: Locale = 'en', endpoint?: string): Promise<PushClient> {
 		const client = await pushClient(endpoint)
 
-		saveSubscription(db, client.subscription, locale)
+		saveSubscription(db, client.subscription, { locale, origin })
 
 		return client
 	}

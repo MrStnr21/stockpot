@@ -39,7 +39,7 @@ describe('instance-push', () => {
 			// The push service: no request leaves the test.
 			pushes = stubGlobalFetch()
 			browser = await pushClient()
-			saveSubscription(db, browser.subscription, 'en')
+			saveSubscription(db, browser.subscription, { locale: 'en', origin: config.publicOrigin })
 		})
 
 		afterEach(() => {
@@ -124,6 +124,18 @@ describe('instance-push', () => {
 			})
 		})
 
+		it('sends only the path to a browser that subscribed at another address', async () => {
+			const { note } = await savedNote('brief')
+
+			saveSubscription(db, browser.subscription, { locale: 'en', origin: null })
+			await readyNotifier(db)({ noteId: note.id })
+
+			const text = await browser.decrypt(pushRequest(pushes).body)
+
+			expect(JSON.parse(text)).toMatchObject({ notification: { path: `/notes/${note.id}` } })
+			expect([text.includes('web_push'), text.includes('://')]).toEqual([false, false])
+		})
+
 		it('sends a brief card as Ready with its category', async () => {
 			const { note, category } = await savedNote('brief')
 
@@ -138,7 +150,7 @@ describe('instance-push', () => {
 		it('writes the message in the language the browser subscribed in', async () => {
 			const { note } = await savedNote('brief', true)
 
-			saveSubscription(db, browser.subscription, 'ru')
+			saveSubscription(db, browser.subscription, { locale: 'ru', origin: null })
 			await readyNotifier(db)({ noteId: note.id })
 
 			expect(await shown()).toMatchObject({ lang: 'ru' })
@@ -158,7 +170,7 @@ describe('instance-push', () => {
 			})
 			pushes = stubGlobalFetch()
 			browser = await pushClient()
-			saveSubscription(db, browser.subscription, 'en')
+			saveSubscription(db, browser.subscription, { locale: 'en', origin: config.publicOrigin })
 		})
 
 		afterEach(() => {

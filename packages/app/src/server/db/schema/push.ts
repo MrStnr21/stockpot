@@ -15,6 +15,11 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
 	expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
 	/** The browser's language when it subscribed, so each device gets notifications in its own. */
 	locale: text('locale').notNull().default('en'),
+	/**
+	 * The public origin, when the browser subscribed there; `null` for one that uses the app at another
+	 * address, or that subscribed before this was kept. Only ever compared with the public origin.
+	 */
+	origin: text('origin'),
 	createdAt,
 })
 

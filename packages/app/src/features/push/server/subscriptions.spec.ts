@@ -136,7 +136,7 @@ describe('push subscriptions', () => {
 		it('stores the subscription with its locale and expiry', () => {
 			const subscription = subscriptionFactory.build({ expirationTime: 1_800_000_000_000 })
 
-			saveSubscription(db, subscription, 'ru')
+			saveSubscription(db, subscription, { locale: 'ru', origin: null })
 
 			expect(rows(db)).toMatchObject([
 				{
@@ -153,9 +153,9 @@ describe('push subscriptions', () => {
 			const first = subscriptionFactory.build({ expirationTime: 1_800_000_000_000 })
 			const renewed = subscriptionFactory.build({ endpoint: first.endpoint })
 
-			saveSubscription(db, first, 'en')
+			saveSubscription(db, first, { locale: 'en', origin: null })
 			const [{ id } = { id: 0 }] = rows(db)
-			saveSubscription(db, renewed, 'ru')
+			saveSubscription(db, renewed, { locale: 'ru', origin: null })
 
 			expect(rows(db)).toMatchObject([
 				{
@@ -169,6 +169,19 @@ describe('push subscriptions', () => {
 			])
 		})
 
+		it('keeps the origin of the latest subscribe, and forgets it when there is none', () => {
+			const subscription = subscriptionFactory.build()
+			const origin = 'https://stockpot.example.ts.net'
+
+			const stored = [origin, null].map((from) => {
+				saveSubscription(db, subscription, { locale: 'en', origin: from })
+
+				return rows(db).map((row) => row.origin)
+			})
+
+			expect(stored).toEqual([[origin], [null]])
+		})
+
 		describe(`past ${maxSubscriptions} browsers`, () => {
 			let endpoints: string[]
 
@@ -178,7 +191,7 @@ describe('push subscriptions', () => {
 
 					const subscription = subscriptionFactory.build()
 
-					saveSubscription(db, subscription, 'en')
+					saveSubscription(db, subscription, { locale: 'en', origin: null })
 
 					return subscription.endpoint
 				})
@@ -190,11 +203,14 @@ describe('push subscriptions', () => {
 
 			it('drops the browser unseen the longest, not one that subscribed again', () => {
 				setSystemTime(new Date(Date.UTC(2026, 10, 27, 10, 0)))
-				saveSubscription(db, subscriptionFactory.build({ endpoint: endpoints[1] }), 'en')
+				saveSubscription(db, subscriptionFactory.build({ endpoint: endpoints[1] }), {
+					locale: 'en',
+					origin: null,
+				})
 
 				setSystemTime(new Date(Date.UTC(2026, 10, 27, 10, 1)))
 				const newest = subscriptionFactory.build()
-				saveSubscription(db, newest, 'en')
+				saveSubscription(db, newest, { locale: 'en', origin: null })
 
 				const stored = rows(db).map(({ endpoint }) => endpoint)
 
@@ -205,7 +221,10 @@ describe('push subscriptions', () => {
 			})
 
 			it('keeps ten when a stored browser subscribes again', () => {
-				saveSubscription(db, subscriptionFactory.build({ endpoint: endpoints[1] }), 'en')
+				saveSubscription(db, subscriptionFactory.build({ endpoint: endpoints[1] }), {
+					locale: 'en',
+					origin: null,
+				})
 
 				expect(rows(db).map(({ endpoint }) => endpoint)).toEqual(endpoints.slice(1))
 			})
@@ -221,8 +240,8 @@ describe('push subscriptions', () => {
 
 			const [removed, other] = subscriptionFactory.buildList(2)
 
-			saveSubscription(db, removed, 'en')
-			saveSubscription(db, other, 'en')
+			saveSubscription(db, removed, { locale: 'en', origin: null })
+			saveSubscription(db, other, { locale: 'en', origin: null })
 			kept = other.endpoint
 			removeSubscription(db, removed.endpoint)
 		})

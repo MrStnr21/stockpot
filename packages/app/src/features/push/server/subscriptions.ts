@@ -93,12 +93,23 @@ export const removalSchema = v.object(
 	'Send the endpoint to remove.',
 )
 
+/** What the server notes about a browser besides its subscription. */
+export interface SubscribedBrowser {
+	readonly locale: Locale
+	/** The public origin if the browser subscribed there, else `null` (see `pushSubscriptions.origin`). */
+	readonly origin: string | null
+}
+
 /**
  * Stores a browser's subscription in its locale, or updates the row with the same endpoint, then drops
  * the oldest rows past the cap. A browser subscribes again on every visit, and that renews its
  * `created_at`, so the cap drops the devices unseen the longest, not one in daily use.
  */
-export function saveSubscription(db: Db, subscription: Subscription, locale: Locale): void {
+export function saveSubscription(
+	db: Db,
+	subscription: Subscription,
+	{ locale, origin }: SubscribedBrowser,
+): void {
 	const { endpoint, expirationTime, keys } = subscription
 
 	const values = {
@@ -106,6 +117,7 @@ export function saveSubscription(db: Db, subscription: Subscription, locale: Loc
 		auth: keys.auth,
 		expiresAt: expirationTime === null ? null : new Date(expirationTime),
 		locale,
+		origin,
 	}
 
 	db.transaction((tx) => {

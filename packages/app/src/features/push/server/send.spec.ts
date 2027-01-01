@@ -67,7 +67,7 @@ describe('createPushSender', () => {
 	async function subscribed(locale: Locale = 'en'): Promise<PushClient> {
 		const client = await pushClient()
 
-		saveSubscription(db, client.subscription, locale)
+		saveSubscription(db, client.subscription, { locale, origin: null })
 
 		return client
 	}
@@ -125,7 +125,7 @@ describe('createPushSender', () => {
 			const renewed = { ...other.subscription, endpoint: gone.subscription.endpoint }
 
 			const fetchMock = fakePushFetch(() => {
-				saveSubscription(db, renewed, 'en')
+				saveSubscription(db, renewed, { locale: 'en', origin: null })
 
 				return new Response(null, { status: 410 })
 			})
@@ -195,7 +195,11 @@ describe('createPushSender', () => {
 		it('deletes an expired subscription without a request', async () => {
 			const { subscription } = await pushClient()
 
-			saveSubscription(db, { ...subscription, expirationTime: start.getTime() - 1 }, 'en')
+			saveSubscription(
+				db,
+				{ ...subscription, expirationTime: start.getTime() - 1 },
+				{ locale: 'en', origin: null },
+			)
 
 			const fetchMock = fakePushFetch()
 
@@ -243,7 +247,11 @@ describe('createPushSender', () => {
 
 			const expired = await pushClient()
 
-			saveSubscription(db, { ...expired.subscription, expirationTime: start.getTime() - 1 }, 'en')
+			saveSubscription(
+				db,
+				{ ...expired.subscription, expirationTime: start.getTime() - 1 },
+				{ locale: 'en', origin: null },
+			)
 
 			const answers: PushAnswer[] = [
 				new Response(null, { status: 201 }),

@@ -118,6 +118,79 @@ describe('push worker', () => {
 			])
 		})
 
+		it.each([origin, 'https://stockpot.example.org', 'https://stockpot.example.com:8443'])(
+			'opens the path of a push without an origin on its own origin, %s',
+			async (own) => {
+				const local = createPushWorker({
+					origin: own,
+					showNotification,
+					windows: async () => windows,
+					openWindow,
+				})
+
+				const payload = pushPayload(
+					{ title: 'Ready: Kafka', body: '', path: '/notes/7', tag: 'ready-7' },
+					{ origin: null, lang: 'en' },
+				)
+
+				await local.push(pushJson(payload))
+
+				expect(showNotification.mock.calls[0]).toMatchObject([
+					'Ready: Kafka',
+					{ data: { navigate: `${own}/notes/7` }, navigate: `${own}/notes/7` },
+				])
+			},
+		)
+
+		it.each(['//example.org/notes/7', String.raw`/\example.org/notes/7`])(
+			'opens Today for the path %s, which leaves the origin',
+			async (path) => {
+				const payload = pushPayload(
+					{ title: 'Ready: Kafka', body: '', path, tag: 'ready-7' },
+					{ origin: null, lang: 'en' },
+				)
+
+				await worker.push(pushJson(payload))
+
+				expect(showNotification.mock.calls[0]?.[1]).toMatchObject({ navigate: home })
+			},
+		)
+
+		it.each([origin, null])(
+			'shows and opens a push for %p without URL.parse and URL.canParse, as on iOS 16.4',
+			async (from) => {
+				const { parse, canParse } = Object.getOwnPropertyDescriptors(URL)
+
+				const payload = pushPayload(
+					{ title: 'Ready: Kafka', body: '', path: '/notes/7', tag: 'ready-7' },
+					{ origin: from, lang: 'en' },
+				)
+
+				Object.assign(URL, { parse: undefined, canParse: undefined })
+
+				try {
+					await worker.push(pushJson(payload))
+					await worker.click(clicked({ navigate: card }))
+				} finally {
+					Object.defineProperties(URL, { parse, canParse })
+				}
+
+				expect(showNotification.mock.calls).toMatchObject([['Ready: Kafka', { navigate: card }]])
+				expect(steps).toEqual(['close', `open ${card}`])
+			},
+		)
+
+		it('opens Today for a path that is not a URL', async () => {
+			const payload = pushPayload(
+				{ title: 'Ready: Kafka', body: '', path: '//', tag: 'ready-7' },
+				{ origin: null, lang: 'en' },
+			)
+
+			await worker.push(pushJson(payload))
+
+			expect(showNotification.mock.calls[0]?.[1]).toMatchObject({ navigate: home })
+		})
+
 		it('shows the generic notification when the browser refuses the payload', async () => {
 			const payload = pushPayload(
 				{ title: 'Ready: Kafka', body: '', path: '/notes/7', tag: 'ready-7' },

@@ -16,6 +16,7 @@ import {
 import { createTestDb, type TestDb } from '#tests/setup/db'
 import { asc } from 'drizzle-orm'
 
+import { config } from '#/server/config'
 import * as instance from '#/server/db/instance'
 import { pushSubscriptions } from '#/server/db/schema/push'
 
@@ -132,6 +133,28 @@ describe('/api/push/subscriptions', () => {
 			})
 
 			expect(rows()).toMatchObject([{ locale }])
+		})
+
+		it.each([
+			['the public origin', config.publicOrigin, config.publicOrigin],
+			['another address of the instance', 'https://stockpot.example.org', null],
+			['a lookalike of the public origin', `${config.publicOrigin}.example.org`, null],
+			['an opaque origin', 'null', null],
+		])('stores %s as the origin only when it is the public one', async (_case, origin, stored) => {
+			const response = await subscribe(subscriptionFactory.build(), {
+				headers: { origin, 'sec-fetch-site': 'same-origin' },
+			})
+
+			expect([response.status, rows()]).toMatchObject([201, [{ origin: stored }]])
+		})
+
+		it('does not let the body choose an origin', async () => {
+			await send(POST, {
+				method: 'POST',
+				body: JSON.stringify({ ...subscriptionFactory.build(), origin: config.publicOrigin }),
+			})
+
+			expect(rows()).toMatchObject([{ origin: null }])
 		})
 
 		it.each<[Sender, number]>([

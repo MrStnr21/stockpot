@@ -29,12 +29,24 @@ describe('pushPayload', () => {
 		})
 	})
 
-	it('reads back with the schema the worker uses', () => {
-		const text = JSON.stringify(pushPayload(message, { origin, lang: 'ru' }))
+	it('leaves the path to the worker without an origin, and is not declarative then', () => {
+		expect(pushPayload(message, { origin: null, lang: 'en' })).toEqual({
+			notification: {
+				title: 'Ready: Kafka',
+				body: 'Technology · tap to read',
+				path: '/notes/12',
+				tag: 'ready-12',
+				lang: 'en',
+			},
+		})
+	})
+
+	it.each([origin, null])('reads back with the schema the worker uses for %p', (from) => {
+		const text = JSON.stringify(pushPayload(message, { origin: from, lang: 'ru' }))
 		const payload: unknown = JSON.parse(text)
 
 		expect(v.parse(pushPayloadSchema, payload)).toEqual(
-			pushPayload(message, { origin, lang: 'ru' }),
+			pushPayload(message, { origin: from, lang: 'ru' }),
 		)
 	})
 
@@ -45,6 +57,7 @@ describe('pushPayload', () => {
 			['a missing title', { web_push: 8030, notification: { ...notification, title: undefined } }],
 			['an empty title', { web_push: 8030, notification: { ...notification, title: '' } }],
 			['another format', { web_push: 1, notification }],
+			['a URL for the path', { notification: { ...notification, path: 'https://example.org/' } }],
 			['a path for navigate', { web_push: 8030, notification: { ...notification, navigate: '/' } }],
 		])('refuses %s', (_name, payload) => {
 			expect(v.safeParse(pushPayloadSchema, payload).success).toBe(false)
