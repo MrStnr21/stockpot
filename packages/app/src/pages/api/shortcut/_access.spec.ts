@@ -53,9 +53,15 @@ describe('Shortcut route access', () => {
 		expect(first.status).toBe(200)
 		expect(signedIn.auth.devices.revoke(device.id)).toBe(true)
 
+		const reads = spyOn(instance, 'instanceDb').mockClear()
 		const revoked = await postShortcut(signedIn, body, options)
 
-		expect(revoked.status).toBe(401)
+		expect([revoked.status, await revoked.json()]).toMatchObject([
+			401,
+			{ error: { code: 'unauthorized' } },
+		])
+		// The route never opens the database, so the capture is not saved.
+		expect(reads).not.toHaveBeenCalled()
 	})
 
 	it('returns a clipboard banner for a valid capture beyond the input limit', async () => {
