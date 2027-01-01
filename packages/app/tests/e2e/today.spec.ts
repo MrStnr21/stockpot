@@ -5,7 +5,7 @@ import { faker } from '@faker-js/faker'
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
 import { ownerServer } from './owner-server'
-import { openedAt, seedToday } from './seed-today'
+import { openedAt, seedToday, storedState } from './seed-today'
 
 const { origin, startServer, createOwner } = ownerServer(12)
 
@@ -59,6 +59,41 @@ async function saved(page: Page, method: 'POST' | 'DELETE', input: () => Promise
 	const response = await reply
 
 	expect(response.status()).toBe(200)
+}
+
+function doneRow(page: Page, name: string) {
+	return page
+		.getByRole('main')
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('button', { name: `Undo ${name}` }) })
+}
+
+/** Opens Bun's done row with `open`, then goes back, and checks that neither step wrote anything. */
+async function rereadBun(page: Page, dataDir: string, open: () => Promise<void>) {
+	const before = storedState(dataDir)
+
+	await open()
+	await expect(page).toHaveURL(/\/notes\/\d+$/u)
+	await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Bun' })).toBeVisible()
+	await loaded(page)
+	await page.goBack()
+	await expect(page).toHaveURL(`${origin}/`)
+	await expect(page.getByRole('progressbar', { name: '2 of 3 read' })).toBeVisible()
+	await expect(doneRow(page, 'Bun').getByText('Got it', { exact: true })).toBeVisible()
+	expect(storedState(dataDir)).toEqual(before)
+}
+
+/** Got it on Bun and Delete on blue-green deployment: one done row with a card, one without. */
+async function finishTwo(page: Page, dataDir: string) {
+	const digestId = seedToday(dataDir)
+
+	await gotoToday(page)
+	await expect.poll(() => openedAt(dataDir, digestId)).not.toBeNull()
+	await saved(page, 'POST', async () =>
+		card(page, 'Bun').getByRole('button', { name: 'Got it' }).click(),
+	)
+	await card(page, 'blue-green deployment').focus()
+	await saved(page, 'POST', async () => page.keyboard.press('Delete'))
 }
 
 async function attach(page: Page, name: string) {
@@ -232,6 +267,50 @@ test.describe('Today digest', () => {
 		await expect(page.getByText('Deleted', { exact: true })).toBeVisible()
 		await saved(page, 'DELETE', async () => page.getByRole('button', { name: 'Undo Bun' }).click())
 		await expect(bun).toBeVisible()
+	})
+
+	test.describe('on a phone', () => {
+		test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+		test('reopens a finished card from anywhere on its row, without changing it', async ({
+			page,
+		}) => {
+			await finishTwo(page, dataDir)
+
+			const bun = doneRow(page, 'Bun')
+
+			// The label at the far end of the row: the tap target is the row, not only the title.
+			await rereadBun(page, dataDir, async () => {
+				const label = await bun.getByText('Got it', { exact: true }).boundingBox()
+
+				await page.touchscreen.tap((label?.x ?? 0) + 5, (label?.y ?? 0) + 5)
+			})
+			await attach(page, '390-done-row')
+			await expect(doneRow(page, 'blue-green deployment').getByRole('link')).toHaveCount(0)
+			await saved(page, 'DELETE', async () => bun.getByRole('button', { name: 'Undo Bun' }).tap())
+			await expect(page).toHaveURL(`${origin}/`)
+			await expect(card(page, 'Bun')).toBeVisible()
+		})
+	})
+
+	test('reopens a finished card by mouse and by keyboard, without changing it', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await finishTwo(page, dataDir)
+
+		const link = doneRow(page, 'Bun').getByRole('link', { name: 'Read the card: Bun' })
+
+		await rereadBun(page, dataDir, async () => link.click())
+		await rereadBun(page, dataDir, async () => {
+			await link.focus()
+			await page.keyboard.press('Tab')
+			await expect(page.getByRole('button', { name: 'Undo Bun' })).toBeFocused()
+			await page.keyboard.press('Shift+Tab')
+			await expect(link).toBeFocused()
+			await attach(page, '1440-done-row-focus')
+			await page.keyboard.press('Enter')
+		})
 	})
 
 	test('captures the Today boards in light', async ({ page, context }) => {
