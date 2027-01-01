@@ -166,6 +166,30 @@ describe('readCardBody', () => {
 		expect(word?.at(-1)).toMatchObject({ kind: 'note', text: 'Say "though", not "but".' })
 	})
 
+	it('leaves out a field name that an engine wrote where a sentence belongs', () => {
+		const sentence = 'It’s easy to overlook small details.'
+		const word = read('vocabulary', 1, { modelSentences: [sentence, 'translation'] })
+
+		expect(word?.find(({ heading }) => heading === 'modelSentences')).toEqual({
+			kind: 'list',
+			heading: 'modelSentences',
+			items: [sentence],
+		})
+	})
+
+	it('leaves out the section when every sentence is a field name', () => {
+		const word = read('vocabulary', 1, { modelSentences: ['examples', ' translation '] })
+
+		expect(outline(word)).toEqual(['text translation', 'examples examples', 'note mistake'])
+	})
+
+	it('keeps a sentence that only contains a field name, and short ones', () => {
+		const items = ['The translation is wrong.', 'Translation?', 'Overlook it.']
+		const word = read('vocabulary', 1, { modelSentences: items })
+
+		expect(word?.find(({ heading }) => heading === 'modelSentences')).toMatchObject({ items })
+	})
+
 	it('splits text on blank lines and trims it', () => {
 		const blocks = read('technology', 2, { howItWorks: '  First part.\n\nSecond part.\n  \n' })
 

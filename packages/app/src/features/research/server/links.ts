@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { needsSources } from '#/lib/format-ids'
 import type { LinkOutcome } from '#/server/links/open-link'
 
 import type { Source } from '../shared/formats'
@@ -26,6 +27,8 @@ type CheckedCard<T extends CardWithSources> = {
 }
 
 interface CheckSourcesOptions {
+	/** The card's format id: it decides whether a card that cites nothing is uncertain. */
+	readonly format: string
 	readonly open: (url: string, signal: AbortSignal) => Promise<LinkOutcome>
 	readonly signal: AbortSignal
 }
@@ -53,7 +56,7 @@ export function checkSources<T extends CardWithSources>(
 ): Promise<CheckedCard<T>>
 export async function checkSources(
 	card: CardWithSources,
-	{ open, signal }: CheckSourcesOptions,
+	{ format, open, signal }: CheckSourcesOptions,
 ): Promise<CardWithSources> {
 	signal.throwIfAborted()
 
@@ -89,7 +92,9 @@ export async function checkSources(
 	const opened = new Set(checked.filter((url) => url !== null))
 	const sources = [...unique.values()].filter(({ url }) => opened.has(url))
 
-	const uncertain = card.uncertain || sources.length === 0
+	// Sources that were cited and did not open always count; citing none counts only where it is asked for.
+	const isSourceExpected = needsSources(format) || card.sources.length > 0
+	const uncertain = card.uncertain || (isSourceExpected && sources.length === 0)
 
 	// Only a format that has the field gets it back: a card's body holds its schema's fields and no other.
 	if (card.alternatives !== undefined) {

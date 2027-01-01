@@ -20,7 +20,7 @@ import {
 	type LearnedCard,
 	type ResearchPayload,
 } from '#/features/research/server/pipeline'
-import type { Source } from '#/features/research/shared/formats'
+import type { Card, Source } from '#/features/research/shared/formats'
 import { isFormatId } from '#/lib/format-ids'
 import { explanations } from '#/server/db/schema/explanations'
 import { notes, type NoteStatus } from '#/server/db/schema/notes'
@@ -54,6 +54,8 @@ export interface FakeEngine {
 	sources?: Source[]
 	/** Fields its reports take instead of the factory's. */
 	report: { readonly summary?: string }
+	/** Fields its first cards of a word take instead of the factory's. */
+	word: Partial<Card<'vocabulary', 1>>
 	failure: Error | null
 	/** Runs inside each call, before it answers, with the options the router passed. */
 	during: (options: RunOptions) => void | Promise<void>
@@ -68,6 +70,7 @@ function fakeEngine(id: EngineId) {
 		calls: [],
 		answers: [],
 		report: {},
+		word: {},
 		failure: null,
 		during: () => {
 			// A spec sets this to look at the database while the call is in flight.
@@ -115,10 +118,17 @@ function fakeEngine(id: EngineId) {
 
 			const params = { aliases: [faker.word.noun()], ...(cited && { sources: cited }) }
 
-			const answer =
-				input.output.id === 'report'
+			function firstCard() {
+				if (input.output.id === 'vocabulary') {
+					return cardFactories.vocabulary[1].build({ ...withSources, ...state.word })
+				}
+
+				return input.output.id === 'report'
 					? reportCardFactory.build({ ...params, ...state.report })
 					: briefCardFactory.build(params)
+			}
+
+			const answer = firstCard()
 
 			state.answers.push(answer)
 

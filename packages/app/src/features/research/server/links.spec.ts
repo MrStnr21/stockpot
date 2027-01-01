@@ -7,6 +7,8 @@ import {
 	citedSourceFactory,
 	optionFactory,
 	reportCardFactory,
+	sourceFactory,
+	vocabularyCardFactory,
 } from '#tests/factories/cards'
 
 import type { LinkOutcome } from '#/server/links/open-link'
@@ -37,6 +39,7 @@ describe('checkSources', () => {
 		const calls: { url: string; sameSignal: boolean }[] = []
 
 		const checked = checkSources(card, {
+			format: 'brief',
 			signal,
 			open: async (url, linkSignal) => {
 				calls.push({ url, sameSignal: linkSignal === signal })
@@ -61,6 +64,7 @@ describe('checkSources', () => {
 		const calls: string[] = []
 
 		const checked = await checkSources(card, {
+			format: 'brief',
 			signal,
 			open: async (url) => {
 				calls.push(url)
@@ -80,6 +84,7 @@ describe('checkSources', () => {
 		const card = briefCardFactory.build({ sources: [grounding] })
 
 		const checked = await checkSources(card, {
+			format: 'brief',
 			signal,
 			open: async () => {
 				throw new Error('A grounding redirect must stay unchecked')
@@ -97,6 +102,7 @@ describe('checkSources', () => {
 		const card = briefCardFactory.build({ sources: [citedSourceFactory.build({ url })] })
 
 		const checked = await checkSources(card, {
+			format: 'brief',
 			signal,
 			open: async () => ({ kind: 'dead', reason: 'HTTP 404' }),
 		})
@@ -107,15 +113,42 @@ describe('checkSources', () => {
 	it('marks a card that came without sources uncertain', async () => {
 		const card = briefCardFactory.build({ sources: [] })
 
-		const checked = await checkSources(card, { signal, open: async () => opened })
+		const checked = await checkSources(card, { format: 'brief', signal, open: async () => opened })
 
 		expect(checked).toEqual({ ...card, uncertain: true })
+	})
+
+	it.each([false, true])(
+		'leaves the engine’s own flag (%p) on a word that came without sources',
+		async (uncertain) => {
+			const card = vocabularyCardFactory.build({ sources: [], uncertain })
+
+			const checked = await checkSources(card, {
+				format: 'vocabulary',
+				signal,
+				open: async () => opened,
+			})
+
+			expect(checked).toEqual(card)
+		},
+	)
+
+	it('marks a word uncertain when none of the sources it cites opens', async () => {
+		const card = vocabularyCardFactory.build({ sources: sourceFactory.buildList(2) })
+
+		const checked = await checkSources(card, {
+			format: 'vocabulary',
+			signal,
+			open: async () => ({ kind: 'dead', reason: 'HTTP 404' }),
+		})
+
+		expect(checked).toEqual({ ...card, sources: [], uncertain: true })
 	})
 
 	it('keeps a card uncertain when a source opens', async () => {
 		const card = briefCardFactory.build({ uncertain: true })
 
-		const checked = await checkSources(card, { signal, open: async () => opened })
+		const checked = await checkSources(card, { format: 'brief', signal, open: async () => opened })
 
 		expect(checked).toEqual(card)
 	})
@@ -131,6 +164,7 @@ describe('checkSources', () => {
 		const card = reportCardFactory.build({ existing })
 
 		const checked = await checkSources(card, {
+			format: 'brief',
 			signal,
 			open: async (url) => (url === gone.source ? { kind: 'dead', reason: 'HTTP 404' } : opened),
 		})
@@ -145,6 +179,7 @@ describe('checkSources', () => {
 		const calls: string[] = []
 
 		const checked = await checkSources(card, {
+			format: 'brief',
 			signal,
 			open: async (url) => {
 				calls.push(url)
@@ -161,6 +196,7 @@ describe('checkSources', () => {
 		const reason = new Error('Link check stopped')
 
 		const checked = checkSources(card, {
+			format: 'brief',
 			signal,
 			open: async () => {
 				throw reason
@@ -175,6 +211,7 @@ describe('checkSources', () => {
 		const reason = new Error('Job stopped')
 
 		const checked = checkSources(card, {
+			format: 'brief',
 			signal: AbortSignal.abort(reason),
 			open: async () => opened,
 		})
