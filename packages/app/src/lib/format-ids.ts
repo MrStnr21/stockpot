@@ -40,6 +40,15 @@ export function hasDeeperLevels(format: string): boolean {
 }
 
 /**
+ * Whether a card in this format has to cite a page. A word's does not, at any level: an engine explains
+ * ordinary usage from what it knows of the language, and its first card asks for a dictionary page only
+ * for slang and new expressions. So an empty list there is no sign of doubt.
+ */
+export function needsSources(format: string): boolean {
+	return format !== 'vocabulary'
+}
+
+/**
  * How a suggestion's prompt describes a category. Only the built-in Other takes what fits nowhere
  * else: a category the owner adds is a `brief` by default, and it has a subject of its own.
  */

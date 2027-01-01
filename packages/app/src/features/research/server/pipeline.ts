@@ -176,7 +176,12 @@ async function research(
 		const answer =
 			task.input.task === 'research' ? withoutSourceNumbers(result.output) : result.output
 
-		const card = await checkSources(answer, { open: deps.openLink, signal: context.signal })
+		const card = await checkSources(answer, {
+			format: task.input.output.id,
+			open: deps.openLink,
+			signal: context.signal,
+		})
+
 		context.signal.throwIfAborted()
 
 		const kept = card.sources.length

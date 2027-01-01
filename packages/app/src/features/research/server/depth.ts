@@ -222,7 +222,13 @@ async function deepen(
 		}
 
 		const result = await callRouter(deps.router, task, context)
-		const card = await checkSources(result.output, { open: deps.openLink, signal: context.signal })
+
+		const card = await checkSources(result.output, {
+			format: task.input.output.id,
+			open: deps.openLink,
+			signal: context.signal,
+		})
+
 		context.signal.throwIfAborted()
 
 		const kept = card.sources.length

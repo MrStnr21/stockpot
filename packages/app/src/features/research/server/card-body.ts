@@ -65,6 +65,25 @@ function withPlainQuotes(blocks: Block[]): Block[] {
 	})
 }
 
+const wordFields = new Set(Object.keys(formats.vocabulary.levels[1].schema.entries))
+
+/*
+ * A word's card without the sentences that are only the name of one of its fields: an engine once closed
+ * the list with "translation" (2027-01-01), which fits the schema. It is dropped here and not refused
+ * before saving, so cards already stored read well too and a stray word costs no second engine call.
+ */
+function withoutFieldNames(blocks: Block[]): Block[] {
+	return blocks.flatMap((block) => {
+		if (block.kind !== 'list' || block.heading !== 'modelSentences') {
+			return [block]
+		}
+
+		const items = block.items.filter((item) => !wordFields.has(item))
+
+		return items.length === 0 ? [] : [{ ...block, items }]
+	})
+}
+
 function readEarlierBody(format: EarlierFormat, card: StoredCard): Block[] | null {
 	const parsed = v.safeParse(earlierBodies[format], card.body)
 
@@ -82,5 +101,5 @@ export function readCardBody(format: FormatId, depth: Depth, card: StoredCard): 
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: the body passed this format and depth's own schema, less the two fields a stored body omits.
 	const body = parsed.output as CardBody<typeof format, typeof depth>
 
-	return withPlainQuotes(cardBlocks(format, depth, body))
+	return withoutFieldNames(withPlainQuotes(cardBlocks(format, depth, body)))
 }

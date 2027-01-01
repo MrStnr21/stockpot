@@ -190,6 +190,10 @@ of its format in
 [`earlier.ts`](../packages/app/src/features/research/shared/formats/earlier.ts) and drawn as it was. No
 card is rewritten and no migration runs.
 
+**A field name as a sentence.** An engine can close a word's `modelSentences` with the name of another
+field, such as `translation`, which fits the schema. The card leaves such an item out when it is read;
+the stored answer stays as it was.
+
 The pronunciation link of a `vocabulary` card is not asked for: the app builds it from the term,
 so it cannot be a made-up address.
 
@@ -290,7 +294,10 @@ prompt changes.
   URL and connects to a checked public IP address for each request and redirect, preserving the
   original hostname for HTTP and TLS. It asks with `HEAD`, and again with `GET` when that answers 400, 403, 404, 405 or 501. It reads no response body and gives each link 10 seconds for
   DNS and all requests. It keeps links that answer with 2xx, 401, 403 or 429 and drops dead or
-  refused links. A card left without sources is flagged `uncertain`. The page of each alternative is checked
+  refused links. A card left without sources is flagged `uncertain`, except a word's card that cited
+  none: an engine explains ordinary usage from what it knows of the language, and the first card asks for
+  a dictionary page only for slang and new expressions, so there the engine's own flag stands. An answer
+  whose every source was cleared because the engine never saw the page is flagged too. The page of each alternative is checked
   the same way; an alternative whose page does not open stays on the card as not checked. An answer shows that a page exists, not that the engine read it. The claim a dropped source backed stays in the text.
 - Links the app can build itself, such as a word's pronunciation page, are not asked of the engine.
 - Gemini's search sources are Google redirect URLs (`https://vertexaisearch.cloud.google.com/grounding-api-redirect/…`).
