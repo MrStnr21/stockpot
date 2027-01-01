@@ -9,27 +9,13 @@
  * appends only rows not shown yet, and bulk answers reach late list answers through `RowPatches`.
  */
 import { normalizeQuery, sameFilters, type NoteFilters } from '../shared/filters'
-import type { NoteRow, NotesPage } from '../shared/types'
+import type { NotesPage } from '../shared/types'
+import { withNewestPage, type ListView } from './list-view'
 import type { ApiResult, NotesApi } from './notes-api'
 import { RowPatches, type RowPatch } from './row-patches'
 
 /** Typing pauses this long before the list searches. */
 export const queryDebounceMs = 250
-
-export interface ListView {
-	readonly rows: readonly NoteRow[]
-	/** The next page's cursor; none after the last page, or while a first page loads. */
-	readonly nextCursor: string | null
-	/** Only with a search: how many notes match. */
-	readonly total: number | null
-	/** The filters the list shows, or is loading. */
-	readonly filters: NoteFilters
-	/** A first page is on its way: the old rows stay meanwhile. */
-	readonly isLoading: boolean
-	readonly isLoadingMore: boolean
-	/** The time the rows' day groups are judged against: when their first page arrived. */
-	readonly now: number
-}
 
 export type ListFailure = 'failed' | 'unauthorized'
 
@@ -42,24 +28,6 @@ export interface ListLoaderOptions {
 	readonly onChange: (view: ListView) => void
 	readonly onFailure: (failure: ListFailure) => void
 	readonly now?: () => number
-}
-
-/** Which empty state the list shows, if any. */
-export type EmptyKind = 'instance' | 'search' | 'filters'
-
-/** The empty state for a settled view, or null while it has rows or a first page is on its way. */
-export function emptyKind(view: ListView, total: number): EmptyKind | null {
-	if (view.rows.length > 0 || view.isLoading) {
-		return null
-	}
-
-	if (view.filters.q !== '') {
-		return 'search'
-	}
-
-	const isFiltered = view.filters.status !== null || view.filters.categoryId !== null
-
-	return isFiltered && total > 0 ? 'filters' : 'instance'
 }
 
 interface ViewRequest {
@@ -135,6 +103,34 @@ export class ListLoader {
 	public reload(): void {
 		this.#clearTimer()
 		this.#loadFirst({ ...this.#view.filters, q: normalizeQuery(this.#field) })
+	}
+
+	/**
+	 * Looks for notes saved elsewhere: the newest ones join the rows on screen, and the pages loaded
+	 * past the first stay. A failure changes nothing, and no filter or search waits for it.
+	 */
+	public async refresh(signal: AbortSignal): Promise<void> {
+		if (this.#view.isLoading) {
+			return
+		}
+
+		const generation = this.#generation
+		const sentAt = this.#patches.stamp()
+		const result = await this.#api.listPage(this.#view.filters, null, signal)
+
+		if (result.kind !== 'ok' || signal.aborted || generation !== this.#generation) {
+			return
+		}
+
+		const notes = this.#patches.merge(result.value.notes, sentAt, this.#view.filters)
+		const merged = withNewestPage(this.#view, { ...result.value, notes }, this.#now())
+
+		if (merged === null) {
+			this.reload()
+		} else {
+			this.#shown = { filters: merged.filters, nextCursor: merged.nextCursor }
+			this.#update(merged)
+		}
 	}
 
 	/** The next page, once: never while a first page or another page is on its way. */

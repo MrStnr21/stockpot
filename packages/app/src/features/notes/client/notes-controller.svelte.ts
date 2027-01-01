@@ -8,13 +8,9 @@ import { filtersSearch, sameFilters, type NoteFilters } from '../shared/filters'
 import type { CountRow, JsonFetch, NotesCategory, NotesPage, NoteStatus } from '../shared/types'
 import { sendBulk, type BulkAction, type BulkSettlement } from './bulk'
 import { groupByDay, type DayGroup } from './day-groups'
-import {
-	emptyKind,
-	ListLoader,
-	type EmptyKind,
-	type ListFailure,
-	type ListView,
-} from './list-loader'
+import { ListLoader, type ListFailure } from './list-loader'
+import { emptyKind, type EmptyKind, type ListView } from './list-view'
+import { NoteCounts } from './note-counts'
 import { createNotesApi, type NotesApi } from './notes-api'
 import { bulkToast, errorToast, NotesToasts, type NotesStrings } from './notes-toasts.svelte'
 import { replaceFiltersUrl } from './open-note'
@@ -89,13 +85,11 @@ export class NotesController {
 
 	readonly #api: NotesApi
 	readonly #loader: ListLoader
+	readonly #counts: NoteCounts
 	readonly #strings: NotesStrings
 	readonly #signIn: () => void
 	readonly #writeUrl: (search: string) => void
 	readonly #notesChanged: () => void
-
-	#countsSequence = 0
-	#countsController: AbortController | null = null
 
 	public constructor(options: NotesControllerOptions) {
 		this.categories = options.categories
@@ -116,6 +110,13 @@ export class NotesController {
 			onFailure: (failure) => {
 				this.#failed(failure, this.#strings.loadFailedToast)
 			},
+		})
+		this.#counts = new NoteCounts({
+			api: this.#api,
+			onChange: (counts) => {
+				this.counts = counts
+			},
+			onUnauthorized: this.#signIn,
 		})
 		this.view = $state.raw(this.#loader.view)
 		this.counts = $state.raw(options.counts)
@@ -172,6 +173,14 @@ export class NotesController {
 		this.refreshCounts().catch(() => null)
 	}
 
+	/**
+	 * The owner came back to the list: notes saved outside the app join it, and the counts follow.
+	 * Nobody asked for this, so a failure or a lost session shows nothing until the next action.
+	 */
+	public async refresh(signal: AbortSignal): Promise<void> {
+		await Promise.all([this.#loader.refresh(signal), this.#counts.refresh(signal)])
+	}
+
 	public startSelecting(): void {
 		this.selection = startSelecting(this.selection)
 	}
@@ -226,35 +235,13 @@ export class NotesController {
 		}
 	}
 
-	/** The latest request wins: an answer to an older one is dropped. */
 	public async refreshCounts(): Promise<void> {
-		this.#countsSequence += 1
-
-		const sequence = this.#countsSequence
-		const controller = new AbortController()
-
-		this.#countsController?.abort()
-		this.#countsController = controller
-
-		const result = await this.#api.counts(controller.signal)
-
-		if (sequence !== this.#countsSequence) {
-			return
-		}
-
-		this.#countsController = null
-
-		if (result.kind === 'ok') {
-			this.counts = result.value
-		} else if (result.kind === 'unauthorized') {
-			this.#signIn()
-		}
+		await this.#counts.load()
 	}
 
 	public destroy(): void {
 		this.#loader.stop()
-		this.#countsSequence += 1
-		this.#countsController?.abort()
+		this.#counts.stop()
 		this.toasts.destroy()
 	}
 

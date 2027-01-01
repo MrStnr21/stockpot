@@ -26,6 +26,7 @@
 	import NotesToast from './notes-toast.svelte'
 	import { counted } from './notes-toasts.svelte'
 	import { replaceFiltersUrl, replaceNoteUrl, rowHref } from './open-note'
+	import { refreshOnReturn, type ReturnRefresh } from './return-refresh'
 	import { statusLabels, type NotesListStrings } from './row-view'
 	import SelectionBar from './selection-bar.svelte'
 	import SidebarLink from './sidebar-link.svelte'
@@ -111,6 +112,8 @@
 				.catch(() => null)
 		},
 	})
+
+	let returns: ReturnRefresh | null = null
 
 	const labels = statusLabels(strings)
 
@@ -251,6 +254,7 @@
 
 		if (drawer.isOpen) {
 			focusCloseButton().catch(() => null)
+			returns?.ask()
 		}
 	})
 
@@ -260,6 +264,16 @@
 		function resized() {
 			drawer.resized()
 		}
+
+		returns = refreshOnReturn(
+			{ document, window: globalThis },
+			{
+				refresh: async (signal) => controller.refresh(signal),
+				reload: () => {
+					controller.notesChanged()
+				},
+			},
+		)
 
 		path = location.pathname
 		drawer.follow()
@@ -275,6 +289,7 @@
 		return () => {
 			pinned.removeEventListener('change', resized)
 			stopListening()
+			returns?.stop()
 		}
 	})
 
@@ -293,7 +308,6 @@
 	onpageshow={(event) => {
 		if (event.persisted) {
 			drawer.follow()
-			controller.notesChanged()
 
 			if (drawer.isOpen) {
 				focusCloseButton().catch(() => null)
@@ -357,7 +371,7 @@
 		'fixed inset-y-0 left-0 z-9 flex w-sidebar max-w-full flex-col border-e border-line bg-sidebar font-ui text-ink',
 		'transition-[translate,visibility] duration-(--duration-base) ease-enter motion-reduce:transition-none',
 		// Too low for a list of its own, as a phone on its side: the sidebar scrolls as a whole.
-		'short:overflow-y-auto',
+		'short:overflow-y-auto short:[overflow-anchor:none]',
 		// An open drawer is visible from the first frame of its slide, so its close button takes the focus.
 		'max-lg:invisible max-lg:w-drawer max-lg:-translate-x-full max-lg:data-open:visible max-lg:data-open:translate-x-0 max-lg:data-open:shadow-(--shadow-toast) max-lg:data-open:transition-[translate]',
 		'max-md:data-[as-page=phone]:visible max-md:data-[as-page=phone]:w-full max-md:data-[as-page=phone]:translate-x-0 max-md:data-[as-page=phone]:border-e-0',

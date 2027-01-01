@@ -5,9 +5,10 @@
 <script lang="ts">
 	import { Button } from '@stockpot/ui/button'
 	import { Icon } from '@stockpot/ui/icon'
+	import { tick } from 'svelte'
 
 	import type { NoteRow, NoteStatus } from '../shared/types'
-	import { nearEnd } from './dom'
+	import { holdPlace, nearEnd } from './dom'
 	import HistoryRow from './history-row.svelte'
 	import type { NotesController } from './notes-controller.svelte'
 	import { counted } from './notes-toasts.svelte'
@@ -31,6 +32,19 @@
 	const view = $derived(controller.view)
 
 	const isSelecting = $derived(controller.selection.isActive)
+
+	const shownRows = $derived(view.rows)
+
+	let list = $state<HTMLElement>()
+
+	// Runs before the new rows are drawn, while the old ones still show the place to keep.
+	$effect.pre(() => {
+		if (list !== undefined && shownRows.length > 0) {
+			tick()
+				.then(holdPlace(list))
+				.catch(() => null)
+		}
+	})
 
 	const loadMore = nearEnd(() => {
 		controller.loadMore()
@@ -71,9 +85,10 @@
 {/snippet}
 
 <div
+	bind:this={list}
 	data-history
 	aria-busy={view.isLoading || undefined}
-	class="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col overflow-y-auto overscroll-contain px-3 pb-4 short:flex-none short:overflow-visible"
+	class="flex min-h-0 flex-1 [scrollbar-width:thin] flex-col overflow-y-auto overscroll-contain px-3 pb-4 [overflow-anchor:none] short:flex-none short:overflow-visible"
 >
 	{#if controller.groups === null}
 		{#if view.total !== null && view.rows.length > 0}

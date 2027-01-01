@@ -67,6 +67,40 @@ export function limitInput(max: number): (element: InputHost) => void {
 	}
 }
 
+/**
+ * Keeps a scrolled list where it is while its rows change: call it before the change, and what it
+ * returns after. The first row in view that is still there goes back to its place. Safari has no
+ * scroll anchoring of its own, so the list turns the browser's off.
+ */
+export function holdPlace(list: HTMLElement): () => void {
+	// On a low screen the whole sidebar scrolls instead of the list.
+	const scroller = [list, list.closest('aside')].find(
+		(element) => element !== null && element.scrollTop > 0,
+	)
+
+	if (!scroller) {
+		return () => {
+			// At the top, new rows push the others down.
+		}
+	}
+
+	const edge = scroller.getBoundingClientRect().top
+
+	const places = [...list.querySelectorAll('li')].flatMap((row) => {
+		const { top, bottom } = row.getBoundingClientRect()
+
+		return bottom > edge ? [{ row, top }] : []
+	})
+
+	return () => {
+		const kept = places.find(({ row }) => row.isConnected)
+
+		if (kept !== undefined) {
+			scroller.scrollTop += kept.row.getBoundingClientRect().top - kept.top
+		}
+	}
+}
+
 /** Escape ends select mode, unless a sheet is open: then it closes the sheet only. */
 export function endsSelection(
 	event: Pick<KeyboardEvent, 'key' | 'defaultPrevented'>,
