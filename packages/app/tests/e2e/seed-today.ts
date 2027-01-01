@@ -205,16 +205,16 @@ export function openedAt(dataDir: string, digestId: number): number | null {
 }
 
 /** What an action on Today or on a card writes, so a spec can show that reading writes nothing. */
-export function storedState(dataDir: string): unknown {
+export function storedState(dataDir: string): string {
 	const db = new Database(`${dataDir}/stockpot.db`, { readonly: true })
 
 	try {
-		return {
+		return JSON.stringify({
 			digests: db.query('SELECT * FROM digests ORDER BY id').all(),
 			items: db.query('SELECT * FROM digest_items ORDER BY digest_id, note_id').all(),
 			notes: db.query('SELECT * FROM notes ORDER BY id').all(),
 			jobs: db.query("SELECT * FROM jobs WHERE kind IN ('research', 'deeper') ORDER BY id").all(),
-		}
+		})
 	} finally {
 		db.close()
 	}
