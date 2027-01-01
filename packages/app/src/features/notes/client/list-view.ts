@@ -46,7 +46,7 @@ function isOlder(row: NoteRow, than: NoteRow) {
 /**
  * The view with its first page, asked for again, in place of the rows it covers; the older rows
  * loaded past it stay, with their cursor. `null` when notes may be missing between the two: more
- * new ones than a page holds.
+ * new ones than `page` holds.
  */
 export function withNewestPage(view: ListView, page: NotesPage, now: number): ListView | null {
 	const { notes, nextCursor, total } = page

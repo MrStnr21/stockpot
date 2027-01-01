@@ -9,7 +9,7 @@
  * appends only rows not shown yet, and bulk answers reach late list answers through `RowPatches`.
  */
 import { normalizeQuery, sameFilters, type NoteFilters } from '../shared/filters'
-import type { NotesPage } from '../shared/types'
+import type { NoteRow, NotesPage } from '../shared/types'
 import { withNewestPage, type ListView } from './list-view'
 import type { ApiResult, NotesApi } from './notes-api'
 import { RowPatches, type RowPatch } from './row-patches'
@@ -50,6 +50,7 @@ export class ListLoader {
 	/** The filters and the cursor of the rows on screen, kept when a first page fails. */
 	#shown: Pick<ListView, 'filters' | 'nextCursor'>
 	#generation = 0
+	#firstAnswer: Promise<unknown> = Promise.resolve()
 	/** The search field as typed, applied after the pause or with the next filter change. */
 	#field: string
 	#timer: ReturnType<typeof setTimeout> | null = null
@@ -106,30 +107,39 @@ export class ListLoader {
 	}
 
 	/**
-	 * Looks for notes saved elsewhere: the newest ones join the rows on screen, and the pages loaded
-	 * past the first stay. A failure changes nothing, and no filter or search waits for it.
+	 * Notes may have been saved elsewhere: the newest join the rows on screen, and every loaded page
+	 * stays. A failure changes nothing, and no filter or search waits for it.
 	 */
 	public async refresh(signal: AbortSignal): Promise<void> {
-		if (this.#view.isLoading) {
-			return
-		}
+		// The server may have read the page on its way before the note was saved.
+		await this.#firstAnswer
 
 		const generation = this.#generation
 		const sentAt = this.#patches.stamp()
-		const result = await this.#api.listPage(this.#view.filters, null, signal)
+		const newest: NoteRow[] = []
+		let cursor: string | null = null
 
-		if (result.kind !== 'ok' || signal.aborted || generation !== this.#generation) {
-			return
-		}
+		// One page, or more until they reach the rows on screen. A first page sent since then is new enough.
+		while (!this.#view.isLoading) {
+			// oxlint-disable-next-line no-await-in-loop -- Each page starts where the one before it ends.
+			const result = await this.#api.listPage(this.#view.filters, cursor, signal)
 
-		const notes = this.#patches.merge(result.value.notes, sentAt, this.#view.filters)
-		const merged = withNewestPage(this.#view, { ...result.value, notes }, this.#now())
+			if (result.kind !== 'ok' || signal.aborted || generation !== this.#generation) {
+				return
+			}
 
-		if (merged === null) {
-			this.reload()
-		} else {
-			this.#shown = { filters: merged.filters, nextCursor: merged.nextCursor }
-			this.#update(merged)
+			newest.push(...result.value.notes)
+			cursor = result.value.nextCursor
+
+			const notes = this.#patches.merge(newest, sentAt, this.#view.filters)
+			const merged = withNewestPage(this.#view, { ...result.value, notes }, this.#now())
+
+			if (merged !== null) {
+				this.#shown = { filters: merged.filters, nextCursor: merged.nextCursor }
+				this.#update(merged)
+
+				return
+			}
 		}
 	}
 
@@ -148,7 +158,7 @@ export class ListLoader {
 		}
 
 		this.#update({ isLoadingMore: true })
-		this.#send('more', filters, nextCursor)
+		this.#send('more', filters, nextCursor).catch(() => null)
 	}
 
 	/** A bulk request is on its way: a page in flight is aborted and asked again on release. */
@@ -210,10 +220,10 @@ export class ListLoader {
 		this.#wantsMore = false
 
 		this.#update({ filters, nextCursor: null, isLoading: true, isLoadingMore: false })
-		this.#send('first', filters, null)
+		this.#firstAnswer = this.#send('first', filters, null).catch(() => null)
 	}
 
-	#send(kind: ViewRequest['kind'], filters: NoteFilters, cursor: string | null) {
+	async #send(kind: ViewRequest['kind'], filters: NoteFilters, cursor: string | null) {
 		const request: ViewRequest = {
 			kind,
 			generation: this.#generation,
@@ -222,12 +232,7 @@ export class ListLoader {
 		}
 
 		this.#inFlight.add(request)
-		this.#api
-			.listPage(filters, cursor, request.controller.signal)
-			.then((result) => {
-				this.#settle(request, result)
-			})
-			.catch(() => null)
+		this.#settle(request, await this.#api.listPage(filters, cursor, request.controller.signal))
 	}
 
 	/** An answer applies only while its generation is current and its request was not aborted. */
@@ -263,7 +268,6 @@ export class ListLoader {
 			this.#update({
 				rows: [...rows, ...merged.filter(({ id }) => !shown.has(id))],
 				nextCursor,
-				total,
 				isLoadingMore: false,
 			})
 

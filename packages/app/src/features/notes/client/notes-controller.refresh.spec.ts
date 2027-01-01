@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
+import { drainMicrotasks } from 'bun:jsc'
 import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
 import { listedNoteFactory, notesPageFactory } from '#tests/factories/listed-notes'
 import { NotesHarness } from '#tests/setup/notes-controller'
@@ -27,6 +28,7 @@ describe('NotesController.refresh', () => {
 
 	function refresh() {
 		harness.controller.refresh(request.signal).catch(() => null)
+		drainMicrotasks()
 	}
 
 	function start(nextCursor: string | null = 'after-shown') {
@@ -74,22 +76,21 @@ describe('NotesController.refresh', () => {
 		expect(ids(harness.controller.view.rows)).toEqual(ids([notes[2], ...notes.slice(4)]))
 	})
 
-	it('starts over when more notes are new than a page holds', () => {
+	it('reads on to the rows on screen when more notes are new than a page holds', () => {
 		refresh()
 		harness.requests
 			.last(notesPath)
 			.answer(notesPageFactory.build({ notes: notes.slice(0, 2), nextCursor: 'after-2' }))
 
-		expect(harness.requests.to(notesPath)).toHaveLength(2)
+		expect(harness.controller.view.rows).toEqual(shown)
+		expect(harness.requests.last(notesPath).url).toBe(`${notesPath}?cursor=after-2`)
 
 		harness.requests
 			.last(notesPath)
-			.answer(notesPageFactory.build({ notes: notes.slice(0, 2), nextCursor: 'after-2' }))
+			.answer(notesPageFactory.build({ notes: notes.slice(2, 4), nextCursor: 'after-4' }))
 
-		expect(harness.controller.view).toMatchObject({
-			rows: notes.slice(0, 2),
-			nextCursor: 'after-2',
-		})
+		expect(harness.controller.view).toMatchObject({ rows: notes, nextCursor: 'after-shown' })
+		expect(harness.requests.to(notesPath)).toHaveLength(2)
 	})
 
 	it('keeps the filters, a search being typed and the selection', () => {
@@ -135,11 +136,24 @@ describe('NotesController.refresh', () => {
 		expect(harness.controller.view.rows[2]).toEqual({ ...shown[0], status: 'archived' })
 	})
 
-	it('joins the first page and the counts already on their way', () => {
+	it('looks again after a load on its way, which may have been read too early', () => {
 		harness.controller.notesChanged()
 		refresh()
 
 		expect(harness.requests.calls).toHaveLength(2)
+
+		harness.requests.last(countsPath).answer({ counts: [] })
+		harness.requests.last(notesPath).answer(notesPageFactory.build({ notes: shown }))
+
+		expect(harness.requests.calls).toHaveLength(4)
+
+		harness.requests
+			.last(countsPath)
+			.answer({ counts: [{ categoryId: 1, status: 'new', count: 8 }] })
+		harness.requests.last(notesPath).answer(notesPageFactory.build({ notes }))
+
+		expect(harness.controller.view.rows).toEqual(notes)
+		expect(harness.controller.facets.total).toBe(8)
 	})
 
 	it.each([
