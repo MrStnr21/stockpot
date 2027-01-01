@@ -54,7 +54,7 @@
 {#snippet rows(list: readonly NoteRow[])}
 	<ul class="flex flex-col gap-px">
 		{#each list as row (row.id)}
-			<li>
+			<li data-note={row.id}>
 				<HistoryRow
 					{row}
 					view={rowView(row, byId, strings)}

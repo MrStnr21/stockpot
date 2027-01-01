@@ -20,6 +20,8 @@ export interface ListView {
 	readonly now: number
 }
 
+export type ListFailure = 'failed' | 'unauthorized'
+
 /** Which empty state the list shows, if any. */
 export type EmptyKind = 'instance' | 'search' | 'filters'
 

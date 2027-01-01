@@ -136,23 +136,23 @@ describe('NotesController.refresh', () => {
 		expect(harness.controller.view.rows[2]).toEqual({ ...shown[0], status: 'archived' })
 	})
 
-	it('looks again after a load on its way, which may have been read too early', () => {
+	it('sends a load on its way again: it may be read too early, or never end', () => {
 		harness.controller.notesChanged()
 		refresh()
 
-		expect(harness.requests.calls).toHaveLength(2)
-
-		harness.requests.last(countsPath).answer({ counts: [] })
-		harness.requests.last(notesPath).answer(notesPageFactory.build({ notes: shown }))
-
-		expect(harness.requests.calls).toHaveLength(4)
+		expect(harness.requests.calls.map(({ signal }) => signal?.aborted)).toEqual([
+			true,
+			true,
+			false,
+			false,
+		])
 
 		harness.requests
 			.last(countsPath)
 			.answer({ counts: [{ categoryId: 1, status: 'new', count: 8 }] })
 		harness.requests.last(notesPath).answer(notesPageFactory.build({ notes }))
 
-		expect(harness.controller.view.rows).toEqual(notes)
+		expect(harness.controller.view).toMatchObject({ rows: notes, isLoading: false })
 		expect(harness.controller.facets.total).toBe(8)
 	})
 

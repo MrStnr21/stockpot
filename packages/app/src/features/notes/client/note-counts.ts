@@ -16,43 +16,12 @@ export class NoteCounts {
 
 	#sequence = 0
 	#controller: AbortController | null = null
-	/** Settles with the latest `load`. */
-	#loaded: Promise<void> = Promise.resolve()
 
 	public constructor(options: NoteCountsOptions) {
 		this.#options = options
 	}
 
 	public async load(): Promise<void> {
-		this.#loaded = this.#load()
-		await this.#loaded
-	}
-
-	/** Like `load`, but nobody asked for it: it gives way to a `load`, and a failure changes nothing. */
-	public async refresh(signal: AbortSignal): Promise<void> {
-		// The server may have counted for the one on its way before the note was saved.
-		await this.#loaded
-
-		if (this.#controller !== null) {
-			return
-		}
-
-		const sequence = this.#sequence
-		const result = await this.#options.api.counts(signal)
-
-		if (result.kind === 'ok' && !signal.aborted && sequence === this.#sequence) {
-			this.#options.onChange(result.value)
-		}
-	}
-
-	/** Aborts the request on its way; its answer no longer applies. */
-	public stop(): void {
-		this.#sequence += 1
-		this.#controller?.abort()
-		this.#controller = null
-	}
-
-	async #load() {
 		this.stop()
 
 		const sequence = this.#sequence
@@ -73,5 +42,29 @@ export class NoteCounts {
 		} else if (result.kind === 'unauthorized') {
 			this.#options.onUnauthorized()
 		}
+	}
+
+	/** Like `load`, but nobody asked for it: it gives way to a `load`, and a failure changes nothing. */
+	public async refresh(signal: AbortSignal): Promise<void> {
+		// A `load` on its way may be counted already, or lost with the connection: it is sent again.
+		if (this.#controller !== null) {
+			await this.load()
+
+			return
+		}
+
+		const sequence = this.#sequence
+		const result = await this.#options.api.counts(signal)
+
+		if (result.kind === 'ok' && !signal.aborted && sequence === this.#sequence) {
+			this.#options.onChange(result.value)
+		}
+	}
+
+	/** Aborts the request on its way; its answer no longer applies. */
+	public stop(): void {
+		this.#sequence += 1
+		this.#controller?.abort()
+		this.#controller = null
 	}
 }

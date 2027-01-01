@@ -69,8 +69,9 @@ export function limitInput(max: number): (element: InputHost) => void {
 
 /**
  * Keeps a scrolled list where it is while its rows change: call it before the change, and what it
- * returns after. The first row in view that is still there goes back to its place. Safari has no
- * scroll anchoring of its own, so the list turns the browser's off.
+ * returns after. The first row in view that is still there goes back to its place, found by its note:
+ * a row that moved to another day is drawn anew. Safari has no scroll anchoring of its own, so the
+ * list turns the browser's off.
  */
 export function holdPlace(list: HTMLElement): () => void {
 	// On a low screen the whole sidebar scrolls instead of the list.
@@ -86,17 +87,21 @@ export function holdPlace(list: HTMLElement): () => void {
 
 	const edge = scroller.getBoundingClientRect().top
 
-	const places = [...list.querySelectorAll('li')].flatMap((row) => {
+	const places = [...list.querySelectorAll<HTMLElement>('li[data-note]')].flatMap((row) => {
 		const { top, bottom } = row.getBoundingClientRect()
 
-		return bottom > edge ? [{ row, top }] : []
+		return bottom > edge ? [{ note: row.dataset.note, top }] : []
 	})
 
 	return () => {
-		const kept = places.find(({ row }) => row.isConnected)
+		for (const { note, top } of places) {
+			const row = list.querySelector(`li[data-note="${note}"]`)
 
-		if (kept !== undefined) {
-			scroller.scrollTop += kept.row.getBoundingClientRect().top - kept.top
+			if (row !== null) {
+				scroller.scrollTop += row.getBoundingClientRect().top - top
+
+				return
+			}
 		}
 	}
 }

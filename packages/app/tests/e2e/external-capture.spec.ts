@@ -194,6 +194,41 @@ test.describe('notes captured outside the app', () => {
 		expect(sent.toSorted()).toEqual(['/api/notes', '/api/notes/counts'])
 	})
 
+	test('keeps the place in the list when its notes moved to yesterday meanwhile', async ({
+		page,
+	}) => {
+		const added = await Promise.all(
+			Array.from({ length: 45 }, async () =>
+				page.request.post(`${origin}/api/notes`, {
+					headers: { origin },
+					data: { text: noteText() },
+				}),
+			),
+		)
+
+		expect(added.every((response) => response.ok())).toBe(true)
+		await page.setViewportSize({ width: 390, height: 844 })
+		await open(page, '/notes')
+
+		const row = sidebar(page).getByRole('listitem').nth(40)
+		const href = await row.getByRole('link').getAttribute('href')
+		const link = sidebar(page).locator(`a[href="${href}"]`)
+
+		await link.scrollIntoViewIfNeeded()
+
+		const before = await link.boundingBox()
+
+		await page.clock.setSystemTime(Date.now() + 24 * 60 * 60 * 1000)
+
+		const captured = await captureOutside(page.request)
+
+		await focusWindow(page)
+
+		await expect(page.getByRole('heading', { level: 2, name: 'Yesterday' })).toBeAttached()
+		await expect(sidebar(page).getByText(captured)).toBeAttached()
+		expect(await link.boundingBox()).toEqual(before)
+	})
+
 	test('catches up once the server answers again, without a message, at 1440 px', async ({
 		context,
 		page,

@@ -10,14 +10,12 @@
  */
 import { normalizeQuery, sameFilters, type NoteFilters } from '../shared/filters'
 import type { NoteRow, NotesPage } from '../shared/types'
-import { withNewestPage, type ListView } from './list-view'
+import { withNewestPage, type ListFailure, type ListView } from './list-view'
 import type { ApiResult, NotesApi } from './notes-api'
 import { RowPatches, type RowPatch } from './row-patches'
 
 /** Typing pauses this long before the list searches. */
 export const queryDebounceMs = 250
-
-export type ListFailure = 'failed' | 'unauthorized'
 
 export interface ListLoaderOptions {
 	readonly api: Pick<NotesApi, 'listPage'>
@@ -50,7 +48,6 @@ export class ListLoader {
 	/** The filters and the cursor of the rows on screen, kept when a first page fails. */
 	#shown: Pick<ListView, 'filters' | 'nextCursor'>
 	#generation = 0
-	#firstAnswer: Promise<unknown> = Promise.resolve()
 	/** The search field as typed, applied after the pause or with the next filter change. */
 	#field: string
 	#timer: ReturnType<typeof setTimeout> | null = null
@@ -106,21 +103,22 @@ export class ListLoader {
 		this.#loadFirst({ ...this.#view.filters, q: normalizeQuery(this.#field) })
 	}
 
-	/**
-	 * Notes may have been saved elsewhere: the newest join the rows on screen, and every loaded page
-	 * stays. A failure changes nothing, and no filter or search waits for it.
-	 */
+	/** Notes may be new elsewhere: they join the rows on screen, and a failure changes nothing. */
 	public async refresh(signal: AbortSignal): Promise<void> {
-		// The server may have read the page on its way before the note was saved.
-		await this.#firstAnswer
+		// A first page on its way may be read already, or lost with the connection: it is sent again.
+		if (this.#view.isLoading) {
+			this.#loadFirst(this.#view.filters)
+
+			return
+		}
 
 		const generation = this.#generation
 		const sentAt = this.#patches.stamp()
 		const newest: NoteRow[] = []
 		let cursor: string | null = null
+		let merged: ListView | null = null
 
-		// One page, or more until they reach the rows on screen. A first page sent since then is new enough.
-		while (!this.#view.isLoading) {
+		while (merged === null) {
 			// oxlint-disable-next-line no-await-in-loop -- Each page starts where the one before it ends.
 			const result = await this.#api.listPage(this.#view.filters, cursor, signal)
 
@@ -132,15 +130,12 @@ export class ListLoader {
 			cursor = result.value.nextCursor
 
 			const notes = this.#patches.merge(newest, sentAt, this.#view.filters)
-			const merged = withNewestPage(this.#view, { ...result.value, notes }, this.#now())
 
-			if (merged !== null) {
-				this.#shown = { filters: merged.filters, nextCursor: merged.nextCursor }
-				this.#update(merged)
-
-				return
-			}
+			merged = withNewestPage(this.#view, { ...result.value, notes }, this.#now())
 		}
+
+		this.#shown = { filters: merged.filters, nextCursor: merged.nextCursor }
+		this.#update(merged)
 	}
 
 	/** The next page, once: never while a first page or another page is on its way. */
@@ -158,7 +153,7 @@ export class ListLoader {
 		}
 
 		this.#update({ isLoadingMore: true })
-		this.#send('more', filters, nextCursor).catch(() => null)
+		this.#send('more', filters, nextCursor)
 	}
 
 	/** A bulk request is on its way: a page in flight is aborted and asked again on release. */
@@ -220,10 +215,10 @@ export class ListLoader {
 		this.#wantsMore = false
 
 		this.#update({ filters, nextCursor: null, isLoading: true, isLoadingMore: false })
-		this.#firstAnswer = this.#send('first', filters, null).catch(() => null)
+		this.#send('first', filters, null)
 	}
 
-	async #send(kind: ViewRequest['kind'], filters: NoteFilters, cursor: string | null) {
+	#send(kind: ViewRequest['kind'], filters: NoteFilters, cursor: string | null) {
 		const request: ViewRequest = {
 			kind,
 			generation: this.#generation,
@@ -232,7 +227,12 @@ export class ListLoader {
 		}
 
 		this.#inFlight.add(request)
-		this.#settle(request, await this.#api.listPage(filters, cursor, request.controller.signal))
+		this.#api
+			.listPage(filters, cursor, request.controller.signal)
+			.then((result) => {
+				this.#settle(request, result)
+			})
+			.catch(() => null)
 	}
 
 	/** An answer applies only while its generation is current and its request was not aborted. */
