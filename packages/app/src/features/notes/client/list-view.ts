@@ -67,3 +67,10 @@ export function withNewestPage(view: ListView, page: NotesPage, now: number): Li
 		? { ...view, rows: [...notes, ...older], total, now }
 		: null
 }
+
+/** The rows with the next page's after them, without the ones already shown. */
+export function withOlderRows(rows: readonly NoteRow[], page: readonly NoteRow[]): NoteRow[] {
+	const shown = new Set(rows.map(({ id }) => id))
+
+	return [...rows, ...page.filter(({ id }) => !shown.has(id))]
+}

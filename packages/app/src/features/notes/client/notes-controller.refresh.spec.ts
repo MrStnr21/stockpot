@@ -93,6 +93,26 @@ describe('NotesController.refresh', () => {
 		expect(harness.requests.to(notesPath)).toHaveLength(2)
 	})
 
+	it('keeps the newer total of a search when a page sent before it arrives late', () => {
+		harness = new NotesHarness({
+			initial: notesPageFactory.build({ notes: shown, nextCursor: 'after-shown', total: 20 }),
+			filters: { ...noFilters, q: 'kafka' },
+		})
+		harness.controller.loadMore()
+		refresh()
+		harness.requests
+			.last(notesPath)
+			.answer(notesPageFactory.build({ notes, nextCursor: 'after-8', total: 22 }))
+		harness.requests.call(0).answer(notesPageFactory.build({ nextCursor: 'later', total: 20 }))
+
+		expect(harness.controller.view.total).toBe(22)
+
+		harness.controller.loadMore()
+		harness.requests.last(notesPath).answer(notesPageFactory.build({ total: 21 }))
+
+		expect(harness.controller.view.total).toBe(21)
+	})
+
 	it('keeps the filters, a search being typed and the selection', () => {
 		const filters = { ...noFilters, status: 'new' } as const
 

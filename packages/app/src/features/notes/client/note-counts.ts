@@ -48,7 +48,7 @@ export class NoteCounts {
 	public async refresh(signal: AbortSignal): Promise<void> {
 		// A `load` on its way may be counted already, or lost with the connection: it is sent again.
 		if (this.#controller !== null) {
-			await this.load()
+			this.load().catch(() => null)
 
 			return
 		}

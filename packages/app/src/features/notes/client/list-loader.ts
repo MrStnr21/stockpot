@@ -2,15 +2,14 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * The rows of the notes list and the requests that fill them. Every view request carries the
- * generation it was sent in; a change of the filters or the search starts a new one and aborts the
- * requests of the old. An answer applies only while its generation is current and its own request
- * was not aborted, since an abort can lose the race with a body that has already arrived. Load-more
- * appends only rows not shown yet, and bulk answers reach late list answers through `RowPatches`.
+ * The rows of the notes list and the requests that fill them. A change of the filters or the search
+ * starts a new generation and aborts the requests of the old. An answer applies only while its
+ * generation is current and its own request was not aborted, since an abort can lose the race with a
+ * body that has already arrived. Bulk answers reach late list answers through `RowPatches`.
  */
 import { normalizeQuery, sameFilters, type NoteFilters } from '../shared/filters'
 import type { NoteRow, NotesPage } from '../shared/types'
-import { withNewestPage, type ListFailure, type ListView } from './list-view'
+import { withNewestPage, withOlderRows, type ListFailure, type ListView } from './list-view'
 import type { ApiResult, NotesApi } from './notes-api'
 import { RowPatches, type RowPatch } from './row-patches'
 
@@ -48,6 +47,8 @@ export class ListLoader {
 	/** The filters and the cursor of the rows on screen, kept when a first page fails. */
 	#shown: Pick<ListView, 'filters' | 'nextCursor'>
 	#generation = 0
+	/** The patches' clock when the latest refresh on screen was sent. */
+	#refreshedAt = 0
 	/** The search field as typed, applied after the pause or with the next filter change. */
 	#field: string
 	#timer: ReturnType<typeof setTimeout> | null = null
@@ -130,10 +131,10 @@ export class ListLoader {
 			cursor = result.value.nextCursor
 
 			const notes = this.#patches.merge(newest, sentAt, this.#view.filters)
-
 			merged = withNewestPage(this.#view, { ...result.value, notes }, this.#now())
 		}
 
+		this.#refreshedAt = sentAt
 		this.#shown = { filters: merged.filters, nextCursor: merged.nextCursor }
 		this.#update(merged)
 	}
@@ -257,17 +258,16 @@ export class ListLoader {
 	}
 
 	#show(request: ViewRequest, { notes, nextCursor, total }: NotesPage) {
-		const { rows, filters } = this.#view
+		const { rows, filters, total: shownTotal } = this.#view
 		const merged = this.#patches.merge(notes, request.sentAt, filters)
 
 		this.#shown = { filters, nextCursor }
 
 		if (request.kind === 'more') {
-			const shown = new Set(rows.map(({ id }) => id))
-
 			this.#update({
-				rows: [...rows, ...merged.filter(({ id }) => !shown.has(id))],
+				rows: withOlderRows(rows, merged),
 				nextCursor,
+				total: request.sentAt < this.#refreshedAt ? shownTotal : total,
 				isLoadingMore: false,
 			})
 
