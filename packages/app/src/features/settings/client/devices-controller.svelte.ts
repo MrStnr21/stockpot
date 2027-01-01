@@ -3,7 +3,7 @@
 
 import type { SettingsMessages } from '#/lib/i18n/settings-en'
 
-import type { ShortcutPairing } from '../shared/shortcut-pairing'
+import { setupOrigin, type ShortcutPairing } from '../shared/shortcut-pairing'
 import type { DeviceRow } from '../shared/types'
 import { issueMessage } from './digest-view'
 import type { SettingsApi } from './settings-api'
@@ -147,7 +147,9 @@ export class NewDevice {
 			return this.token
 		}
 
-		return shortcut.kind === 'ready' ? `${shortcut.origin}#${this.token}` : null
+		return shortcut.kind === 'ready'
+			? `${setupOrigin(shortcut.origin, location.origin)}#${this.token}`
+			: null
 	}
 
 	public async create(): Promise<void> {

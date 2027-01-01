@@ -12,5 +12,11 @@ export const geminiKeyUrl = 'https://aistudio.google.com/apikey'
 export const quickActionGuideUrl =
 	'https://github.com/MrStnr21/stockpot/blob/main/docs/install/mac-quick-action.md'
 
-/** The Shortcut's install link: `null` until CAP-5 (#32) publishes the Shortcut and its token hand-off. */
-export const shortcutInstallUrl: string | null = null
+/**
+ * The Shortcut's generic iCloud install link, with an empty setup code; `null` hides pairing. It was
+ * signed from `add-to-stockpot.shortcut.plist` at commit 209a25b2973426af38033a73f15208c6460c15a1
+ * (the file last changed in a58c43ba356886490994910e7206e4b2a89994ec). Publish again after each plist
+ * change, as packages/app/shortcuts/README.md describes.
+ */
+export const shortcutInstallUrl: string | null =
+	'https://www.icloud.com/shortcuts/52cee671ddff46ed81ef23b0840434f8'

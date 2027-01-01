@@ -25,8 +25,8 @@ digest of cards.
 - **Private** notes: only the term goes to the engine, together with the category's own settings.
 - A Mac Quick Action that saves the text selected in an app that supports macOS Services, from a hotkey
   or the Services menu ([guide](https://mrstnr21.github.io/stockpot/install/mac-quick-action/)).
-- An iPhone Shortcut for the share sheet, Siri and the Action button. Its public install link is not
-  published yet, so the app shows **Not available yet**
+- An iPhone Shortcut for the share sheet, Siri and the Action button, installed from an iCloud link and
+  paired with the address stockpot is open at
   ([guide](https://mrstnr21.github.io/stockpot/install/shortcut/)).
 
 #### Research

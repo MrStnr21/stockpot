@@ -18,17 +18,17 @@ describe('Shortcut pairing controller', () => {
 	let requests: SettingsFetch
 	let toasts: SettingsToasts
 	let token: string
-	let readLocation: Mock<() => { origin: string }>
+	let pageOrigin: string
 	let readStorage: Mock<() => null>
 
 	beforeEach(() => {
 		requests = new SettingsFetch()
 		toasts = new SettingsToasts()
 		token = `sp1_${faker.string.alphanumeric(43)}`
-		readLocation = mock(() => ({ origin: 'https://browser.example.test' }))
+		pageOrigin = configuredOrigin
 		readStorage = mock(() => null)
 		Object.defineProperties(globalThis, {
-			location: { configurable: true, get: readLocation },
+			location: { configurable: true, get: () => ({ origin: pageOrigin }) },
 			localStorage: { configurable: true, get: readStorage },
 			sessionStorage: { configurable: true, get: readStorage },
 		})
@@ -62,7 +62,7 @@ describe('Shortcut pairing controller', () => {
 		requests.answer({ device, token }, 201)
 	}
 
-	it('copies a code from the configured origin and opens only the published link', async () => {
+	it('copies the setup code and opens only the published link', async () => {
 		const pairing = deviceFor(configuredOrigin, installUrl)
 
 		expect(pairing.name).toBe('iPhone Shortcut')
@@ -103,7 +103,6 @@ describe('Shortcut pairing controller', () => {
 		expect(requests.calls).toEqual([
 			{ url: '/api/devices', method: 'POST', body: { name: 'My iPhone' } },
 		])
-		expect(readLocation).not.toHaveBeenCalled()
 		expect(readStorage).not.toHaveBeenCalled()
 
 		pairing.done()
@@ -116,6 +115,21 @@ describe('Shortcut pairing controller', () => {
 		await pairing.copy(clipboard)
 		await pairing.copyAndInstall(clipboard, open)
 		expect(order).toEqual(['copy', 'open'])
+	})
+
+	it.each([
+		['the HTTPS address the page is open at', 'https://stockpot.local', 'https://stockpot.local'],
+		['the port of that address', 'https://stockpot.local:8443', 'https://stockpot.local:8443'],
+		['the configured origin on plain HTTP', 'http://localhost:4321', configuredOrigin],
+	])('puts %s into the setup code', async (_, opened, expected) => {
+		pageOrigin = opened
+
+		const pairing = deviceFor(configuredOrigin, installUrl)
+
+		answerCreated(pairing.name)
+		await pairing.create()
+
+		expect(pairing.credential === `${expected}#${token}`).toBe(true)
 	})
 
 	it('marks the setup code copied after plain Copy so onboarding can finish', async () => {
