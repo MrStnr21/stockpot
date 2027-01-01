@@ -2,19 +2,25 @@
 
 **Add to stockpot** saves terms, ideas and links from the share sheet, Siri or the Action button.
 You need iOS 17 or later, the Shortcuts app and a stockpot instance your iPhone can reach over
-HTTPS. Set `STOCKPOT_PUBLIC_ORIGIN` to that HTTPS address. If you use
-[Tailscale](tailscale.md), connect the iPhone to the same tailnet as your server.
+HTTPS. Set `STOCKPOT_PUBLIC_ORIGIN` to an HTTPS address too, or the install button stays hidden. If
+you use [Tailscale](tailscale.md), connect the iPhone to the same tailnet as your server.
+
+The setup code holds the HTTPS address stockpot is open at when you create it. If your instance has
+more than one, such as a tailnet name and a LAN name, open the one your iPhone can reach wherever you
+capture. To switch to another address later, pair again from there.
 
 ## Install and pair
 
-1. Sign in to stockpot on your iPhone and open **Settings › Devices › Install the Shortcut**. If
-   the card says **Not available yet**, wait for the install link to be published.
+1. Sign in to stockpot on your iPhone and open **Settings › Devices › Install the Shortcut**,
+   or use the Shortcut step of the first run.
 2. Give this installation a name you can recognize later and tap **Create**. The setup code is
    shown once.
 3. Tap **Copy and install** to copy the code and open the iCloud link. In Shortcuts, tap
    **Add Shortcut** and paste the code when asked for **Setup code**. If you need to copy it
    again while the pairing screen is open, tap **Copy**.
-4. Return to stockpot and tap **Done**. On the first runs, allow the Shortcut to copy to the
+4. If the Shortcut is listed as **add-to-stockpot**, rename it to **Add to stockpot**: this guide
+   uses that name, and Siri runs a Shortcut by its name.
+5. Return to stockpot and tap **Done**. On the first runs, allow the Shortcut to copy to the
    clipboard and to connect to your stockpot address. iOS may ask again when you first share from
    Safari; choose **Always Allow**. Allow notifications if you want to see the Shortcut’s result
    banners.
@@ -43,7 +49,9 @@ HTTPS. Set `STOCKPOT_PUBLIC_ORIGIN` to that HTTPS address. If you use
 - **Which …?** offers meanings with their categories. Select a meaning to save, or choose
   **None of these…** to choose a category yourself.
 - **Already seen** offers **Save as repeat**, **Open card** when a card exists, or
-  **Different meaning…** to choose a category. The repeat banner says when the repeat is due.
+  **Different meaning…** to choose a category. **Open card** opens the card at
+  `STOCKPOT_PUBLIC_ORIGIN`, so your iPhone must reach that address too. The repeat banner says when
+  the repeat is due.
 - **Research now…** saves and starts research when you choose a category. The result says
   **Researching** if the job was queued or is running. If research could not start, the note
   stays saved. To get a notification when a card is ready, enable stockpot notifications.
@@ -71,8 +79,9 @@ request. You can paste it from there after a cancellation or failure.
 An invalid setup code shows **This device is signed out**. After a device is revoked or the owner
 password is reset, the Shortcut shows the same banner if iOS passes the server’s sign-out reply
 to it. iOS may instead show its own alert for the failed request. Pair again from **Settings ›
-Devices** to create a new device token. Reinstall the Shortcut and choose **Replace** if offered,
-or edit the **Setup code** Text action in your existing copy and paste the new code.
+Devices** to create a new device token. Tap **Copy** rather than **Copy and install**, then edit the
+**Setup code** Text action in your existing copy and paste the new code. If you reinstall the Shortcut
+instead, delete the old copy, or Siri and the Action button may keep running it.
 
 ## Privacy and lost phones
 

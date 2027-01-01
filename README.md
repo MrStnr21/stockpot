@@ -138,8 +138,8 @@ running a small server. Before you start, know this:
 - **There is no hosted version.** You run your own instance and need an engine to get cards.
 - **It is for one person.** An instance has one owner, with no other accounts and no sharing.
 - **Saving needs the server.** You can read offline, but not capture.
-- **It is a web app.** There is no native iOS app. A Shortcut for the iPhone share sheet and Siri is
-  [documented](docs/install/shortcut.md), but its install link is not published yet.
+- **It is a web app.** There is no native iOS app. On an iPhone you capture from the share
+  sheet and Siri with [a Shortcut](docs/install/shortcut.md).
 - **Your phone needs HTTPS.** Notifications and offline reading work only over it;
   [Tailscale](docs/install/tailscale.md) is the documented way to get it privately.
 

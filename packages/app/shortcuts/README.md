@@ -36,12 +36,13 @@ artifact_dir=$(mktemp -d)
 cp packages/app/shortcuts/add-to-stockpot.shortcut.plist "$artifact_dir/unsigned.shortcut"
 shortcuts sign --mode anyone \
   --input "$artifact_dir/unsigned.shortcut" \
-  --output "$artifact_dir/add-to-stockpot.shortcut"
-open "$artifact_dir/add-to-stockpot.shortcut"
+  --output "$artifact_dir/Add to stockpot.shortcut"
+open "$artifact_dir/Add to stockpot.shortcut"
 ```
 
-Import it in Shortcuts on the Mac and inspect the actions, including the empty **Setup code**
-Text action and its import question. Share this generic copy using **Copy iCloud Link**. Keep
+Shortcuts names the import after the file, and the iCloud link keeps that name, so check that it reads
+**Add to stockpot**. Import it in Shortcuts on the Mac and inspect the actions, including the empty
+**Setup code** Text action and its import question. Share this generic copy using **Copy iCloud Link**. Keep
 the signed binary, which carries the signing identity, out of git. Keep any copy with a filled
 setup code out of the release. [Apple’s sharing guide](https://support.apple.com/guide/shortcuts/apdf01f8c054/ios)
 

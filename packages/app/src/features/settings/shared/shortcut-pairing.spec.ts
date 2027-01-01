@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'bun:test'
 
+import { shortcutInstallUrl } from './links'
 import { shortcutPairing } from './shortcut-pairing'
 
 describe('Shortcut availability in Settings and onboarding', () => {
@@ -13,6 +14,10 @@ describe('Shortcut availability in Settings and onboarding', () => {
 	it('stays unavailable before publication, with either scheme', () => {
 		expect(shortcutPairing(https, null)).toEqual({ kind: 'unavailable' })
 		expect(shortcutPairing(http, null)).toEqual({ kind: 'unavailable' })
+	})
+
+	it('publishes a bare iCloud link, with nothing of an instance in it', () => {
+		expect(shortcutInstallUrl).toMatch(/^https:\/\/www\.icloud\.com\/shortcuts\/[\da-f]{32}$/u)
 	})
 
 	it('allows pairing after publication only for the configured HTTPS origin', () => {

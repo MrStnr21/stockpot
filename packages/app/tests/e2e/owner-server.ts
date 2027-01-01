@@ -70,11 +70,11 @@ export function ownerServer(offset: number): OwnerServer {
 		const server = spawn(['bun', '--no-env-file', './dist/server/entry.mjs'], {
 			cwd: dirname(configFile),
 			env: {
+				STOCKPOT_PUBLIC_ORIGIN: origin,
 				...environment,
 				PATH: env.PATH,
 				HOST: '127.0.0.1',
 				PORT: port,
-				STOCKPOT_PUBLIC_ORIGIN: origin,
 				STOCKPOT_DATA_DIR: directory,
 			},
 			stdout: 'pipe',

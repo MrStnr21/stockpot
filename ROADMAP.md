@@ -50,9 +50,10 @@ an acceptance check open; those are listed under [Before v0.1.0](#before-v010).
   each engine, and a check that **Research now** notifies once per finished note.
   [What is measured so far](docs/engines.md#measured) is a small sample.
 - **Capture outside the app** ([#32](https://github.com/MrStnr21/stockpot/issues/32),
-  [#68](https://github.com/MrStnr21/stockpot/issues/68)). The iPhone Shortcut needs a signed public
-  install link and a confirmed save from a Safari selection in at most three taps; the Mac Quick
-  Action needs its hotkey confirmed.
+  [#68](https://github.com/MrStnr21/stockpot/issues/68)). The iPhone Shortcut has
+  its public install link and has saved shared text on a real phone. Still to confirm: a Safari
+  selection with its page URL in at most three taps, Siri and the Action button. The Mac Quick Action
+  needs its hotkey confirmed.
 - **The release itself** ([#59](https://github.com/MrStnr21/stockpot/issues/59),
   [#64](https://github.com/MrStnr21/stockpot/issues/64)). A release candidate has to prove that the
   published image runs. Then come a clean secret scan of the whole history and v0.1.0, whose own
