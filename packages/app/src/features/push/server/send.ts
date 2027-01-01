@@ -29,7 +29,7 @@ export interface PushSenderOptions {
 	readonly db: Db
 	/** The VAPID `sub` claim: an https URL or a `mailto:` a push service can reach the sender at. */
 	readonly subject: string
-	/** The instance's public origin, which a tap on the notification opens. */
+	/** The instance's public origin, which a tap opens in a browser that subscribed there. */
 	readonly origin: string
 	readonly fetch?: PushFetch
 	readonly now?: () => Date
@@ -144,7 +144,11 @@ async function deliver(
 		keys: { p256dh: unpadded(row.p256dh), auth: unpadded(row.auth) },
 	}
 
-	const payload = pushPayload(message, { origin: delivery.origin, lang: localeOf(row.locale) })
+	// The public origin may have changed since the browser subscribed, so it is compared on every send.
+	const payload = pushPayload(message, {
+		origin: row.origin === delivery.origin ? delivery.origin : null,
+		lang: localeOf(row.locale),
+	})
 
 	const body = await encryptNotification(
 		subscription,

@@ -9,6 +9,7 @@ import {
 	subscriptionSchema,
 } from '#/features/push/server/subscriptions'
 import { pickLocale } from '#/lib/i18n'
+import { config } from '#/server/config'
 import { instanceDb } from '#/server/db/instance'
 import { readJson, route, type RouteContext } from '#/server/http'
 
@@ -18,17 +19,22 @@ import { readJson, route, type RouteContext } from '#/server/http'
 // A subscription is under 1 KiB; the rest is room for a long endpoint.
 const maxBodyBytes = 4096
 
+/* The public origin when the page that subscribes is open there. Any other origin is stored as `null`
+ * rather than by name: a request must not choose the address a notification opens. */
+function subscribedOrigin(request: Request) {
+	return request.headers.get('origin') === config.publicOrigin ? config.publicOrigin : null
+}
+
 /** Subscribes this browser, or renews its subscription, in the language it asks for. */
 export const POST = route.session<RouteContext>(async ({ request }) => {
 	const subscription = await readJson(request, subscriptionSchema, maxBodyBytes)
 
 	await checkSubscriptionKey(subscription)
 
-	saveSubscription(
-		await instanceDb(),
-		subscription,
-		pickLocale(request.headers.get('accept-language')),
-	)
+	saveSubscription(await instanceDb(), subscription, {
+		locale: pickLocale(request.headers.get('accept-language')),
+		origin: subscribedOrigin(request),
+	})
 
 	return Response.json({ ok: true }, { status: 201 })
 })

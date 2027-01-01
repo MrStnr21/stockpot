@@ -152,7 +152,7 @@ describe('POST /api/erase process state', () => {
 			const browser = await pushClient(endpoint.href)
 			const key = await vapidPublicKey(db)
 
-			saveSubscription(db, browser.subscription, 'en')
+			saveSubscription(db, browser.subscription, { locale: 'en', origin: null })
 			const sender = await instancePushSender()
 
 			expect(

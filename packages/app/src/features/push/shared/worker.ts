@@ -78,9 +78,11 @@ function readPayload(data: PushDataLike | null): PushPayload | null {
 export function createPushWorker(env: PushWorkerEnv): PushWorker {
 	const home = new URL('/', env.origin).href
 
-	/** `url` if it is a page of this app, else Today. */
-	function ownPage(url: string): string {
-		return URL.canParse(url) && new URL(url).origin === env.origin ? url : home
+	/** `url`, or a path resolved against `base`, if it is a page of this app, else Today. */
+	function ownPage(url: string, base?: string): string {
+		const page = URL.parse(url, base)
+
+		return page?.origin === env.origin ? page.href : home
 	}
 
 	return {
@@ -94,8 +96,15 @@ export function createPushWorker(env: PushWorkerEnv): PushWorker {
 				return
 			}
 
-			const { title, body, tag, lang, navigate } = payload.notification
-			const target = ownPage(navigate)
+			const { notification } = payload
+			const { title, body, tag, lang } = notification
+
+			// `//host/` is a path that leaves the origin, so a resolved one is checked like a URL.
+			const target =
+				'path' in notification
+					? ownPage(notification.path, env.origin)
+					: ownPage(notification.navigate)
+
 			const options = { body, tag, lang, icon, data: { navigate: target }, navigate: target }
 
 			try {

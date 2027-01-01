@@ -213,7 +213,7 @@ describe('instance', () => {
 		it('runs a research-now job ahead of the remaining batch jobs and pushes only its card', async () => {
 			const browser = await pushClient()
 
-			saveSubscription(db, browser.subscription, 'en')
+			saveSubscription(db, browser.subscription, { locale: 'en', origin: null })
 			const sent = Promise.withResolvers<null>()
 
 			const pushes = stubGlobalFetch(() => {

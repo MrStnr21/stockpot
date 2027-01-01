@@ -118,6 +118,55 @@ describe('push worker', () => {
 			])
 		})
 
+		it.each([origin, 'https://stockpot.example.org', 'https://stockpot.example.com:8443'])(
+			'opens the path of a push without an origin on its own origin, %s',
+			async (own) => {
+				const local = createPushWorker({
+					origin: own,
+					showNotification,
+					windows: async () => windows,
+					openWindow,
+				})
+
+				const payload = pushPayload(
+					{ title: 'Ready: Kafka', body: '', path: '/notes/7', tag: 'ready-7' },
+					{ origin: null, lang: 'en' },
+				)
+
+				await local.push(pushJson(payload))
+
+				expect(showNotification.mock.calls[0]).toMatchObject([
+					'Ready: Kafka',
+					{ data: { navigate: `${own}/notes/7` }, navigate: `${own}/notes/7` },
+				])
+			},
+		)
+
+		it.each(['//example.org/notes/7', String.raw`/\example.org/notes/7`])(
+			'opens Today for the path %s, which leaves the origin',
+			async (path) => {
+				const payload = pushPayload(
+					{ title: 'Ready: Kafka', body: '', path, tag: 'ready-7' },
+					{ origin: null, lang: 'en' },
+				)
+
+				await worker.push(pushJson(payload))
+
+				expect(showNotification.mock.calls[0]?.[1]).toMatchObject({ navigate: home })
+			},
+		)
+
+		it('shows a generic notification for a path that is not a URL', async () => {
+			const payload = pushPayload(
+				{ title: 'Ready: Kafka', body: '', path: '//', tag: 'ready-7' },
+				{ origin: null, lang: 'en' },
+			)
+
+			await worker.push(pushJson(payload))
+
+			expect(showNotification.mock.calls[0]?.[1]).toMatchObject({ navigate: home })
+		})
+
 		it('shows the generic notification when the browser refuses the payload', async () => {
 			const payload = pushPayload(
 				{ title: 'Ready: Kafka', body: '', path: '/notes/7', tag: 'ready-7' },

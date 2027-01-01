@@ -89,12 +89,14 @@ describe('migrations', () => {
 			).toThrow(/CHECK constraint failed: push_keys_single_row/u)
 		})
 
-		it('give a subscription without a locale English', () => {
+		it('give a subscription without a locale English, and one without an origin none', () => {
 			sqlite.run(
 				"INSERT INTO push_subscriptions (endpoint, p256dh, auth) VALUES ('https://fcm.googleapis.com/fcm/send/a', 'key', 'secret')",
 			)
 
-			expect(sqlite.query('SELECT locale FROM push_subscriptions').values()).toEqual([['en']])
+			expect(sqlite.query('SELECT locale, origin FROM push_subscriptions').values()).toEqual([
+				['en', null],
+			])
 		})
 	})
 
