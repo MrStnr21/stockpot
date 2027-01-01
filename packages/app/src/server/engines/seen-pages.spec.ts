@@ -63,6 +63,21 @@ describe('seen pages', () => {
 		})
 	})
 
+	it('marks an answer uncertain when it cited only pages the engine never saw', () => {
+		const [seen, madeUp] = [{ url: 'https://a.example/' }, { url: 'https://b.example/' }]
+		const pages = [{ uri: seen.url, isOpened: true }]
+
+		const answers = [[madeUp], [seen, madeUp], []].map((sources) =>
+			withSeenPages({ sources, uncertain: false }, pages),
+		)
+
+		expect(answers).toEqual([
+			{ sources: [], uncertain: true },
+			{ sources: [seen], uncertain: false },
+			{ sources: [], uncertain: false },
+		])
+	})
+
 	it('keeps an engine that cannot search from claiming pages it never opened', async () => {
 		const { db } = await createTestDb()
 		const url = 'https://podman.io/'

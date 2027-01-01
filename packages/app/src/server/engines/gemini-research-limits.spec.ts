@@ -32,7 +32,9 @@ const options = { tier: 'deep', timeoutMs: 3000 } as const
 
 const questions = ['What exists?', 'How is it built?', 'What are the risks?']
 
-const written = suggestionSaying(JSON.stringify(reportCardFactory.build({ uncertain: false })))
+const written = suggestionSaying(
+	JSON.stringify(reportCardFactory.build({ sources: [], uncertain: false })),
+)
 
 const notes = groundedSaying('Findings')
 

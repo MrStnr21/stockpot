@@ -40,8 +40,9 @@ export function hasDeeperLevels(format: string): boolean {
 }
 
 /**
- * Whether a card in this format has to cite a page. A word's does not: its schema asks for a dictionary
- * page only for slang and new expressions, so an empty list there is no sign of doubt.
+ * Whether a card in this format has to cite a page. A word's does not, at any level: an engine explains
+ * ordinary usage from what it knows of the language, and its first card asks for a dictionary page only
+ * for slang and new expressions. So an empty list there is no sign of doubt.
  */
 export function needsSources(format: string): boolean {
 	return format !== 'vocabulary'

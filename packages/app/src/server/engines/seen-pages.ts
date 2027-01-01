@@ -43,7 +43,22 @@ function keysOf(pages: readonly SeenPage[]): ReadonlySet<string> {
 	return new Set(pages.map(({ uri }) => pageKey(uri)))
 }
 
-/** The answer with each `sources` list cut to `pages` and each `source` that was not opened null. */
+const flagged = v.looseObject({ sources: v.array(v.unknown()), uncertain: v.boolean() })
+
+/** Whether the card cited pages and none is left, which a card that cited nothing must not look like. */
+function lostEverySource(before: JsonValue, after: JsonValue): boolean {
+	return (
+		v.is(flagged, before) &&
+		v.is(flagged, after) &&
+		before.sources.length > 0 &&
+		after.sources.length === 0
+	)
+}
+
+/**
+ * The answer with each `sources` list cut to `pages` and each `source` that was not opened null. A card
+ * left without any page it cited is marked `uncertain`.
+ */
 export function withSeenPages(answer: JsonValue, pages: readonly SeenPage[]): JsonValue {
 	const seen = keysOf(pages)
 	const opened = keysOf(pages.filter(({ isOpened }) => isOpened))
@@ -57,7 +72,7 @@ export function withSeenPages(answer: JsonValue, pages: readonly SeenPage[]): Js
 			return value
 		}
 
-		return Object.fromEntries(
+		const cleaned = Object.fromEntries(
 			Object.entries(value).map(([key, field]) => {
 				if (key === 'sources' && v.is(list, field)) {
 					return [key, field.filter((item) => v.is(cited, item) && seen.has(pageKey(item.url)))]
@@ -70,6 +85,8 @@ export function withSeenPages(answer: JsonValue, pages: readonly SeenPage[]): Js
 				return [key, clean(field)]
 			}),
 		)
+
+		return lostEverySource(value, cleaned) ? { ...cleaned, uncertain: true } : cleaned
 	}
 
 	return clean(answer)
