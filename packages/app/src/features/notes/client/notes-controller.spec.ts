@@ -7,7 +7,8 @@ import { NotesHarness } from '#tests/setup/notes-controller'
 
 import { noFilters } from '../shared/filters'
 import type { NoteRow } from '../shared/types'
-import { emptyKind, queryDebounceMs } from './list-loader'
+import { queryDebounceMs } from './list-loader'
+import { emptyKind } from './list-view'
 
 const failure = { error: { code: 'internal', message: 'x' } }
 

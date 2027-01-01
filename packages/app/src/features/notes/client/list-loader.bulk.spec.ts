@@ -7,7 +7,8 @@ import { NotesFetch } from '#tests/setup/notes-fetch'
 
 import { noFilters, type NoteFilters } from '../shared/filters'
 import type { NoteRow } from '../shared/types'
-import { ListLoader, type ListFailure } from './list-loader'
+import { ListLoader } from './list-loader'
+import type { ListFailure } from './list-view'
 import { createNotesApi } from './notes-api'
 
 const renderedAt = Date.parse('2026-11-26T10:00:00Z')

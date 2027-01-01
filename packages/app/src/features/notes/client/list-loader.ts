@@ -2,36 +2,19 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * The rows of the notes list and the requests that fill them. Every view request carries the
- * generation it was sent in; a change of the filters or the search starts a new one and aborts the
- * requests of the old. An answer applies only while its generation is current and its own request
- * was not aborted, since an abort can lose the race with a body that has already arrived. Load-more
- * appends only rows not shown yet, and bulk answers reach late list answers through `RowPatches`.
+ * The rows of the notes list and the requests that fill them. A change of the filters or the search
+ * starts a new generation and aborts the requests of the old. An answer applies only while its
+ * generation is current and its own request was not aborted, since an abort can lose the race with a
+ * body that has already arrived. Bulk answers reach late list answers through `RowPatches`.
  */
 import { normalizeQuery, sameFilters, type NoteFilters } from '../shared/filters'
 import type { NoteRow, NotesPage } from '../shared/types'
+import { withNewestPage, withOlderRows, type ListFailure, type ListView } from './list-view'
 import type { ApiResult, NotesApi } from './notes-api'
 import { RowPatches, type RowPatch } from './row-patches'
 
 /** Typing pauses this long before the list searches. */
 export const queryDebounceMs = 250
-
-export interface ListView {
-	readonly rows: readonly NoteRow[]
-	/** The next page's cursor; none after the last page, or while a first page loads. */
-	readonly nextCursor: string | null
-	/** Only with a search: how many notes match. */
-	readonly total: number | null
-	/** The filters the list shows, or is loading. */
-	readonly filters: NoteFilters
-	/** A first page is on its way: the old rows stay meanwhile. */
-	readonly isLoading: boolean
-	readonly isLoadingMore: boolean
-	/** The time the rows' day groups are judged against: when their first page arrived. */
-	readonly now: number
-}
-
-export type ListFailure = 'failed' | 'unauthorized'
 
 export interface ListLoaderOptions {
 	readonly api: Pick<NotesApi, 'listPage'>
@@ -42,24 +25,6 @@ export interface ListLoaderOptions {
 	readonly onChange: (view: ListView) => void
 	readonly onFailure: (failure: ListFailure) => void
 	readonly now?: () => number
-}
-
-/** Which empty state the list shows, if any. */
-export type EmptyKind = 'instance' | 'search' | 'filters'
-
-/** The empty state for a settled view, or null while it has rows or a first page is on its way. */
-export function emptyKind(view: ListView, total: number): EmptyKind | null {
-	if (view.rows.length > 0 || view.isLoading) {
-		return null
-	}
-
-	if (view.filters.q !== '') {
-		return 'search'
-	}
-
-	const isFiltered = view.filters.status !== null || view.filters.categoryId !== null
-
-	return isFiltered && total > 0 ? 'filters' : 'instance'
 }
 
 interface ViewRequest {
@@ -82,6 +47,8 @@ export class ListLoader {
 	/** The filters and the cursor of the rows on screen, kept when a first page fails. */
 	#shown: Pick<ListView, 'filters' | 'nextCursor'>
 	#generation = 0
+	/** The patches' clock when the latest refresh on screen was sent. */
+	#refreshedAt = 0
 	/** The search field as typed, applied after the pause or with the next filter change. */
 	#field: string
 	#timer: ReturnType<typeof setTimeout> | null = null
@@ -135,6 +102,41 @@ export class ListLoader {
 	public reload(): void {
 		this.#clearTimer()
 		this.#loadFirst({ ...this.#view.filters, q: normalizeQuery(this.#field) })
+	}
+
+	/** Notes may be new elsewhere: they join the rows on screen, and a failure changes nothing. */
+	public async refresh(signal: AbortSignal): Promise<void> {
+		// A first page on its way may be read already, or lost with the connection: it is sent again.
+		if (this.#view.isLoading) {
+			this.#loadFirst(this.#view.filters)
+
+			return
+		}
+
+		const generation = this.#generation
+		const sentAt = this.#patches.stamp()
+		const newest: NoteRow[] = []
+		let cursor: string | null = null
+		let merged: ListView | null = null
+
+		while (merged === null) {
+			// oxlint-disable-next-line no-await-in-loop -- Each page starts where the one before it ends.
+			const result = await this.#api.listPage(this.#view.filters, cursor, signal)
+
+			if (result.kind !== 'ok' || signal.aborted || generation !== this.#generation) {
+				return
+			}
+
+			newest.push(...result.value.notes)
+			cursor = result.value.nextCursor
+
+			const notes = this.#patches.merge(newest, sentAt, this.#view.filters)
+			merged = withNewestPage(this.#view, { ...result.value, notes }, this.#now())
+		}
+
+		this.#refreshedAt = sentAt
+		this.#shown = { filters: merged.filters, nextCursor: merged.nextCursor }
+		this.#update(merged)
 	}
 
 	/** The next page, once: never while a first page or another page is on its way. */
@@ -256,18 +258,16 @@ export class ListLoader {
 	}
 
 	#show(request: ViewRequest, { notes, nextCursor, total }: NotesPage) {
-		const { rows, filters } = this.#view
+		const { rows, filters, total: shownTotal } = this.#view
 		const merged = this.#patches.merge(notes, request.sentAt, filters)
 
 		this.#shown = { filters, nextCursor }
 
 		if (request.kind === 'more') {
-			const shown = new Set(rows.map(({ id }) => id))
-
 			this.#update({
-				rows: [...rows, ...merged.filter(({ id }) => !shown.has(id))],
+				rows: withOlderRows(rows, merged),
 				nextCursor,
-				total,
+				total: request.sentAt < this.#refreshedAt ? shownTotal : total,
 				isLoadingMore: false,
 			})
 
