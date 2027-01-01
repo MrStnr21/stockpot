@@ -67,6 +67,15 @@
 		canShare = canShareText(browserDevice())
 	})
 
+	// The dialogs leave the page with their card, and must not open again on the next one.
+	$effect(() => {
+		if (controller.state.kind !== 'card') {
+			moreOpen = false
+			categoryOpen = false
+			deletingId = null
+		}
+	})
+
 	const shared = $derived.by((): SharedCard | null => {
 		const { state } = controller
 

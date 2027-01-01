@@ -163,7 +163,12 @@ test.describe('sharing and deleting an opened card', () => {
 
 			const sent: string[] = []
 
-			page.on('request', (request) => sent.push(request.url()))
+			// The service worker may still be fetching the app's own files; those are all plain reads.
+			page.on('request', (request) => {
+				if (request.method() !== 'GET' || !request.url().startsWith(origin)) {
+					sent.push(`${request.method()} ${request.url()}`)
+				}
+			})
 
 			const more = await openMore(page)
 

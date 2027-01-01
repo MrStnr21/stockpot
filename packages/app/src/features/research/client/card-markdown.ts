@@ -14,30 +14,49 @@ import { headingText, optionPagesNote, shownAddress, type ScreenContext } from '
 
 /** A character Markdown would read as markup where the card shows it as it is. */
 const markup =
-	/\\(?=[!-/:-@[-`{-~]|$)|(?<!\s)\*|\*(?!\s)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|<(?=[a-z/!?])|&(?=#?\w+;)|(?<=\])[([]|~(?=~)|(?<=~)~/giu
+	/\\(?=[!-/:-@[-`{-~]|$)|`|(?<!\s)\*|\*(?!\s)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|<(?=[a-z/!?])|&(?=#?\w+;)|(?<=\])[([]|(?<=\S)~/giu
 
-/** Text in backticks, whose characters are literal already; `split` leaves it at the odd places. */
-const codeSpan = /(?<code>`[^`\n]+`)/u
+/** Code in backticks and bare addresses are literal already; `split` leaves them at the odd places. */
+const literal = /(?<literal>`[^`\n]+`|\bhttps?:\/\/[^\s<>]+|\bwww\.[^\s<>]+)/iu
 
-function escaped(text: string): string {
+/** In a link's text an address is not a link of its own, so its characters count as markup too. */
+const literalInLink = /(?<literal>`[^`\n]+`)/u
+
+/** What opens a heading, quote, list, checkbox, link definition, rule or table at the start of a line. */
+const opening = /^(?=#{1,6}(?:\s|$)|>|[-+*](?:\s|$)|\[(?:[^\]]+\]:|[ x]\]\s)|-{3}|[-=:|\s]+$)/iu
+
+function escaped(text: string, kept = literal): string {
 	return text
-		.split(codeSpan)
+		.split(kept)
 		.map((piece, index) => (index % 2 === 1 ? piece : piece.replaceAll(markup, String.raw`\$&`)))
 		.join('')
 }
 
-/** One line of text that starts no heading, quote, list or rule. */
-function line(text: string): string {
-	return escaped(text.trim().replaceAll(/\s+/gu, ' '))
-		.replace(/^(?=#{1,6}(?:\s|$)|>|[-+*](?:\s|$)|-{3}|={2}|`{3}|~{3})/u, '\\')
-		.replace(/^\d{1,9}(?=[.)](?:\s|$))/u, '$&\\')
+/** One line of text that stays a line of text. */
+function line(text: string, kept = literal): string {
+	const trimmed = text.trim().replaceAll(/\s+/gu, ' ')
+
+	return trimmed === ''
+		? ''
+		: escaped(trimmed, kept)
+				.replace(opening, '\\')
+				.replace(/^\d{1,9}(?=[.)](?:\s|$))/u, '$&\\')
+}
+
+/** A heading drops number signs at its end unless they are escaped. */
+function title(text: string): string {
+	return `# ${line(text).replace(/(?<=\s)#+$/u, String.raw`\$&`)}`
 }
 
 /** A paragraph keeps its line breaks, and the numbers a worked example gives its steps. */
 function paragraph(text: string): string {
 	return text
 		.split('\n')
-		.map((part) => (/^\s*\d{1,9}[.)]\s/u.test(part) ? escaped(part.trim()) : line(part)))
+		.map((part) => {
+			const step = /^\s*(?<number>\d{1,9}[.)])\s+(?<rest>\S.*)$/u.exec(part)?.groups
+
+			return step === undefined ? line(part) : `${step.number} ${line(step.rest)}`
+		})
 		.join('  \n')
 }
 
@@ -50,14 +69,19 @@ function fenced(code: string): string {
 }
 
 /** A link's address may not end the link early. */
-function link(title: string, url: string): string {
+function link(name: string, url: string): string {
 	const address = url.replaceAll(/[\s()<>\\]/gu, (character) =>
 		character === '(' || character === ')'
 			? `%${character.codePointAt(0)?.toString(16)}`
 			: encodeURIComponent(character),
 	)
 
-	return `[${line(title).replaceAll(/(?<!\\)[[\]]/gu, String.raw`\$&`)}](${address})`
+	const shown = line(name === '' ? shownAddress(url) : name, literalInLink).replaceAll(
+		/\\.|[[\]]/gu,
+		(found) => (found.startsWith('\\') ? found : `\\${found}`),
+	)
+
+	return `[${shown}](${address})`
 }
 
 function bullets(items: readonly string[]): string {
@@ -113,11 +137,11 @@ function blockBody(block: Block, context: ScreenContext, pagesNote: string | nul
 
 		case 'list':
 		case 'tags': {
-			return [bullets(block.items.map(line))]
+			return [bullets(block.items.map((item) => line(item)))]
 		}
 
 		case 'steps': {
-			return [numbered(block.items.map(line))]
+			return [numbered(block.items.map((item) => line(item)))]
 		}
 
 		case 'examples': {
@@ -152,8 +176,10 @@ function blockBody(block: Block, context: ScreenContext, pagesNote: string | nul
 	}
 }
 
-function sourceItem({ title, url, supports }: CardSource): string {
-	return supports === undefined ? link(title, url) : `${link(title, url)}  \n  ${line(supports)}`
+function sourceItem({ title: name, url, supports }: CardSource): string {
+	return supports === undefined
+		? link(name.trim(), url)
+		: `${link(name.trim(), url)}  \n  ${line(supports)}`
 }
 
 /** The answer on screen as Markdown, or `null` while the card shows none that can be read. */
@@ -188,7 +214,7 @@ export function cardMarkdown(
 	const sources = cardFooter(view, layout, context).sources ?? []
 
 	return [
-		`# ${line(view.note.text)}`,
+		title(view.note.text),
 		...answer,
 		...(sources.length === 0
 			? []
