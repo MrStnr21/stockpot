@@ -11,25 +11,67 @@
 
 	interface Props {
 		strings: CardMessages
+		/** The browser has a share sheet; without one, copying is the way to share. */
+		canShare: boolean
+		/** The card shows an answer that can be shared or copied. */
+		hasAnswer: boolean
+		canDelete: boolean
 		canArchive: boolean
 		disabled: boolean
 		open: boolean
+		onshare: () => void
+		oncopy: () => void
 		oncategory: () => void
 		onarchive: () => void
+		ondelete: () => void
 	}
 
 	let {
 		strings,
+		canShare,
+		hasAnswer,
+		canDelete,
 		canArchive,
 		disabled,
 		open = $bindable(false),
+		onshare,
+		oncopy,
 		oncategory,
 		onarchive,
+		ondelete,
 	}: Props = $props()
 </script>
 
 <Sheet title={strings.more} closeLabel={strings.close} bind:open>
 	<List>
+		{#if hasAnswer}
+			{#if canShare}
+				<ListRow
+					title={strings.share}
+					{disabled}
+					onclick={() => {
+						onshare()
+						open = false
+					}}
+				>
+					{#snippet lead()}
+						<Icon name="share" />
+					{/snippet}
+				</ListRow>
+			{/if}
+			<ListRow
+				title={strings.copyMarkdown}
+				{disabled}
+				onclick={() => {
+					oncopy()
+					open = false
+				}}
+			>
+				{#snippet lead()}
+					<Icon name="copy" />
+				{/snippet}
+			</ListRow>
+		{/if}
 		<ListRow
 			title={strings.changeCategory}
 			{disabled}
@@ -57,4 +99,21 @@
 			</ListRow>
 		{/if}
 	</List>
+	{#if canDelete}
+		<!-- Apart from the rest, so that a tap meant for another row does not land on it. -->
+		<List>
+			<ListRow
+				title={strings.delete}
+				{disabled}
+				onclick={() => {
+					open = false
+					ondelete()
+				}}
+			>
+				{#snippet lead()}
+					<Icon name="trash" class="text-danger-ink" />
+				{/snippet}
+			</ListRow>
+		</List>
+	{/if}
 </Sheet>

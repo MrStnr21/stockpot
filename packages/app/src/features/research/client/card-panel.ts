@@ -73,7 +73,7 @@ export interface LevelTab {
 	readonly state: LevelState
 }
 
-export type ActionKey = 'got' | 'deeper' | 'keep' | 'delete'
+export type ActionKey = 'keep' | 'deeper' | 'got'
 
 export interface ActionView {
 	readonly key: ActionKey
@@ -231,6 +231,7 @@ export function shownDepth(view: CardView, picked: Depth): Depth {
 	return hasLevels(view) && (first === 'ready' || first === 'researching') ? picked : 1
 }
 
+/** Got it is last, under the right thumb. Delete is not among them: it is in More (WEB-14). */
 function cardActions(view: CardView): ActionView[] {
 	const deeper: ActionView = {
 		key: 'deeper',
@@ -239,10 +240,9 @@ function cardActions(view: CardView): ActionView[] {
 	}
 
 	return [
-		{ key: 'got', disabled: view.note.status !== 'ready', pressed: false },
-		...(hasLevels(view) ? [deeper] : []),
 		{ key: 'keep', disabled: false, pressed: view.note.isKept },
-		{ key: 'delete', disabled: false, pressed: false },
+		...(hasLevels(view) ? [deeper] : []),
+		{ key: 'got', disabled: view.note.status !== 'ready', pressed: false },
 	]
 }
 

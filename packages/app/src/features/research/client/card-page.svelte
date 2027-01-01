@@ -12,8 +12,6 @@
 	import type { CardView } from '../shared/card-view'
 	import { CardController } from './card-controller.svelte'
 	import { connectCard } from './card-island'
-	import { canArchive } from './card-screen'
-	import MoreSheet from './more-sheet.svelte'
 	import OpenedCard from './opened-card.svelte'
 
 	interface Props {
@@ -45,9 +43,7 @@
 
 	let moreOpen = $state(false)
 
-	let categoryOpen = $state(false)
-
-	const view = $derived(controller.state.kind === 'card' ? controller.state.view : null)
+	const hasCard = $derived(controller.state.kind === 'card')
 
 	onMount(() => connectCard({ controller, announcer, followsList: false }))
 
@@ -65,7 +61,7 @@
 			{back.label}
 		</Button>
 	{/if}
-	{#if view !== null}
+	{#if hasCard}
 		<IconButton
 			icon="more"
 			label={strings.more}
@@ -78,19 +74,4 @@
 	{/if}
 </div>
 
-<OpenedCard {controller} {categories} {context} {statuses} placement="page" bind:categoryOpen />
-
-{#if view !== null}
-	<MoreSheet
-		{strings}
-		canArchive={canArchive(view)}
-		disabled={!controller.canAct}
-		bind:open={moreOpen}
-		oncategory={() => {
-			categoryOpen = true
-		}}
-		onarchive={() => {
-			controller.run({ kind: 'archive' }).catch(() => null)
-		}}
-	/>
-{/if}
+<OpenedCard {controller} {categories} {context} {statuses} placement="page" bind:moreOpen />

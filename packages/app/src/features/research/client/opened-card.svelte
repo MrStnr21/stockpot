@@ -3,6 +3,9 @@
 	SPDX-FileCopyrightText: 2026 The stockpot authors
 -->
 <script lang="ts">
+	import { onMount } from 'svelte'
+
+	import ConfirmDialog from '#/components/confirm-dialog.svelte'
 	import type { CardMessages } from '#/lib/i18n/card-en'
 
 	import type { CardView } from '../shared/card-view'
@@ -11,9 +14,21 @@
 	import CardActionsBar from './card-actions-bar.svelte'
 	import type { CardController } from './card-controller.svelte'
 	import CardGone from './card-gone.svelte'
-	import type { ScreenContext } from './card-screen'
+	import { cardMarkdown } from './card-markdown'
+	import { canArchive, type ScreenContext } from './card-screen'
+	import {
+		browserDevice,
+		canShareText,
+		copyCard,
+		shareCard,
+		shareToast,
+		type SharedCard,
+		type ShareDevice,
+		type ShareOutcome,
+	} from './card-share'
 	import CardToast from './card-toast.svelte'
 	import CategorySheet from './category-sheet.svelte'
+	import MoreSheet from './more-sheet.svelte'
 	import NoteCard from './note-card.svelte'
 
 	type Category = NonNullable<CardView['category']>
@@ -24,7 +39,7 @@
 		context: ScreenContext
 		statuses: Readonly<Record<CardView['note']['status'], string>>
 		placement: 'page' | 'pane'
-		categoryOpen: boolean
+		moreOpen: boolean
 	}
 
 	let {
@@ -33,12 +48,50 @@
 		context,
 		statuses,
 		placement,
-		categoryOpen = $bindable(false),
+		moreOpen = $bindable(false),
 	}: Props = $props()
 
 	const strings: CardMessages = $derived(context.strings)
 
 	const busy = $derived(!controller.canAct)
+
+	let categoryOpen = $state(false)
+
+	/** The note whose delete waits for a yes. By id, so the question never moves to another card. */
+	let deletingId = $state<number | null>(null)
+
+	// The server cannot know it, so the first render has no Share.
+	let canShare = $state(false)
+
+	onMount(() => {
+		canShare = canShareText(browserDevice())
+	})
+
+	const shared = $derived.by((): SharedCard | null => {
+		const { state } = controller
+
+		if (state.kind !== 'card' || controller.layout === null) {
+			return null
+		}
+
+		const text = cardMarkdown(state.view, controller.layout, context)
+
+		return text === null ? null : { title: state.view.note.text, text }
+	})
+
+	async function send(
+		how: (device: ShareDevice, card: SharedCard) => Promise<ShareOutcome>,
+	): Promise<void> {
+		if (shared === null) {
+			return
+		}
+
+		const toast = shareToast(await how(browserDevice(), shared), strings)
+
+		if (toast !== null) {
+			controller.toasts.show(toast.title, toast.tone)
+		}
+	}
 
 	function run(action: CardAction) {
 		controller.run(action).catch(() => null)
@@ -47,6 +100,7 @@
 
 <div aria-busy={controller.loading || undefined} class="flex flex-col gap-4">
 	{#if controller.state.kind === 'card' && controller.layout !== null}
+		{@const noteId = controller.state.view.note.id}
 		<NoteCard
 			view={controller.state.view}
 			layout={controller.layout}
@@ -76,6 +130,42 @@
 				}}
 			/>
 		{/if}
+		<!-- Before the dialogs it opens: it closes first, so the focus later returns to the More button. -->
+		<MoreSheet
+			{strings}
+			{canShare}
+			hasAnswer={shared !== null}
+			canArchive={canArchive(controller.state.view)}
+			canDelete={controller.layout.actions !== null}
+			disabled={busy}
+			bind:open={moreOpen}
+			onshare={async () => send(shareCard)}
+			oncopy={async () => send(copyCard)}
+			oncategory={() => {
+				categoryOpen = true
+			}}
+			onarchive={() => {
+				run({ kind: 'archive' })
+			}}
+			ondelete={() => {
+				deletingId = noteId
+			}}
+		/>
+		<ConfirmDialog
+			open={deletingId === noteId}
+			title={strings.deleteTitle}
+			text={strings.deleteText}
+			confirmLabel={strings.delete}
+			cancelLabel={strings.cancel}
+			canConfirm={!busy}
+			onconfirm={() => {
+				deletingId = null
+				run({ kind: 'delete' })
+			}}
+			oncancel={() => {
+				deletingId = null
+			}}
+		/>
 		<CategorySheet
 			{categories}
 			currentId={controller.state.view.category?.id ?? null}

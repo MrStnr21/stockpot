@@ -200,7 +200,7 @@ describe('card panel levels', () => {
 				{ kind: 'blocks', depth: 3, card: third.card, banner: null },
 			])
 			expect([flag, tabs]).toEqual([null, null])
-			expect(actions?.map(({ key }) => key)).toEqual(['got', 'keep', 'delete'])
+			expect(actions?.map(({ key }) => key)).toEqual(['keep', 'got'])
 		})
 
 		it('keeps a place for a part that a job is still to write', () => {

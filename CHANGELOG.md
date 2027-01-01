@@ -49,7 +49,9 @@ digest of cards.
 
 - **Today**, a morning digest with a daily limit. New notes come first, and unread cards carry over to
   the next morning.
-- **Got it**, **Keep** and **Delete** on every card.
+- **Keep** and **Got it** on every card. On an opened card, **Delete** is under **More** and asks first.
+- **Share** and **Copy as Markdown** for an opened card. The text holds the title, the answer and its
+  sources, and leaves out your context and the address of your server.
 - One sidebar with search, filters, Today, **Base** for the cards you keep, and your recent notes. On
   a phone it opens from a menu. Search covers notes and cards, and you can select several notes to
   research, move or archive.

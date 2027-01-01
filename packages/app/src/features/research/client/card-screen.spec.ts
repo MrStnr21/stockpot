@@ -158,7 +158,7 @@ describe('card screen', () => {
 		const kept = cardLayout(ready({ isKept: true }), 1)
 
 		expect(actionControls(kept, cardEn, true).map(({ label, tone }) => `${label} ${tone}`)).toEqual(
-			['Got it accent', 'Deeper default', 'Kept accent', 'Delete default'],
+			['Kept accent', 'Deeper default', 'Got it accent'],
 		)
 		expect(actionControls(kept, cardEn, false).every(({ disabled }) => disabled)).toBe(true)
 	})

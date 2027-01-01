@@ -90,9 +90,9 @@ function summary(layout: CardLayout) {
 	}
 }
 
-const wordActions = ['got', 'deeper', 'keep', 'delete']
+const wordActions = ['keep', 'deeper', 'got']
 
-const writtenActions = ['got', 'keep', 'delete']
+const writtenActions = ['keep', 'got']
 
 const expected: Record<Row, ReturnType<typeof summary>> = {
 	new: {
@@ -270,7 +270,7 @@ describe('card panel', () => {
 				levels: levels({ card: levelCard('brief', 1) }),
 			})
 
-			expect(cardLayout(read, 1).actions?.[0]).toEqual({
+			expect(cardLayout(read, 1).actions?.at(-1)).toEqual({
 				key: 'got',
 				disabled: true,
 				pressed: false,
@@ -287,9 +287,9 @@ describe('card panel', () => {
 				),
 			})
 
-			expect(cardLayout(view, 3).actions?.slice(1, 3)).toEqual([
-				{ key: 'deeper', disabled: true, pressed: false },
+			expect(cardLayout(view, 3).actions?.slice(0, 2)).toEqual([
 				{ key: 'keep', disabled: false, pressed: true },
+				{ key: 'deeper', disabled: true, pressed: false },
 			])
 		})
 

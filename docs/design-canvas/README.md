@@ -29,6 +29,11 @@ The depth switch and **Deeper** are an exception too: since
 page, so frames 14 and 15 of Cards · 390, and the switch and the button on the other boards, hold for
 English words alone until the canvas is exported again.
 
+The opened card's actions are an exception as well. Since
+[WEB-14](https://github.com/MrStnr21/stockpot/issues/258) its bar reads **Keep**, **Deeper** for a word,
+then **Got it** on the right, and **Delete** is under **More** with **Share** and **Copy as Markdown**.
+The cards on Today keep the boards' order.
+
 The brand mark is an exception as well: the boards still draw the pot tile, which
 [FEATURE-4](https://github.com/MrStnr21/stockpot/issues/226) replaced with a folded note in an inbox
 tray. Its source is [`favicon.svg`](../../packages/app/public/icons/favicon.svg). The mark has colours

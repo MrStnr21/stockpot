@@ -96,7 +96,8 @@ and then breaks your focus, and a note to look it up later mostly stays a note.
 **Reading**
 
 - **Today**, the morning digest, with an optional push notification
-- **Got it**, **Keep** and **Delete** on every card, and further levels for words you are learning
+- **Keep**, **Got it** and **Delete** for every card, and further levels for words you are learning
+- **Share** or **Copy as Markdown** for a card's answer and sources, without your private context
 - **Base** for the cards you keep, and search across notes and cards
 - The last copies of Today and Notes stay readable when the server is out of reach
 
