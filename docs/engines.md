@@ -889,13 +889,45 @@ the slowest. One card written through the app took 111 s from the button to the 
 on the machine; the eval times only the engine call. The
 [full result](../packages/app/evals/references/README.md#the-result-of-res-6) has the quality scores and the bars that were missed.
 
+**Through the app, 2026-12-31.** **Research now** ran 22 times in a built copy of the app, one at a
+time, with one large model at medium effort for every tier, and English cards. The time runs from the button
+to the finished card, so it includes the link check. All 22 finished on the first attempt.
+
+| Card                                                                        | Time                         |
+| --------------------------------------------------------------------------- | ---------------------------- |
+| `technology`, `comparison`, `concept`: the eight reference notes, once each | p50 54.9 s, slowest 66.3 s   |
+| The same, four of them again and `vector-databases` twice (n = 14)          | p50 56.2 s, slowest 75.8 s   |
+| `vocabulary` (n = 2)                                                        | 6.3 s, 6.5 s                 |
+| `report`, [prompt version 5][report-v5]: three ideas, twice each (n = 6)    | p50 107.1 s, slowest 113.2 s |
+
+Of the 14 cards, 7 took over 60 s. The log of each report shows a single answer and no draft before it: the agent
+read for 55 to 75 s, then wrote the whole report in the last 27 to 39 s. A run stopped before that end leaves no
+partial report to keep. No recorded run has reached the 15-minute limit, so a real timeout is unmeasured.
+
+[report-v5]: ../packages/app/evals/references/README.md#idea-reports-prompt-version-5
+
 **Not measured with the richer format:** Gemini, an OpenAI-compatible engine, Russian cards, `brief`, private notes and level 2.
 
 ### Agent usage per ten notes
 
-The agent reported its tokens for every call of [the agent command eval](#the-agent-command-eval), so
-these counts predate the richer first card. In experiment B above, the input of all 24 calls grew
-from 1.11 M to 1.73 M tokens. The last column multiplies the mean by ten; it is an estimate, not a run of ten notes. Web calls are the agent's web search tool calls: of
+The last column of both tables multiplies the mean by ten; it is an estimate, not a run of ten notes.
+
+**Cards as they are now**, from the 22 runs [through the app](#first-cards-since-the-richer-format) on
+2026-12-31. Web calls are searches and opened pages.
+
+| Call                                           | Calls | Mean input tokens (cached) | Mean output tokens | Mean web calls | Input / output for ten |
+| ---------------------------------------------- | ----- | -------------------------- | ------------------ | -------------- | ---------------------- |
+| `technology`, `comparison`, `concept`, level 1 | 14    | 61,692 (40,283)            | 4,957              | 16.7           | 617 k / 50 k           |
+| `vocabulary`, level 1                          | 2     | 6,096 (1,548)              | 570                | 0              | 61 k / 5.7 k           |
+| `report`, level 1                              | 6     | 187,629 (137,203)          | 9,564              | 43.5           | 1.9 M / 96 k           |
+
+These are the main model's tokens, the ones stockpot recorded. The agent also read the pages with a smaller
+model. With that model's tokens, ten cards of the first row come to about 2.6 M input and 211 k output, and ten
+reports to 6.6 M and 488 k. Suggestions, level 2 and the share of a plan's quota were not measured.
+
+**Before the richer first card**, from [the agent command eval](#the-agent-command-eval) on another agent
+and model, so the two tables do not show what the richer card added. In experiment B above, which used that
+setup, the input of all 24 calls grew from 1.11 M to 1.73 M tokens. Web calls are the agent's web search tool calls: of
 all 39, 30 were searches, 2 opened or searched a page and 7 did not say.
 
 | Call              | Calls | Mean input tokens (cached) | Mean output tokens | Mean web calls | Input / output for ten |
