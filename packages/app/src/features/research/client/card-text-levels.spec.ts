@@ -3,13 +3,14 @@
 
 import { describe, expect, it } from 'bun:test'
 import { cardView, levelCard, levels, type LevelParts } from '#tests/factories/card-views'
+import { partAt } from '#tests/setup/card-parts'
 import * as v from 'valibot'
 
 import { cardEn } from '#/lib/i18n/card-en'
 import { cardRu } from '#/lib/i18n/card-ru'
 
 import { cardViewSchema, type CardView } from '../shared/card-view'
-import { cardLayout, type Depth } from './card-panel'
+import type { Depth } from './card-panel'
 import { waitTexts, type TextContext } from './card-text'
 
 const error = { kind: 'error', cause: null, attempts: 1, at: '2026-11-19T06:41:00.000Z' } as const
@@ -28,9 +29,9 @@ function texts(
 	depth: Depth,
 	{ strings, locale }: Pick<TextContext, 'strings' | 'locale'> = english,
 ) {
-	const { panel } = cardLayout(view, depth)
+	const panel = partAt(view, depth)
 
-	return panel.kind === 'wait'
+	return panel?.kind === 'wait'
 		? waitTexts(view, panel, { strings, locale, timeZone: 'UTC', batchTime: '06:30' })
 		: null
 }
@@ -149,15 +150,11 @@ describe('waitTexts', () => {
 		})
 	})
 
-	it('shows the unwritten text for a stored view whose levels have no failure field', () => {
+	it('shows nothing for a stored view whose levels have no failure field', () => {
 		const stored = withLevel()
 		const decoded = v.parse(cardViewSchema, stored)
 
 		expect(decoded.levels[1]).not.toHaveProperty('failure')
-		expect(texts(decoded, 2)).toEqual({
-			title: 'Nuance isn’t written yet',
-			text: 'Deeper asks for it in tonight’s run.',
-			meta: null,
-		})
+		expect(texts(decoded, 2)).toBeNull()
 	})
 })

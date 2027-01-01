@@ -7,9 +7,6 @@ export const cardEn = {
 	private: 'Private',
 	minutesOne: '1 min',
 	minutesOther: '{count} min',
-	levelWaits: 'Waits',
-	levelWriting: 'Being written',
-	depth: 'Depth',
 	draft: 'Draft',
 	unsure: 'Unsure',
 	easy: 'Easy',
@@ -157,9 +154,6 @@ export const cardEn = {
 	levelTonightTitle: '{level} comes tonight',
 	levelTonightText:
 		'Deeper asked for it. It is written in tonight’s run and shown first in tomorrow’s digest.',
-	levelNotWrittenTitle: '{level} isn’t written yet',
-	levelNotWrittenText: 'Deeper asks for it in tonight’s run.',
-	levelAfterTitle: 'Comes after {level}',
 	draftTitle: 'Draft.',
 	draftText: 'Written by the backup engine while the main one was at its limit.',
 	draftRedoText:
@@ -182,7 +176,6 @@ export const cardEn = {
 	writtenBy: 'Written by {engine} · {time}',
 	researchedBy: 'Researched by {engine} · {time}',
 	draftBy: 'Draft by {engine} · {time}',
-	levelNumber: 'Level {level}',
 	partWaits: 'More that you asked for earlier is added here around {time}.',
 	partQueued: 'More that you asked for earlier is next in line.',
 	partWriting: 'More that you asked for earlier is being written now.',

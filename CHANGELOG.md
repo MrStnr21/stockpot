@@ -37,7 +37,7 @@ digest of cards.
   instructions and an engine of its own.
 - One card to read from top to bottom. Technology, comparison and concept cards explain how the thing
   works, with an example, trade-offs, current alternatives where there are any, and how to decide.
-  Cards for words can go further, with **Nuance** and **Practice**.
+  Cards for words can go further: **Deeper** adds **Nuance** and then **Practice** below.
 - Sources on the card when the engine can search. stockpot drops links that do not open, except
   Gemini's search links, which it keeps unchecked. An alternative without a page behind it is marked
   **Not checked**.

@@ -199,10 +199,12 @@ export function cardMarkdown(
 				answer.push(`## ${line(part.title)}`)
 			}
 
-			for (const block of part.card.blocks) {
-				const heading = headingText(context.strings, block.heading)
+			for (const [index, block] of part.card.blocks.entries()) {
+				if (index > 0 || !part.repeatsTitle) {
+					answer.push(`${level} ${headingText(context.strings, block.heading)}`)
+				}
 
-				answer.push(`${level} ${heading}`, ...blockBody(block, context, pagesNote))
+				answer.push(...blockBody(block, context, pagesNote))
 			}
 		}
 	}

@@ -75,7 +75,8 @@ test.describe('a deeper level when every category is deleted', () => {
 	})
 
 	test('says why Practice was not written and offers Try again', async ({ page }) => {
-		await page.getByRole('tab', { name: 'Practice', exact: true }).click()
+		await page.getByRole('button', { name: 'More', exact: true }).click()
+		await page.getByRole('button', { name: 'Deeper', exact: true }).click()
 		await page.getByRole('button', { name: 'Research now', exact: true }).click()
 
 		await expect(page.getByRole('heading', { name: 'Couldn’t write this level' })).toBeVisible({
@@ -91,7 +92,6 @@ test.describe('a deeper level when every category is deleted', () => {
 	})
 
 	test('says why the draft of Nuance was not rewritten', async ({ page }) => {
-		await page.getByRole('tab', { name: 'Nuance', exact: true }).click()
 		await page.getByRole('button', { name: 'Rewrite now', exact: true }).click()
 
 		await expect(

@@ -2,28 +2,28 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 /*
- * What an opened card shows (the Cards boards, DES-3's decisions and WEB-10): the blocks of a written
- * card, or a wait panel that says why there are none yet, the flag and the actions. A word's card has
- * three levels and a switch between them. Any other card is one answer read from top to bottom; the
- * levels written for it before WEB-10 follow the first as further parts. Pure, so every format in every state is checked by a spec; card-text.ts
- * turns the result into words.
+ * What an opened card shows (the Cards boards, DES-3's decisions, WEB-10 and WEB-14): the blocks of a
+ * written card, or a wait panel that says why there are none yet, then its further levels, the flag and
+ * the actions. Every card is read from top to bottom. A word can still be asked for its next level; any
+ * other card is one answer, and only levels written for it before WEB-10 follow. Pure, so every format
+ * in every state is checked by a spec; card-text.ts turns the result into words.
  */
 import type { CardView, JobView } from '../shared/card-view'
 import {
+	answerParts,
 	blocksPanel,
-	cardParts,
 	hasLevels,
 	levelOf,
+	type AnswerPart,
 	type BlocksPanel,
 	type CardFlag,
-	type CardPart,
 	type Depth,
 } from './card-parts'
 import { researchSteps, type ResearchStep } from './card-steps'
 
-export type { AwaitedPart, BlocksPanel, CardFlag, CardPart, Depth } from './card-parts'
+export type { AwaitedPart, BlocksPanel, CardFlag, Depth } from './card-parts'
 
-export const depths = [1, 2, 3] as const satisfies readonly Depth[]
+const depths = [1, 2, 3] as const satisfies readonly Depth[]
 
 /** Why a level shows no blocks, as the wait panel says it. */
 export type WaitReason =
@@ -42,10 +42,6 @@ export type WaitReason =
 	| 'levelResearching'
 	/** A deeper level's last job failed. */
 	| 'levelFailed'
-	/** The next level, which nobody asked for yet. */
-	| 'levelNotWritten'
-	/** A level after one that is not written: it can only come after it. */
-	| 'levelAfter'
 
 export type WaitButton =
 	'researchNow' | 'researchLevel' | 'tryAgain' | 'retryLevel' | 'changeCategory' | 'engineSettings'
@@ -66,14 +62,10 @@ export interface WaitPanel {
 
 export type CardPanel = WaitPanel | BlocksPanel
 
-export type LevelState = 'ready' | 'queued' | 'researching' | 'none'
+/** A word's further level that is not written: on its way, or failed. */
+export type CardPart = AnswerPart | WaitPanel
 
-export interface LevelTab {
-	readonly depth: Depth
-	readonly state: LevelState
-}
-
-export type ActionKey = 'keep' | 'deeper' | 'got'
+export type ActionKey = 'keep' | 'got'
 
 export interface ActionView {
 	readonly key: ActionKey
@@ -84,14 +76,14 @@ export interface ActionView {
 
 export interface CardLayout {
 	readonly panel: CardPanel
-	/** What follows the panel on a card without a depth switch: older levels, written or on their way. */
+	/** What follows the panel: the further levels that are written, on their way or failed. */
 	readonly parts: readonly CardPart[]
 	/** The flag badge next to the status. */
 	readonly flag: CardFlag | null
-	/** A word's depth switch; `null` for other cards and while level 1 is not written or being written. */
-	readonly levels: readonly LevelTab[] | null
-	/** The action bar; only a written level has one. */
+	/** The action bar; only a written card has one. */
 	readonly actions: readonly ActionView[] | null
+	/** Deeper in More: `null` for a card without further levels, and until the first is written. */
+	readonly deeper: { readonly disabled: boolean } | null
 }
 
 /** Level 1 is being written: its note says so, or its job runs. */
@@ -99,22 +91,8 @@ function firstResearching(view: CardView): boolean {
 	return view.note.status === 'researching' || view.levels[0].job?.state === 'researching'
 }
 
-export function levelState(view: CardView, depth: Depth): LevelState {
-	const { card, job } = levelOf(view, depth)
-
-	if (card !== null) {
-		return 'ready'
-	}
-
-	if (job?.state === 'researching' || (depth === 1 && firstResearching(view))) {
-		return 'researching'
-	}
-
-	return job === null ? 'none' : 'queued'
-}
-
 /** The deepest level written, 0 for none. */
-export function deepestWritten(view: CardView): 0 | Depth {
+function deepestWritten(view: CardView): 0 | Depth {
 	return depths.findLast((depth) => levelOf(view, depth).card !== null) ?? 0
 }
 
@@ -172,7 +150,8 @@ function firstLevelWait(view: CardView): WaitPanel {
 	return wait(1, job, { reason: 'new', icon: 'clock', buttons: ['researchNow'] })
 }
 
-function deeperLevelWait(view: CardView, depth: 2 | 3): WaitPanel {
+/** Why a word's further level is not written; `null` when nothing is on its way. */
+function deeperLevelWait(view: CardView, depth: 2 | 3): WaitPanel | null {
 	const level = levelOf(view, depth)
 	const { job } = level
 
@@ -199,67 +178,38 @@ function deeperLevelWait(view: CardView, depth: 2 | 3): WaitPanel {
 		})
 	}
 
-	if (job !== null) {
-		return wait(depth, job, { reason: 'levelTonight', icon: 'clock', buttons: ['researchLevel'] })
-	}
-
-	if (isNext) {
-		return wait(depth, job, {
-			reason: 'levelNotWritten',
-			icon: 'clock',
-			buttons: ['researchLevel'],
-		})
-	}
-
-	return wait(depth, job, { reason: 'levelAfter', icon: 'clock' })
+	return job === null
+		? null
+		: wait(depth, job, { reason: 'levelTonight', icon: 'clock', buttons: ['researchLevel'] })
 }
 
-/** The panel of the picked level: its blocks once written, else why it waits. */
-export function cardPanel(view: CardView, depth: Depth): CardPanel {
-	return (
-		blocksPanel(view, depth) ?? (depth === 1 ? firstLevelWait(view) : deeperLevelWait(view, depth))
-	)
+/** A word's further levels, in order: each written one, and why one that was asked for is not there. */
+function wordParts(view: CardView): CardPart[] {
+	return ([2, 3] as const).flatMap((depth) => {
+		const part = blocksPanel(view, depth) ?? deeperLevelWait(view, depth)
+
+		return part === null ? [] : [part]
+	})
 }
 
-/**
- * The level to show: for a word the one picked, while level 1 has a card or is being written; else
- * level 1.
- */
-export function shownDepth(view: CardView, picked: Depth): Depth {
-	const first = levelState(view, 1)
-
-	return hasLevels(view) && (first === 'ready' || first === 'researching') ? picked : 1
-}
-
-/** Got it is last, under the right thumb. Delete is not among them: it is in More (WEB-14). */
+/** Got it is last, under the right thumb. Delete and Deeper are in More (WEB-14). */
 function cardActions(view: CardView): ActionView[] {
-	const deeper: ActionView = {
-		key: 'deeper',
-		disabled: view.levels[2].card !== null,
-		pressed: false,
-	}
-
 	return [
 		{ key: 'keep', disabled: false, pressed: view.note.isKept },
-		...(hasLevels(view) ? [deeper] : []),
 		{ key: 'got', disabled: view.note.status !== 'ready', pressed: false },
 	]
 }
 
-/** Everything the opened card draws for the picked level, apart from its texts. */
-export function cardLayout(view: CardView, picked: Depth): CardLayout {
-	const depth = shownDepth(view, picked)
-	const panel = cardPanel(view, depth)
-	const first = levelState(view, 1)
-	const hasSwitch = hasLevels(view) && (first === 'ready' || first === 'researching')
+/** Everything the opened card draws, apart from its texts. */
+export function cardLayout(view: CardView): CardLayout {
+	const panel = blocksPanel(view, 1) ?? firstLevelWait(view)
+	const isWritten = panel.kind === 'blocks'
 
 	return {
 		panel,
-		parts: cardParts(view),
-		flag: panel.kind === 'blocks' ? panel.banner : null,
-		levels: hasSwitch
-			? depths.map((level) => ({ depth: level, state: levelState(view, level) }))
-			: null,
-		actions: panel.kind === 'blocks' ? cardActions(view) : null,
+		parts: hasLevels(view) ? wordParts(view) : answerParts(view),
+		flag: isWritten ? panel.banner : null,
+		actions: isWritten ? cardActions(view) : null,
+		deeper: isWritten && hasLevels(view) ? { disabled: view.levels[2].card !== null } : null,
 	}
 }

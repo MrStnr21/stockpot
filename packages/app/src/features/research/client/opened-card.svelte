@@ -117,9 +117,6 @@
 			{statuses}
 			headingLevel={placement === 'page' ? 1 : 2}
 			{busy}
-			onpick={(depth) => {
-				controller.pick(depth)
-			}}
 			onbutton={(control) => {
 				if (control.action === null) {
 					categoryOpen = true
@@ -144,10 +141,14 @@
 			{strings}
 			{canShare}
 			hasAnswer={shared !== null}
+			deeper={controller.layout.deeper}
 			canArchive={canArchive(controller.state.view)}
 			canDelete={controller.layout.actions !== null}
 			disabled={busy}
 			bind:open={moreOpen}
+			ondeeper={() => {
+				run({ kind: 'deeper' })
+			}}
 			onshare={async () => send(shareCard)}
 			oncopy={async () => send(copyCard)}
 			oncategory={() => {

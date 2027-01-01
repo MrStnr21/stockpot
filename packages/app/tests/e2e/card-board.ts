@@ -9,17 +9,12 @@ export interface Frame {
 	readonly title: string
 	/** Texts the board's frame shows, each found on the page. */
 	readonly texts: readonly string[]
-	/** A word has the depth switch; no other card does. */
-	readonly isWord?: true
-	/** The depth tab the frame shows, picked before the check. */
-	readonly tab?: string
 }
 
 export const frames: readonly Frame[] = [
 	{
 		key: '01',
 		title: 'serendipity',
-		isWord: true,
 		texts: ['Translation', 'Hear it on YouGlish', 'Typical mistake'],
 	},
 	{ key: '02', title: 'Bun', texts: ['What it is', 'Why it matters to you', 'Bun documentation'] },
@@ -53,7 +48,6 @@ export const frames: readonly Frame[] = [
 	{
 		key: '12',
 		title: 'to hedge',
-		isWord: true,
 		texts: [
 			'Draft.',
 			'It is rewritten after the limit resets',
@@ -61,7 +55,7 @@ export const frames: readonly Frame[] = [
 		],
 	},
 	{ key: '13', title: 'Hyperstition', texts: ['Not sure.', 'None: no link passed the check.'] },
-	// The board draws a switch here. Since WEB-10 the levels follow each other on one card.
+	// The boards draw a switch from here on. The levels follow each other on one card instead.
 	{
 		key: '14',
 		title: 'Bun runtime',
@@ -81,16 +75,12 @@ export const frames: readonly Frame[] = [
 	{
 		key: '17',
 		title: 'serendipitous',
-		isWord: true,
-		tab: 'Nuance',
-		texts: ['Near synonyms', 'Level 2 · written by Gemini'],
+		texts: ['Translation', 'Nuance', 'Near synonyms', 'Nuance · written by Gemini'],
 	},
 	{
 		key: '18',
 		title: 'happenstance',
-		isWord: true,
-		tab: 'Practice',
-		texts: ['Practice comes tonight', 'Research now'],
+		texts: ['Translation', 'Near synonyms', 'Practice comes tonight', 'Research now'],
 	},
 	// Not on the board, which still draws the shorter cards that an instance keeps from before RES-6.
 	{

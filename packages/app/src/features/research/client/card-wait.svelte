@@ -14,11 +14,13 @@
 	interface Props {
 		panel: Extract<CardPanel, { kind: 'wait' }>
 		screen: WaitScreen
+		/** 4 under the title of a further level. */
+		headingLevel?: 3 | 4
 		disabled: boolean
 		onbutton: (control: WaitControl) => void
 	}
 
-	const { panel, screen, disabled, onbutton }: Props = $props()
+	const { panel, screen, headingLevel = 3, disabled, onbutton }: Props = $props()
 </script>
 
 <div
@@ -34,7 +36,9 @@
 			<Icon name={panel.icon} />
 		{/if}
 	</span>
-	<h3 class="font-read text-title-m wrap-anywhere text-ink">{screen.title}</h3>
+	<svelte:element this={`h${headingLevel}`} class="font-read text-title-m wrap-anywhere text-ink">
+		{screen.title}
+	</svelte:element>
 	{#if screen.text !== null}
 		<p class="max-w-75 font-ui text-body-compact/5.5 text-ink-2">{screen.text}</p>
 	{/if}

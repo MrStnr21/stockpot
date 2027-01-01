@@ -196,18 +196,18 @@ so it cannot be a made-up address.
 ### Depth levels
 
 Only a word has further levels, Nuance and Practice. The first card of every other format is the whole
-answer, so the app shows it as one page without a depth switch and offers no Deeper, in the card, in
-Today or in capture (WEB-10).
+answer, so the app offers no Deeper for it, in the card, in Today or in capture (WEB-10). A card shows
+all its levels on one page, one after the other (WEB-14).
 
-**A word.** "Deeper" on its card queues the next level for the nightly batch, where it runs ahead of
+**A word.** "Deeper", under More on its card, queues the next level for the nightly batch, where it runs ahead of
 that night's research; Research now, or "Deeper now" in capture, runs it at once. A repeat after the card
 was shown queues it the same way (DIG-5). Each level is a separate card; the engine gets the lower levels
 with the call and must not repeat them. A new level makes a read note `ready` again, as it is unread
-(RES-4). When a level's last job failed, its tab explains why, offers **Try again**, and links to Engine
+(RES-4). When a level's last job failed, its section explains why, offers **Try again**, and links to Engine
 settings if no engine is configured. If the engines reject their keys, the job fails at once without
-a retry, and the tab says the engine rejected its key, or that the agent command is not signed in,
+a retry, and the section says the engine rejected its key, or that the agent command is not signed in,
 and links to Engine settings. If every category was deleted, the job fails at once as well, and the
-tab says to add one.
+section says to add one.
 
 **Any other card.** A repeat gets a first card of its own. `POST /api/notes/:id/deeper` answers 409
 `one_level` and queues nothing. Levels 2 and 3 written before WEB-10 stay in the database and

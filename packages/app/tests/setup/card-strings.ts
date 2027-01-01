@@ -65,9 +65,6 @@ export const cardStrings: CardStrings = {
 	levelTonightTitle: '{level} comes tonight',
 	levelTonightText:
 		'Deeper asked for it. It is written in tonight’s run and shown first in tomorrow’s digest.',
-	levelNotWrittenTitle: '{level} isn’t written yet',
-	levelNotWrittenText: 'Deeper asks for it in tonight’s run.',
-	levelAfterTitle: 'Comes after {level}',
 	draftTitle: 'Draft.',
 	draftText: 'Written by the backup engine while the main one was at its limit.',
 	draftRedoText:
@@ -90,7 +87,6 @@ export const cardStrings: CardStrings = {
 	writtenBy: 'Written by {engine} · {time}',
 	researchedBy: 'Researched by {engine} · {time}',
 	draftBy: 'Draft by {engine} · {time}',
-	levelNumber: 'Level {level}',
 	partWaits: 'More that you asked for earlier is added here around {time}.',
 	partQueued: 'More that you asked for earlier is next in line.',
 	partWriting: 'More that you asked for earlier is being written now.',

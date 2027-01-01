@@ -9,8 +9,12 @@
 
 	import type { CardMessages } from '#/lib/i18n/card-en'
 
+	import type { CardLayout } from './card-panel'
+
 	interface Props {
 		strings: CardMessages
+		/** A word's next level; `null` for a card that has none. */
+		deeper: CardLayout['deeper']
 		/** The browser has a share sheet; without one, copying is the way to share. */
 		canShare: boolean
 		/** The card shows an answer that can be shared or copied. */
@@ -19,6 +23,7 @@
 		canArchive: boolean
 		disabled: boolean
 		open: boolean
+		ondeeper: () => void
 		onshare: () => void
 		oncopy: () => void
 		oncategory: () => void
@@ -28,12 +33,14 @@
 
 	let {
 		strings,
+		deeper,
 		canShare,
 		hasAnswer,
 		canDelete,
 		canArchive,
 		disabled,
 		open = $bindable(false),
+		ondeeper,
 		onshare,
 		oncopy,
 		oncategory,
@@ -44,6 +51,20 @@
 
 <Sheet title={strings.more} closeLabel={strings.close} bind:open>
 	<List>
+		{#if deeper !== null}
+			<ListRow
+				title={strings.deeper}
+				disabled={disabled || deeper.disabled}
+				onclick={() => {
+					open = false
+					ondeeper()
+				}}
+			>
+				{#snippet lead()}
+					<Icon name="deeper" />
+				{/snippet}
+			</ListRow>
+		{/if}
 		{#if hasAnswer}
 			{#if canShare}
 				<ListRow

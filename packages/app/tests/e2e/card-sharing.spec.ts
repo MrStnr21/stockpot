@@ -119,7 +119,7 @@ test.describe('sharing and deleting an opened card', () => {
 			expect(Math.min(keep?.height ?? 0, got?.height ?? 0)).toBeGreaterThanOrEqual(44)
 
 			await openCard(page, ids.get('01'))
-			await expect(cardBar(page).getByRole('button')).toHaveText(['Keep', 'Deeper', 'Got it'])
+			await expect(cardBar(page).getByRole('button')).toHaveText(['Keep', 'Got it'])
 			await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0)
 		})
 

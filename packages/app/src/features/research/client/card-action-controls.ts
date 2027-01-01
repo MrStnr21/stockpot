@@ -10,7 +10,7 @@ import type { ActionKey, ActionView, CardLayout } from './card-panel'
 export interface ActionControl {
 	readonly key: ActionKey
 	readonly label: string
-	readonly icon: 'check' | 'deeper' | 'bookmark'
+	readonly icon: 'check' | 'bookmark'
 	readonly tone: 'default' | 'accent'
 	readonly disabled: boolean
 	readonly action: CardAction
@@ -31,17 +31,6 @@ function actionControl(
 				tone: 'accent',
 				disabled,
 				action: { kind: 'got' },
-			}
-		}
-
-		case 'deeper': {
-			return {
-				key,
-				label: strings.deeper,
-				icon: 'deeper',
-				tone: 'default',
-				disabled,
-				action: { kind: 'deeper' },
 			}
 		}
 

@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 The stockpot authors
 
 import { describe, expect, it } from 'bun:test'
-import { cardView, jobView, levelCard, levels } from '#tests/factories/card-views'
+import { cardView, levelCard, levels } from '#tests/factories/card-views'
+import { partAt } from '#tests/setup/card-parts'
 
 import { cardEn } from '#/lib/i18n/card-en'
 import { cardRu } from '#/lib/i18n/card-ru'
@@ -14,7 +15,6 @@ import { cardLayout } from './card-panel'
 import {
 	canArchive,
 	headingText,
-	levelControls,
 	readingTime,
 	senseLine,
 	showsNoSources,
@@ -60,22 +60,9 @@ describe('card screen', () => {
 		]).toEqual(['1 min', '6 min', null])
 	})
 
-	it('names the levels, marks the one shown, and dots the ones on their way', () => {
-		const view = cardView('vocabulary', {
-			note: { status: 'ready' },
-			levels: levels({ card: levelCard('vocabulary', 1) }, { job: jobView() }),
-		})
-
-		expect(levelControls(view, cardLayout(view, 1), cardEn)).toEqual([
-			{ depth: 1, label: 'Card', selected: true, muted: false, dot: null, dotLabel: null },
-			{ depth: 2, label: 'Nuance', selected: false, muted: true, dot: 'queued', dotLabel: 'Waits' },
-			{ depth: 3, label: 'Practice', selected: false, muted: true, dot: null, dotLabel: null },
-		])
-	})
-
 	it('offers Try again and Change category on a failed card', () => {
 		const view = cardView('concept', { note: { status: 'failed' } })
-		const { panel } = cardLayout(view, 1)
+		const { panel } = cardLayout(view)
 		const screen = panel.kind === 'wait' ? waitScreen(view, panel, context) : null
 
 		expect(screen?.buttons).toEqual([
@@ -105,7 +92,7 @@ describe('card screen', () => {
 		} as const
 
 		const view = cardView('concept', { note: { status: 'failed' }, research: { failure } })
-		const { panel } = cardLayout(view, 1)
+		const { panel } = cardLayout(view)
 		const screen = panel.kind === 'wait' ? waitScreen(view, panel, context) : null
 
 		expect(screen?.buttons[1]).toEqual({
@@ -121,7 +108,7 @@ describe('card screen', () => {
 		'keeps %s as an action',
 		(button) => {
 			const view = cardView('concept')
-			const { panel } = cardLayout(view, 1)
+			const { panel } = cardLayout(view)
 
 			const screen =
 				panel.kind === 'wait' ? waitScreen(view, { ...panel, buttons: [button] }, context) : null
@@ -140,8 +127,8 @@ describe('card screen', () => {
 			),
 		})
 
-		const { panel } = cardLayout(view, 3)
-		const screen = panel.kind === 'wait' ? waitScreen(view, panel, context) : null
+		const part = partAt(view, 3)
+		const screen = part?.kind === 'wait' ? waitScreen(view, part, context) : null
 
 		expect(screen?.buttons).toEqual([
 			{
@@ -155,10 +142,10 @@ describe('card screen', () => {
 	})
 
 	it('labels Keep as Kept on a kept note, and waits while an action runs', () => {
-		const kept = cardLayout(ready({ isKept: true }), 1)
+		const kept = cardLayout(ready({ isKept: true }))
 
 		expect(actionControls(kept, cardEn, true).map(({ label, tone }) => `${label} ${tone}`)).toEqual(
-			['Kept accent', 'Deeper default', 'Got it accent'],
+			['Kept accent', 'Got it accent'],
 		)
 		expect(actionControls(kept, cardEn, false).every(({ disabled }) => disabled)).toBe(true)
 	})

@@ -25,14 +25,13 @@ tier is enough to start and offer a free key. [BUG-18](https://github.com/MrStnr
 corrected both in the app; keep the app's text.
 
 The depth switch and **Deeper** are an exception too: since
-[WEB-10](https://github.com/MrStnr21/stockpot/issues/204) only a word's card has them. Any other card is one
-page, so frames 14 and 15 of Cards · 390, and the switch and the button on the other boards, hold for
-English words alone until the canvas is exported again.
+[WEB-10](https://github.com/MrStnr21/stockpot/issues/204) only a word can go deeper, and since
+[WEB-14](https://github.com/MrStnr21/stockpot/issues/258) no card has the switch. A card shows its levels on
+one page, each further one under its title, so do not implement the switch on any board.
 
 The opened card's actions are an exception as well. Since
-[WEB-14](https://github.com/MrStnr21/stockpot/issues/258) its bar reads **Keep**, **Deeper** for a word,
-then **Got it** on the right, and **Delete** is under **More** with **Share** and **Copy as Markdown**.
-The cards on Today keep the boards' order.
+[WEB-14](https://github.com/MrStnr21/stockpot/issues/258) its bar reads **Keep**, then **Got it** on the
+right. **Deeper** for a word, **Share**, **Copy as Markdown** and **Delete** are under **More**. The cards on Today keep the boards' order.
 
 The brand mark is an exception as well: the boards still draw the pot tile, which
 [FEATURE-4](https://github.com/MrStnr21/stockpot/issues/226) replaced with a folded note in an inbox

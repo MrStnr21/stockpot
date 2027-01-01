@@ -3,8 +3,9 @@
 
 import { describe, expect, it } from 'bun:test'
 import { cardView, jobView, levelCard, levels, type LevelParts } from '#tests/factories/card-views'
+import { partAt } from '#tests/setup/card-parts'
 
-import { cardLayout, type CardLayout } from './card-panel'
+import { cardLayout } from './card-panel'
 import { researchSteps } from './card-steps'
 
 const progress = { step: 'searching', questions: 5, searched: 2, pages: 14 } as const
@@ -17,29 +18,13 @@ function withLevels(...given: LevelParts[]) {
 	return cardView('vocabulary', { note: { status: 'read' }, levels: levels(...given) })
 }
 
-/** A technology card with these levels, whatever level was picked. */
+/** A technology card with these levels. */
 function answer(...given: LevelParts[]) {
-	return cardLayout(
-		cardView('technology', { note: { status: 'read' }, levels: levels(...given) }),
-		3,
-	)
+	return cardLayout(cardView('technology', { note: { status: 'read' }, levels: levels(...given) }))
 }
 
 function ideaAt(step: 'planning' | 'searching' | 'writing') {
 	return cardView('report', { research: { progress: { ...progress, step } } })
-}
-
-/** What a level shows, apart from its blocks. */
-function summary(layout: CardLayout) {
-	const { panel } = layout
-
-	return {
-		panel: panel.kind === 'wait' ? panel.reason : 'blocks',
-		flag: layout.flag,
-		buttons: panel.kind === 'wait' ? panel.buttons : [],
-		levels: layout.levels?.map(({ state }) => state) ?? null,
-		actions: layout.actions?.map(({ key }) => key) ?? null,
-	}
 }
 
 describe('card panel levels', () => {
@@ -53,14 +38,28 @@ describe('card panel levels', () => {
 			at: '2026-11-19T06:41:00Z',
 		} as const
 
-		it('shows a written level 2 with its own flag', () => {
+		it('shows every written level in order, each with its own flag', () => {
 			const second = levelCard('vocabulary', 2, { isUncertain: true })
-			const view = withLevels(first, { card: second })
+			const third = levelCard('vocabulary', 3)
+			const layout = cardLayout(withLevels(first, { card: second }, { card: third }))
 
-			expect(summary(cardLayout(view, 2))).toMatchObject({
-				panel: 'blocks',
-				flag: 'unsure',
-				levels: ['ready', 'ready', 'none'],
+			expect(layout).toMatchObject({
+				panel: { kind: 'blocks', depth: 1, card: first.card },
+				flag: null,
+			})
+			expect(layout.parts).toMatchObject([
+				{ kind: 'blocks', depth: 2, card: second, banner: 'unsure' },
+				{ kind: 'blocks', depth: 3, card: third, banner: null },
+			])
+		})
+
+		it('keeps the written levels of a word whose first card is missing', () => {
+			const second = levelCard('vocabulary', 2)
+
+			expect(cardLayout(withLevels({}, { card: second }))).toMatchObject({
+				panel: { kind: 'wait', reason: 'new' },
+				parts: [{ kind: 'blocks', depth: 2, card: second }],
+				deeper: null,
 			})
 		})
 
@@ -71,7 +70,7 @@ describe('card panel levels', () => {
 				const redoFailure = { ...failure, kind: 'auth', engine: 'gemini' } as const
 				const view = withLevels(first, { card, failure: redoFailure })
 
-				expect(cardLayout(view, 2).panel).toMatchObject({
+				expect(partAt(view, 2)).toMatchObject({
 					kind: 'blocks',
 					redoFailure: isDraft ? redoFailure : null,
 				})
@@ -82,7 +81,7 @@ describe('card panel levels', () => {
 			const signedOut = { ...failure, kind: 'auth', engine: 'agent-command' } as const
 			const view = withLevels(first, { failure: signedOut })
 
-			expect(cardLayout(view, 2).panel).toMatchObject({
+			expect(partAt(view, 2)).toMatchObject({
 				reason: 'levelFailed',
 				buttons: ['retryLevel', 'engineSettings'],
 			})
@@ -94,41 +93,31 @@ describe('card panel levels', () => {
 				job: jobView(),
 				reason: 'levelTonight',
 				buttons: ['researchLevel'],
-				state: 'queued',
 			},
 			{
 				name: 'waits in the queue',
 				job: askedNow,
 				reason: 'levelQueued',
 				buttons: [],
-				state: 'queued',
 			},
 			{
 				name: 'is being written',
 				job: writing,
 				reason: 'levelResearching',
 				buttons: [],
-				state: 'researching',
 			},
-		] as const)('$name', ({ job, reason, buttons, state }) => {
-			const layout = cardLayout(withLevels(first, { job }), 2)
+		] as const)('$name', ({ job, reason, buttons }) => {
+			const view = withLevels(first, { job })
 
-			expect(summary(layout)).toMatchObject({
-				panel: reason,
-				buttons,
-				levels: ['ready', state, 'none'],
-				actions: null,
-			})
+			expect(partAt(view, 2)).toMatchObject({ kind: 'wait', reason, buttons })
+			expect(cardLayout(view).actions?.map(({ key }) => key)).toEqual(['keep', 'got'])
 		})
 
-		it('offers the next level with Research now, and the one after it with nothing', () => {
+		it('shows nothing for a level that nobody asked for, and can be asked for it', () => {
 			const view = withLevels(first)
 
 			expect(view.levels[1]).not.toHaveProperty('failure')
-			expect([summary(cardLayout(view, 2)), summary(cardLayout(view, 3))]).toMatchObject([
-				{ panel: 'levelNotWritten', buttons: ['researchLevel'] },
-				{ panel: 'levelAfter', buttons: [] },
-			])
+			expect(cardLayout(view)).toMatchObject({ parts: [], deeper: { disabled: false } })
 		})
 
 		it.each([
@@ -136,10 +125,9 @@ describe('card panel levels', () => {
 			{ kind: 'error', cause: 'no_engine', buttons: ['retryLevel', 'engineSettings'] },
 			{ kind: 'auth', cause: null, buttons: ['retryLevel', 'engineSettings'] },
 		] as const)('shows the $kind failure with cause $cause', ({ kind, cause, buttons }) => {
-			const layout = cardLayout(withLevels(first, { failure: { ...failure, kind, cause } }), 2)
+			const part = partAt(withLevels(first, { failure: { ...failure, kind, cause } }), 2)
 
-			expect(layout.panel).toMatchObject({ reason: 'levelFailed', tone: 'danger', buttons })
-			expect(layout.levels?.[1].state).toBe('none')
+			expect(part).toMatchObject({ reason: 'levelFailed', tone: 'danger', buttons })
 		})
 
 		it.each([
@@ -147,12 +135,12 @@ describe('card panel levels', () => {
 			{ job: askedNow, reason: 'levelQueued', buttons: [] },
 			{ job: writing, reason: 'levelResearching', buttons: [] },
 		])('shows $reason when the next level has a job and a failure', ({ job, reason, buttons }) => {
-			const layout = cardLayout(
+			const part = partAt(
 				withLevels(first, { job, failure: { ...failure, cause: 'no_engine' } }),
 				2,
 			)
 
-			expect(layout.panel).toMatchObject({ reason, buttons })
+			expect(part).toMatchObject({ reason, buttons })
 		})
 
 		it.each([
@@ -161,45 +149,42 @@ describe('card panel levels', () => {
 		])(
 			'shows $reason when the next level has a job and a rejected key',
 			({ job, reason, buttons }) => {
-				const layout = cardLayout(
-					withLevels(first, { job, failure: { ...failure, kind: 'auth' } }),
-					2,
-				)
+				const part = partAt(withLevels(first, { job, failure: { ...failure, kind: 'auth' } }), 2)
 
-				expect(layout.panel).toMatchObject({ reason, buttons })
+				expect(part).toMatchObject({ reason, buttons })
 			},
 		)
 
 		it('shows a nightly job on level 3 while level 2 is unwritten', () => {
 			const view = withLevels(first, {}, { job: jobView(), failure })
 
-			expect(cardLayout(view, 3).panel).toMatchObject({
+			expect(partAt(view, 3)).toMatchObject({
 				reason: 'levelTonight',
 				buttons: ['researchLevel'],
 			})
 		})
 
-		it('keeps level 3 waiting for level 2 while it is unwritten', () => {
+		it('leaves out a failed level 3 while level 2 is unwritten', () => {
 			const view = withLevels(first, {}, { failure })
 
-			expect(cardLayout(view, 3).panel).toMatchObject({ reason: 'levelAfter', buttons: [] })
+			expect(cardLayout(view).parts).toEqual([])
 		})
 	})
 
-	describe('a card without a depth switch', () => {
+	describe('a card that is one whole answer', () => {
 		const first = { card: levelCard('technology', 1) }
 		const second = { card: levelCard('technology', 2, { isUncertain: true }) }
 		const third = { card: levelCard('technology', 3) }
 
-		it('shows every level written before in order, whatever level was picked', () => {
-			const { panel, parts, flag, levels: tabs, actions } = answer(first, second, third)
+		it('shows every level written before, one after the other', () => {
+			const { panel, parts, flag, deeper, actions } = answer(first, second, third)
 
 			expect(panel).toMatchObject({ kind: 'blocks', depth: 1, card: first.card })
 			expect(parts).toMatchObject([
 				{ kind: 'blocks', depth: 2, card: second.card, banner: 'unsure', canGoDeeper: false },
 				{ kind: 'blocks', depth: 3, card: third.card, banner: null },
 			])
-			expect([flag, tabs]).toEqual([null, null])
+			expect([flag, deeper]).toEqual([null, null])
 			expect(actions?.map(({ key }) => key)).toEqual(['keep', 'got'])
 		})
 

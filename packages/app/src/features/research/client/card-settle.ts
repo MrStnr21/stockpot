@@ -9,7 +9,6 @@
 import type { CardView } from '../shared/card-view'
 import type { ActionOutcome } from './card-actions'
 import type { CardApi, CardResult } from './card-api'
-import type { Depth } from './card-panel'
 import type { CardStrings } from './card-text'
 
 /** The card's state after an action that took it off the screen. */
@@ -20,8 +19,6 @@ export type GoneState =
 export interface Settlement {
 	/** The state the card takes instead of a fetched card. */
 	readonly state: GoneState | null
-	/** The level to show after the card is fetched again. */
-	readonly depth: Depth | null
 	readonly toast: { readonly title: string; readonly tone: 'default' | 'error' } | null
 	/** A list on the page loads again. */
 	readonly notesChanged: boolean
@@ -30,7 +27,6 @@ export interface Settlement {
 
 const nothing: Settlement = {
 	state: null,
-	depth: null,
 	toast: null,
 	notesChanged: false,
 	signIn: false,
@@ -56,7 +52,6 @@ export function settlement(
 			return onScreen
 				? {
 						...nothing,
-						depth: outcome.depth,
 						toast: outcome.toast === null ? null : { title: outcome.toast, tone: 'default' },
 						notesChanged: true,
 					}

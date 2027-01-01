@@ -4,13 +4,16 @@
 /* What a card draws one after the other: each written level with its banner, and the card's close. */
 import type { CardSource, CardView, LevelCard } from '../shared/card-view'
 import { bannerTexts, type BannerTexts } from './card-banner'
-import type { BlocksPanel, CardLayout } from './card-panel'
+import type { BlocksPanel, CardLayout, WaitPanel } from './card-panel'
 import {
+	headingText,
 	sourceLinks,
 	waitControl,
+	waitScreen,
 	type ScreenContext,
 	type SourceLink,
 	type WaitControl,
+	type WaitScreen,
 } from './card-screen'
 import { awaitedText, levelName, metaLine } from './card-text'
 
@@ -53,12 +56,22 @@ export type PartScreen =
 			readonly kind: 'blocks'
 			readonly depth: BlocksPanel['depth']
 			readonly title: string | null
+			/** Whether the first block says the title again, as Nuance does: then it goes without its heading. */
+			readonly repeatsTitle: boolean
 			readonly banner: BannerScreen | null
 			readonly card: LevelCard
 	  }
 	| { readonly kind: 'awaited'; readonly depth: BlocksPanel['depth']; readonly text: string }
+	/** A word's level that was asked for and is not written. */
+	| {
+			readonly kind: 'wait'
+			readonly depth: BlocksPanel['depth']
+			readonly title: string
+			readonly panel: WaitPanel
+			readonly screen: WaitScreen
+	  }
 
-/** What the card draws one after the other: the level shown, then a card's older further levels. */
+/** What the card draws one after the other: the first level, then the further ones. */
 export function partScreens(
 	view: CardView,
 	{ panel, parts }: CardLayout,
@@ -71,12 +84,22 @@ export function partScreens(
 			return { kind: 'awaited', depth: part.depth, text: awaitedText(part, context) }
 		}
 
-		const isFurther = part !== panel
+		const name = levelName(context.strings, view.levelSet, part.depth)
+
+		if (part.kind === 'wait') {
+			const screen = waitScreen(view, part, context)
+
+			return { kind: 'wait', depth: part.depth, title: name, panel: part, screen }
+		}
+
+		const heading = part.card.blocks?.at(0)?.heading
+		const title = part === panel ? null : name
 
 		return {
 			kind: 'blocks',
 			depth: part.depth,
-			title: isFurther ? levelName(context.strings, view.levelSet, part.depth) : null,
+			title,
+			repeatsTitle: heading !== undefined && headingText(context.strings, heading) === title,
 			banner: bannerScreen(part, context),
 			card: part.card,
 		}

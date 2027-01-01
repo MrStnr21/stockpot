@@ -9,9 +9,6 @@ export const cardRu: CardMessages = {
 	private: 'Личное',
 	minutesOne: '1 мин',
 	minutesOther: '{count} мин',
-	levelWaits: 'Ждёт',
-	levelWriting: 'Пишется',
-	depth: 'Глубина',
 	draft: 'Черновик',
 	unsure: 'Не уверен',
 	easy: 'Лёгкое',
@@ -161,9 +158,6 @@ export const cardRu: CardMessages = {
 	levelTonightTitle: '{level} — сегодня ночью',
 	levelTonightText:
 		'Запрошено кнопкой «Глубже». Напишется в ночном прогоне и первым придёт в завтрашнем дайджесте.',
-	levelNotWrittenTitle: '{level} ещё не написано',
-	levelNotWrittenText: '«Глубже» запросит это в ночном прогоне.',
-	levelAfterTitle: 'Появится после уровня «{level}»',
 	draftTitle: 'Черновик.',
 	draftText: 'Написан запасным движком, пока основной упёрся в лимит.',
 	draftRedoText:
@@ -187,7 +181,6 @@ export const cardRu: CardMessages = {
 	writtenBy: 'Написал {engine} · {time}',
 	researchedBy: 'Исследовал {engine} · {time}',
 	draftBy: 'Черновик: {engine} · {time}',
-	levelNumber: 'Уровень {level}',
 	partWaits: 'Запрошенное раньше продолжение появится здесь примерно в {time}.',
 	partQueued: 'Запрошенное раньше продолжение следующее в очереди.',
 	partWriting: 'Запрошенное раньше продолжение сейчас пишется.',

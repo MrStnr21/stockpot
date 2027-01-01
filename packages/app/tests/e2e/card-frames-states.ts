@@ -170,6 +170,29 @@ export const stateFrames: readonly SeedNote[] = [
 		],
 		jobs: [{ kind: 'deeper', depth: 3, status: 'queued', priority: 'batch', runIn: 600 }],
 	},
+	// Not on the board: a word with every level, as an instance keeps them from when they had tabs.
+	{
+		key: '19',
+		format: 'vocabulary',
+		text: 'serendipitously',
+		context: 'A travel essay',
+		status: 'ready',
+		cards: [
+			{ depth: 1, body: englishCard, language: 'ru' },
+			{ depth: 2, body: englishNuance, language: 'ru' },
+			{
+				depth: 3,
+				language: 'ru',
+				body: {
+					exercises: [
+						{ prompt: 'Name a lucky find in one word.', answer: 'Serendipity.' },
+						{ prompt: 'Translate: чистая случайность.', answer: 'Pure serendipity.' },
+						{ prompt: 'Is a missed train serendipity?', answer: 'Only if it led to a find.' },
+					],
+				},
+			},
+		],
+	},
 	{
 		key: 'private',
 		format: 'vocabulary',
