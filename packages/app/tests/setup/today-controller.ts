@@ -24,6 +24,7 @@ export const todayItemFactory = Factory.define<TodayItem>(({ sequence }) => ({
 	action: null,
 	actedBy: null,
 	deeperLevel: null,
+	isDeleted: false,
 }))
 
 export function todayView(items: TodayView['items']): TodayView {

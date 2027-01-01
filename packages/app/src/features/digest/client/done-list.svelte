@@ -42,7 +42,7 @@
 			>
 				<Icon name={icons[item.action]} size={16} class="shrink-0 text-accent-ink" />
 				<!-- A deleted note has no page. While an action is being saved, leaving could cancel it. -->
-				{#if item.action === 'dismissed' || busy}
+				{#if item.isDeleted || busy}
 					<span class="min-w-0 flex-1 truncate font-ui text-body-compact font-semibold">
 						{item.card.title}
 					</span>

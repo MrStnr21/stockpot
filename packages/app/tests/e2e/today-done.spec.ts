@@ -103,5 +103,15 @@ test.describe('Done today', () => {
 			await attach(page, '1440-done-row-focus')
 			await page.keyboard.press('Enter')
 		})
+
+		// Deleted from its own page, the note keeps its Got it row, which must not lead to a 404.
+		await link.click()
+		await page.getByRole('button', { name: 'More' }).click()
+		await page.getByRole('button', { name: 'Delete' }).click()
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+		await expect(page.getByRole('heading', { name: 'Note deleted' })).toBeVisible()
+		await page.goBack()
+		await expect(doneRow(page, 'Bun').getByText('Got it', { exact: true })).toBeVisible()
+		await expect(link).toHaveCount(0)
 	})
 })

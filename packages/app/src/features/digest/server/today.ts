@@ -178,6 +178,7 @@ function itemOf(
 		action,
 		actedBy: action === null ? null : source,
 		deeperLevel: action === 'deeper' ? deeperLevel : null,
+		isDeleted: row.deletedAt !== null,
 	}
 }
 

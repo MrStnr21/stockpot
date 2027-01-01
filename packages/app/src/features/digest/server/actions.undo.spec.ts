@@ -63,6 +63,7 @@ describe('undoItem', () => {
 					action: action ?? elsewhere,
 					actedBy: action === null ? null : 'today',
 					deeperLevel: null,
+					isDeleted: false,
 				}
 			},
 		}
