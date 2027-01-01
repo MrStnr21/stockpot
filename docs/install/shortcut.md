@@ -33,7 +33,9 @@ capture. To switch to another address later, pair again from there.
   tap **Add to stockpot** and a suggested category. The note gets both the selection and the page
   URL. In Safari’s Compact layout, the page’s **Share** is behind the **⋯** button, which adds a
   tap. **Share…** in the menu over the selected text sends only the text, without the URL.
-  [Apple’s share sheet guide](https://support.apple.com/guide/shortcuts/apd163eb9f95/ios)
+  Chrome sends one or the other: **Share** in the menu over the selected text gives the text without
+  the URL, and the browser’s own **Share** gives the page URL without the selection. Use Safari when
+  you want both in one note. [Apple’s share sheet guide](https://support.apple.com/guide/shortcuts/apd163eb9f95/ios)
 - **Siri.** Say “Add to stockpot.” With no shared input, the Shortcut asks “What’s the word,
   term or idea?” Dictate or type it, then pick a category when the menu appears.
 - **Action button.** On an iPhone with an Action button, open **Settings › Action Button** and
