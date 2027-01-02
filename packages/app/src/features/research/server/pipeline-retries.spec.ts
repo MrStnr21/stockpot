@@ -3,6 +3,7 @@
 
 import { drainMicrotasks } from 'bun:jsc'
 import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test'
+import { categoryRowFactory } from '#tests/factories/categories'
 import { jobRowFactory } from '#tests/factories/jobs'
 import { noteRowFactory } from '#tests/factories/notes'
 import { configuredSettingsFactory } from '#tests/factories/settings'
@@ -151,6 +152,63 @@ describe('research retries', () => {
 		])
 	})
 
+	function timeOut() {
+		harness.gemini.failure = new EngineError(
+			{ kind: 'timeout', afterMs: 900_000 },
+			'No answer in time',
+		)
+	}
+
+	async function runEveryRetry() {
+		await advanceBy(harness.runner, 30_000)
+		await advanceBy(harness.runner, 60_000)
+	}
+
+	describe('when the research of an idea times out', () => {
+		let noteId: number
+
+		beforeEach(async () => {
+			const { db } = harness
+			const category = await categoryRowFactory.transient({ db }).create({ format: 'report' })
+			const note = await noteRowFactory.transient({ db }).create({ categoryId: category.id })
+
+			noteId = note.id
+		})
+
+		function view() {
+			return readCardView(harness.db, createProgressBoard(), { noteId, now: new Date() })
+		}
+
+		it('retries twice, then says it timed out and saves no card', async () => {
+			timeOut()
+			await harness.research([noteId])
+			expect(harness.statusOf(noteId)).toBe('queued')
+			await runEveryRetry()
+
+			expect(harness.gemini.calls).toHaveLength(3)
+			expect(harness.openAi.calls).toEqual([])
+			expect(harness.cardsOf(noteId)).toEqual([])
+			expect(view()).toMatchObject({
+				note: { status: 'failed' },
+				research: { failure: { kind: 'timeout', attempts: 3 } },
+			})
+		})
+
+		it('keeps the saved report when a deeper level times out', async () => {
+			await harness.research([noteId])
+			const report = harness.cardsOf(noteId)
+			expect(report).toHaveLength(1)
+
+			timeOut()
+			await harness.deepen(noteId, 2)
+			await runEveryRetry()
+
+			expect(harness.cardsOf(noteId)).toEqual(report)
+			expect(harness.statusOf(noteId)).toBe('ready')
+			expect(view()?.levels[1].failure).toMatchObject({ kind: 'timeout', attempts: 3 })
+		})
+	})
+
 	it('fails the note when a restart interrupted the last attempt', async () => {
 		const { db, runner } = harness
 		const note = await noteRowFactory.transient({ db }).create({ status: 'researching' })
@@ -200,6 +258,13 @@ describe('research retries', () => {
 
 			expect(jobRows(harness.db)).toMatchObject([{ status: 'failed', attempts: 3 }])
 			expect(harness.statusOf(note.id)).toBe('failed')
+
+			const view = readCardView(harness.db, createProgressBoard(), {
+				noteId: note.id,
+				now: new Date(),
+			})
+
+			expect(view?.research.failure).toMatchObject({ kind: 'timeout', attempts: 3 })
 			releaseAnswer()
 			expect(harness.cardsOf(note.id)).toEqual([])
 			expect(harness.statusOf(note.id)).toBe('failed')

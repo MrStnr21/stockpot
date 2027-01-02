@@ -45,7 +45,7 @@ ${printAnswer}`,
 		'printf \'%s\' \'{"error":{"kind":"rate_limited","resets_at":null}}\'; exit 1',
 	'login.sh': 'printf \'%s\' \'{"error":{"kind":"auth"}}\'; exit 1',
 	'crash.sh': 'pwd > "$1/cwd"; echo \'out of memory\' >&2; exit 3',
-	'hang.sh': 'pwd > "$1/cwd"; echo $$ > "$1/pid"; exec sleep 30',
+	'hang.sh': 'printf "{"; pwd > "$1/cwd"; echo $$ > "$1/pid"; exec sleep 30',
 	'slow.sh': `echo start >> "$1/log"; sleep 0.1; echo end >> "$1/log"; ${printAnswer}`,
 }
 
@@ -229,7 +229,7 @@ describe('agent-cli', () => {
 			expect(await isRunDirectoryLeft()).toBe(false)
 		})
 
-		describe('with an agent that hangs', () => {
+		describe('with an agent that hangs part of the way through its answer', () => {
 			let error: Error
 
 			beforeEach(async () => {

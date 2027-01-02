@@ -735,6 +735,11 @@ limit or a login failure with an `error` object on stdout, with any exit status:
 | exits with 0 and prints no JSON, or JSON that breaks the format     | `invalid`                                                                   |
 | does not exit within the timeout                                    | `timeout`                                                                   |
 
+A run stopped at its timeout keeps nothing it printed: the contract has one answer, at the end, and no
+partial one. If the job keeps timing out, it makes three attempts in total, then the card says that the
+engine timed out. Cards already saved stay as they are. Only Gemini's
+[idea reports](#the-gemini-engine) can end early with part of the research.
+
 ### Example
 
 A template that passes the tier and the schema file to a script, with the prompt on stdin:
