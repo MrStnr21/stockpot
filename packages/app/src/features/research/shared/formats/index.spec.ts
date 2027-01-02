@@ -82,6 +82,18 @@ describe('formats', () => {
 			},
 		)
 
+		it('asks for the full form of a name only in the first cards it was measured on', () => {
+			const asked = cases.filter(([id, depth]) =>
+				cardFormat(id, depth).instructions.includes('A short form that is a name counts'),
+			)
+
+			expect(asked).toEqual([
+				['technology', 1],
+				['comparison', 1],
+				['concept', 1],
+			])
+		})
+
 		it('asks for a word as prompt version 3 did', () => {
 			expect(cardFormat('vocabulary', 1).instructions).toMatchSnapshot()
 		})
