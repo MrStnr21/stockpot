@@ -65,6 +65,12 @@ Through the app, with one large model at medium effort (2026-12-31):
 - the nightly queue was not run. One at a time, ten cards at the mean of 58 s would need about 10 min, within
   budget, and ten ideas at 106 s about 18 min, over it.
 
+With prompt version 6 and the same model and effort (2027-01-02), counting only the engine call:
+
+- the same kinds of card had a p50 of 61.9 s (n = 24) and **miss the budget**, against 57.8 s for version 5 in the same
+  run; 16 of the 24 took over 60 s, the slowest 83.7 s. The owner accepted this for
+  [better explained abbreviations](../packages/app/evals/references/README.md#first-cards-prompt-version-6); the budget stays.
+
 Before that, on another model and other notes (2026-12-22):
 
 - the shorter cards of the time, levels 1 and 2, had a p50 of 23.3 s (n = 9) and the slowest idea report took

@@ -87,6 +87,7 @@ export const answerLevel = {
 	instructions: [
 		'This is the first card about the term, and the only one most readers open, so it has to be a complete answer that still reads in about four minutes: 400 to 550 words in all, code and sources apart. That is a limit, not a goal: keep the facts that help the reader decide and leave the rest for the deeper cards.',
 		answerRules,
+		'A short form that is a name counts as an abbreviation too: of a type, an algorithm, a benchmark, a unit, a service or a group. Wherever it first appears, in a list item or the name of an option as well, give its full form or use plain words instead of it: saying only what it does is not enough. When its makers give it no full form, say what it is.',
 		'Explain before you compare: what it is and what sets it apart, how it works, one worked example, where it is used, what it costs, the current alternatives, and how to decide.',
 		alternativesRules('alternatives'),
 		'Four to seven pages are usually enough for the whole answer; open several at once when you can.',

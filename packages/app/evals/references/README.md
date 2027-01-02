@@ -187,6 +187,45 @@ twelve reports without knowing which side they came from; the owner scored none.
 The sample is small, so the gain in accuracy may be chance. Reports are still over 900 words, and two of six still had
 a wrong detail. `digest-app` has no reference, so it was scored without must-holds.
 
+### First cards, prompt version 6
+
+On 2027-01-02 the first `technology`, `comparison` and `concept` cards got one more paragraph: a short form that is a
+name, such as that of a service or an algorithm, has to be spelled out or replaced by plain words as well. Cards
+already spelled out terms such as WAL and RAG, but left DORA, SQS and GiB as they were, mostly in list items
+and the names of options. No schema and no other format changed.
+
+Twelve public notes ran twice on each side, old and new wording in turn, with the same command, model, effort and tools:
+the eight here that are not ideas or words, and `kafka`, `webtransport`, `rolldown` and `chestertons-fence` from the
+[public set](../notes.jsonl), which were not used to write the wording. Two judges, fresh agents for each run, scored the
+unlabelled pairs; the owner scored none. The four extra notes have no reference, so they were scored without must-holds.
+
+| Measure, 24 cards each                        | Version 5 | Version 6 |
+| --------------------------------------------- | --------- | --------- |
+| Plain terms at 2                              | 12        | 19        |
+| Short forms that should have been spelled out | 24        | 4         |
+| Plain terms on the four extra notes, of 16    | 10        | 13        |
+| Accuracy at 2, and the pass rule met          | 18        | 21        |
+| Alternatives at 2, every page opened          | 24        | 24        |
+| No repetition, total of 48                    | 38        | 37        |
+| Cards with a failed automatic check           | 0         | 1         |
+| Mean words                                    | 658       | 657       |
+| Engine time, p50 (budget: under 60 s)         | 57.8 s    | 61.9 s    |
+| Cards over 60 s                               | 10        | 16        |
+
+**It misses the latency budget.** A card took 5.3 s longer on average and was the slower one in 16 of 24 pairs, with more
+output and often one more round of fetching. Twelve notes are few: resampled by note, the 95% interval runs from about
+−0.2 to 11 s. The first run missed the limit set beforehand, and the second was added to rule out chance. Together they
+missed it too, and the one failed link check broke a second condition, so the rule rejected the wording. The owner then
+accepted this cost for this gain on 2027-01-02. The budget itself is unchanged.
+
+**A shorter wording was dropped.** Run once on the twelve notes, it had a p50 of 53.9 s, but
+left seven short forms unexplained by its author's count, over the limit of four set beforehand. No judge scored it.
+
+**What is still missed.** Three of the 24 cards have a wrong or overstated detail (18 to 21 may be chance), and four short
+forms were left: SQS, TRL, UDP and TCP. The judges called two additions clutter, such as "QUIC (a name, not an abbreviation)".
+Cards are still longer than 550 words. The failed check is a page at Uber that answered 406. Idea reports, `brief`, Russian
+cards and other engines were not measured, and the vocabulary controls were not run again, because their prompt did not change.
+
 ### A second engine
 
 The first version of the new prompts was measured on the Codex setup from
