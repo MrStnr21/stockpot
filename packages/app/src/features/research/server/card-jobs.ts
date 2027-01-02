@@ -102,8 +102,15 @@ export interface CardFailure {
 	readonly engine: string | null
 }
 
-/** The kind in "The engine failed: <kind>" (research/server/engine-call.ts); anything else is `error`. */
+/**
+ * The kind in "The engine failed: <kind>" (research/server/engine-call.ts), or `timeout` for a run
+ * the worker stopped at the job's own limit (server/jobs/worker.ts); anything else is `error`.
+ */
 export function failureKind(lastError: string | null): FailureKind {
+	if (/^Timed out after [\d.]+ s$/u.test(lastError ?? '')) {
+		return 'timeout'
+	}
+
 	const kind = /^The engine failed: (?<kind>\w+)$/u.exec(lastError ?? '')?.groups?.kind
 
 	return failureKinds.find((known) => known === kind) ?? 'error'
