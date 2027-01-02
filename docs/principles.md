@@ -58,6 +58,13 @@ large model at medium effort (2026-12-24):
   took over 60 s, the slowest 82.0 s. With two `vocabulary` cards the p50 was 54.3 s (n = 10);
 - the two idea reports took 106.1 s and 114.7 s, within budget.
 
+Through the app, with one large model at medium effort (2026-12-31):
+
+- the same kinds of card had a p50 of 56.2 s (n = 14), within budget; 7 of the 14 took over 60 s, the slowest 75.8 s;
+- the slowest idea report took 113.2 s (n = 6), within budget;
+- the nightly queue was not run. One at a time, ten cards at the mean of 58 s would need about 10 min, within
+  budget, and ten ideas at 106 s about 18 min, over it.
+
 Before that, on another model and other notes (2026-12-22):
 
 - the shorter cards of the time, levels 1 and 2, had a p50 of 23.3 s (n = 9) and the slowest idea report took
