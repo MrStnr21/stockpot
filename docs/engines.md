@@ -789,8 +789,9 @@ measurement to report.
 
 **The card and report times in this table are historical.** ENG-7
 ([#20](https://github.com/MrStnr21/stockpot/issues/20)) took them before
-[#216](https://github.com/MrStnr21/stockpot/pull/216) made the first card a full answer. For the cards
-stockpot writes now, see [First cards since the richer format](#first-cards-since-the-richer-format).
+[#216](https://github.com/MrStnr21/stockpot/pull/216) made the first card a full answer. For later
+measurements, see [First cards since the richer format](#first-cards-since-the-richer-format) and
+[The full public set](#the-full-public-set).
 
 | Measure                          | Agent command, 2026-12-22                     | Gemini free tier, 2026-11-19                                   | GLM, OpenAI-compatible |
 | -------------------------------- | --------------------------------------------- | -------------------------------------------------------------- | ---------------------- |
@@ -912,13 +913,55 @@ that would have left no partial report to keep. No recorded run has reached the 
 
 [report-v5]: ../packages/app/evals/references/README.md#idea-reports-prompt-version-5
 
-**Not measured with the richer format:** Gemini, an OpenAI-compatible engine, Russian cards, `brief`, private notes and level 2.
+**Not measured with the richer format:** Gemini, an OpenAI-compatible engine, Russian cards and level 2.
+
+### The full public set
+
+One run on 2027-01-02, 09:34–10:01 UTC, asked all 27 [public notes](../packages/app/evals/notes.jsonl) for a suggestion
+and a first card: 54 calls on commit `33ff57f`, prompt version 5, with English cards. The agent was Codex CLI
+0.172.0 on a subscription login with `gpt-6.2-sol`, at low effort for `fast`, medium for `standard` and high for
+`deep`. It had web search and a read-only shell that it never used. It also loads the global instructions its owner
+keeps on that machine, as the app's own calls do. Nothing was run again. All 54 calls answered, with no timeout,
+usage limit or login error.
+
+**These numbers describe prompt version 5.** [#271](https://github.com/MrStnr21/stockpot/pull/271) has since merged
+version 6, which adds a rule on abbreviations to the first `technology`, `comparison` and `concept` cards. Version 6 was
+[measured on another model only](../packages/app/evals/references/README.md#first-cards-prompt-version-6), where those
+cards took longer, so their times and scores here may not hold for it. The other formats' instructions did not change.
+
+| Format       | Cards | p50     | Slowest | Over 60 s | Accurate, mean | Clear, mean |
+| ------------ | ----- | ------- | ------- | --------- | -------------- | ----------- |
+| `vocabulary` | 5     | 10.0 s  | 10.9 s  | 0         | 5.0            | 4.6         |
+| `technology` | 9     | 57.5 s  | 69.8 s  | 2         | 5.0            | 4.9         |
+| `comparison` | 2     | 55.7 s  | 73.5 s  | 1         | 4.5            | 5.0         |
+| `concept`    | 6     | 50.5 s  | 69.6 s  | 2         | 5.0            | 4.7         |
+| `brief`      | 2     | 20.2 s  | 38.9 s  | 0         | 5.0            | 5.0         |
+| `report`     | 3     | 104.4 s | 117.5 s | 3         | 5.0            | 4.3         |
+| All cards    | 27    | 51.6 s  | 117.5 s | 8         | 4.96           | 4.74        |
+
+Against the [rubric's thresholds](../packages/app/evals/rubric.md#thresholds):
+
+- **Suggestion latency fails:** p50 7.4 s and p95 9.3 s (n = 27) against a p95 under 1.5 s. The fastest took 6.0 s, so the
+  product's 3 s timeout would have dropped all 27. The run allowed 60 s to see their content. With the agent
+  command alone, capture has only history.
+- **Everything else it could measure passes.** Every card passed every automatic check, `private` included. `category`
+  passed on 24 of 27 suggestions (89%) and `senses` on 4 of 4. Right sense was 27 of 27.
+- **It does not accept the engine.** The threshold also asks for the owner's local notes, which were not run.
+  `repeats` and Builds on need level 2, which was not run either.
+
+**How quality was scored.** Two fresh agents of another model from the same vendor scored the cards, each card once, without
+being told the engine, the thresholds or the check results. They checked one to three claims per card, those
+on `vocabulary` cards from their own knowledge, so the scores are not a full fact check. Of 73 claims, 67 held, 5 could
+not be verified and 1 was overstated. The owner scored none.
+
+On the stricter [nine rows of the reference cards](../packages/app/evals/references/README.md#rubric), 5 of 7 cards passed:
+all three reports, `sqlite-wal` and `mixture-of-experts`. `goodharts-law` and `local-llm-runners` each missed two must-holds.
 
 ### Agent usage per ten notes
 
-The last column of both tables multiplies the mean by ten; it is an estimate, not a run of ten notes.
+The last column of each table multiplies the mean by ten; it is an estimate, not a run of ten notes.
 
-**Cards as they are now**, from the 22 runs [through the app](#first-cards-since-the-richer-format) on
+**Cards in the richer format**, from the 22 runs [through the app](#first-cards-since-the-richer-format) on
 2026-12-31. Web calls are the agent's search and page-fetch calls, including fetches that failed or were redirected.
 
 | Call                                           | Calls | Mean input tokens (cached) | Mean output tokens | Mean web calls | Input / output for ten |
@@ -927,12 +970,27 @@ The last column of both tables multiplies the mean by ten; it is an estimate, no
 | `vocabulary`, level 1                          | 2     | 6,096 (1,548)              | 570                | 0              | 61 k / 5.7 k           |
 | `report`, level 1                              | 6     | 187,629 (137,203)          | 9,564              | 43.5           | 1.9 M / 96 k           |
 
-These are the main model's tokens, the ones stockpot recorded. The agent also read the pages with a smaller
+The tokens above are the main model's, the ones stockpot recorded. The agent also read the pages with a smaller
 model. With that model's tokens, ten cards of the first row come to about 2.6 M input and 211 k output, and ten
 reports to 6.6 M and 488 k. Suggestions, level 2 and the share of a plan's quota were not measured.
 
-**Before the richer first card**, from [the agent command eval](#the-agent-command-eval) on another agent
-and model, so the two tables do not show what the richer card added. In experiment B above, which used that
+**The same formats on Codex**, from [the full public set](#the-full-public-set) on 2027-01-02, prompt version 5. Web calls are the
+agent's web search tool calls.
+
+| Call                                           | Calls | Mean input tokens (cached) | Mean output tokens | Mean web calls | Input / output for ten |
+| ---------------------------------------------- | ----- | -------------------------- | ------------------ | -------------- | ---------------------- |
+| Suggestion                                     | 27    | 22,685 (14,251)            | 40                 | 0              | 227 k / 0.4 k          |
+| `technology`, `comparison`, `concept`, level 1 | 17    | 145,993 (132,583)          | 1,324              | 8.2            | 1.5 M / 13 k           |
+| `vocabulary`, level 1                          | 5     | 23,036 (12,979)            | 190                | 0              | 230 k / 1.9 k          |
+| `brief`, level 1                               | 2     | 112,598 (85,485)           | 384                | 3.5            | 1.1 M / 3.8 k          |
+| `report`, level 1                              | 3     | 307,179 (275,969)          | 2,588              | 27.3           | 3.1 M / 26 k           |
+
+In this mix, ten notes with a suggestion and a first card that is not a report come to about 1.4 M input tokens, most of them cached, and
+10 k output. Ten ideas come to about 3.3 M and 26 k. During the run the account's 5-hour window went from 37% to
+64% used and its weekly window from 27% to 31%; other work may have shared it.
+
+**Before the richer first card**, from [the agent command eval](#the-agent-command-eval) on an earlier
+Codex setup and other notes, so comparing these tables does not show what the richer card added. In experiment B above, which used that
 setup, the input of all 24 calls grew from 1.11 M to 1.73 M tokens. Web calls are the agent's web search tool calls: of
 all 39, 30 were searches, 2 opened or searched a page and 7 did not say.
 
