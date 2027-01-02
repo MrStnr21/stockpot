@@ -945,8 +945,9 @@ Against the [rubric's thresholds](../packages/app/evals/rubric.md#thresholds):
   `repeats` and Builds on need level 2, which was not run either.
 
 **How quality was scored.** Two fresh agents of another model from the same vendor scored the cards, each card once, without
-being told the engine, the thresholds or the check results. They looked up one to three claims per card, so the scores
-are not a full fact check. Of 73 claims, 67 held, 5 could not be verified and 1 was overstated. The owner scored none.
+being told the engine, the thresholds or the check results. They checked one to three claims per card, those
+on `vocabulary` cards from their own knowledge, so the scores are not a full fact check. Of 73 claims, 67 held, 5 could
+not be verified and 1 was overstated. The owner scored none.
 
 On the stricter [nine rows of the reference cards](../packages/app/evals/references/README.md#rubric), 5 of 7 cards passed:
 all three reports, `sqlite-wal` and `mixture-of-experts`. `goodharts-law` and `local-llm-runners` each missed two must-holds.
