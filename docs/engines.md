@@ -789,8 +789,8 @@ measurement to report.
 
 **The card and report times in this table are historical.** ENG-7
 ([#20](https://github.com/MrStnr21/stockpot/issues/20)) took them before
-[#216](https://github.com/MrStnr21/stockpot/pull/216) made the first card a full answer. For the cards
-stockpot writes now, see [First cards since the richer format](#first-cards-since-the-richer-format) and
+[#216](https://github.com/MrStnr21/stockpot/pull/216) made the first card a full answer. For later
+measurements, see [First cards since the richer format](#first-cards-since-the-richer-format) and
 [The full public set](#the-full-public-set).
 
 | Measure                          | Agent command, 2026-12-22                     | Gemini free tier, 2026-11-19                                   | GLM, OpenAI-compatible |
@@ -924,6 +924,11 @@ and a first card: 54 calls on commit `33ff57f`, prompt version 5, with English c
 keeps on that machine, as the app's own calls do. Nothing was run again. All 54 calls answered, with no timeout,
 usage limit or login error.
 
+**These numbers describe prompt version 5.** [#271](https://github.com/MrStnr21/stockpot/pull/271) has since merged
+version 6, which adds a rule on abbreviations to the first `technology`, `comparison` and `concept` cards. Version 6 was
+[measured on another model only](../packages/app/evals/references/README.md#first-cards-prompt-version-6), where those
+cards took longer, so their times and scores here may not hold for it. The other formats' instructions did not change.
+
 | Format       | Cards | p50     | Slowest | Over 60 s | Accurate, mean | Clear, mean |
 | ------------ | ----- | ------- | ------- | --------- | -------------- | ----------- |
 | `vocabulary` | 5     | 10.0 s  | 10.9 s  | 0         | 5.0            | 4.6         |
@@ -956,7 +961,7 @@ all three reports, `sqlite-wal` and `mixture-of-experts`. `goodharts-law` and `l
 
 The last column of each table multiplies the mean by ten; it is an estimate, not a run of ten notes.
 
-**Cards as they are now**, from the 22 runs [through the app](#first-cards-since-the-richer-format) on
+**Cards in the richer format**, from the 22 runs [through the app](#first-cards-since-the-richer-format) on
 2026-12-31. Web calls are the agent's search and page-fetch calls, including fetches that failed or were redirected.
 
 | Call                                           | Calls | Mean input tokens (cached) | Mean output tokens | Mean web calls | Input / output for ten |
@@ -969,7 +974,7 @@ The tokens above are the main model's, the ones stockpot recorded. The agent als
 model. With that model's tokens, ten cards of the first row come to about 2.6 M input and 211 k output, and ten
 reports to 6.6 M and 488 k. Suggestions, level 2 and the share of a plan's quota were not measured.
 
-**The same formats on Codex**, from [the full public set](#the-full-public-set) on 2027-01-02. Web calls are the
+**The same formats on Codex**, from [the full public set](#the-full-public-set) on 2027-01-02, prompt version 5. Web calls are the
 agent's web search tool calls.
 
 | Call                                           | Calls | Mean input tokens (cached) | Mean output tokens | Mean web calls | Input / output for ten |
