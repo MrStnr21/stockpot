@@ -21,7 +21,8 @@ digest of cards.
 - A web app for phone and desktop that you can add to the Home Screen. A note takes a word, term or
   idea, where you saw it and a link.
 - Category suggestions while you type, a choice of meanings when a term has several, and a hint when
-  you have saved the term before.
+  you have saved the term before. Suggestions can run on a faster command of their own
+  (`STOCKPOT_SUGGEST_COMMAND`), apart from the engine that writes your cards.
 - **Private** notes: only the term goes to the engine, together with the category's own settings.
 - A Mac Quick Action that saves the text selected in an app that supports macOS Services, from a hotkey
   or the Services menu ([guide](https://mrstnr21.github.io/stockpot/install/mac-quick-action/)).
