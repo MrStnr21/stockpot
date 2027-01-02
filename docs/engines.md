@@ -793,7 +793,7 @@ STOCKPOT_SUGGEST_COMMAND='/usr/local/bin/stockpot-suggest {schema_file}'
 ```
 
 It is unset by default, and then nothing changes. Its template, output and failures follow the same rules as the agent
-command's, and `{tier}` is always `fast`. What differs:
+command's, and `{tier}` is always `fast`. An unclosed quote stops the server at startup. What differs:
 
 - **It answers suggestions only.** Cards and reports never reach it, and it is not in the app's settings.
 - **It has its own queue**, so a suggestion does not wait for a card the agent command is writing.

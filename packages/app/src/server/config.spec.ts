@@ -53,7 +53,7 @@ describe('parseConfig', () => {
 				STOCKPOT_PUBLIC_ORIGIN: 'https://stockpot.example.com/',
 				STOCKPOT_SOURCE_URL: 'https://example.com/stockpot-fork',
 				STOCKPOT_AGENT_COMMAND: 'agent --print --tier {tier}',
-				STOCKPOT_SUGGEST_COMMAND: 'quick-agent --print',
+				STOCKPOT_SUGGEST_COMMAND: 'quick-agent "--print"',
 				STOCKPOT_METRICS_TOKEN: metricsToken,
 			})
 
@@ -63,7 +63,7 @@ describe('parseConfig', () => {
 				publicOrigin: 'https://stockpot.example.com',
 				sourceUrl: 'https://example.com/stockpot-fork',
 				agentCommand: 'agent --print --tier {tier}',
-				suggestCommand: 'quick-agent --print',
+				suggestCommand: 'quick-agent "--print"',
 				metricsToken,
 			})
 		})
@@ -82,13 +82,14 @@ describe('parseConfig', () => {
 			['STOCKPOT_PUBLIC_ORIGIN', 'https://stockpot.example.com/app'],
 			['STOCKPOT_PUBLIC_ORIGIN', 'ftp://stockpot.example.com'],
 			['STOCKPOT_SOURCE_URL', 'not a url'],
+			['STOCKPOT_SUGGEST_COMMAND', "quick-agent --print 'short"],
 			['STOCKPOT_METRICS_TOKEN', 'too-short'],
 			['STOCKPOT_METRICS_TOKEN', `${metricsToken} with spaces`],
 		])('names %s=%s in the message', (name, value) => {
 			const message = failureOf({ [name]: value })
 
 			expect(message).toStartWith('stockpot cannot start: invalid environment.')
-			expect(message).toContain(`- ${name} must be`)
+			expect(message).toContain(`- ${name} must `)
 			expect(message).toContain(`got ${value.length} characters`)
 		})
 

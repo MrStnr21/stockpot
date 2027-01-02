@@ -97,13 +97,20 @@ const metricsToken = v.pipe(
 	v.regex(/^[!-~]+$/u, 'must be printable ASCII without spaces'),
 )
 
+/* The quoting of a command template (docs/engines.md, "The template"). Every engine is built together, so
+ * an open quote found later would take the cards down with the suggestions. */
+const suggestCommand = v.pipe(
+	v.string(),
+	v.regex(/^(?:[^'"]|'[^']*'|"[^"]*")*$/u, 'must close every quote it opens'),
+)
+
 const variables = v.object({
 	STOCKPOT_DATA_DIR: v.optional(v.string(), defaults.STOCKPOT_DATA_DIR),
 	PORT: v.optional(port, defaults.PORT),
 	STOCKPOT_PUBLIC_ORIGIN: v.optional(origin),
 	STOCKPOT_SOURCE_URL: v.optional(httpUrl, defaults.STOCKPOT_SOURCE_URL),
 	STOCKPOT_AGENT_COMMAND: v.optional(v.string()),
-	STOCKPOT_SUGGEST_COMMAND: v.optional(v.string()),
+	STOCKPOT_SUGGEST_COMMAND: v.optional(suggestCommand),
 	STOCKPOT_METRICS_TOKEN: v.optional(metricsToken),
 })
 
