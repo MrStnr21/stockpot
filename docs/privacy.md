@@ -40,7 +40,8 @@ passwords. The service worker caches app assets in `assets-*` and the last succe
 - When you pause typing in the capture sheet for 500 ms, stockpot can ask for category suggestions
   before you save. The suggestion prompt includes the note as typed, any supplied context and
   link, and category names and format hints. It uses the `fast` tier according to
-  [the routing rules](engines.md#routing).
+  [the routing rules](engines.md#routing), or only
+  [the command you set for suggestions](engines.md#a-command-for-suggestions), if you set one.
 - Card and report prompts include the term, note as typed, saved context and link when present,
   category name and extra instructions, and earlier cards when available. For a private note, only
   its term is sent as note data, for suggestions as well as cards. Category information and other

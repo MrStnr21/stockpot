@@ -340,6 +340,8 @@ single category, and set the fallback order.
   it gets calls once the owner routes a category to it or saves an order that includes it. An owner
   usually routes `explain` and `research` to it (with the same tiers) and keeps Gemini for
   `suggest`, the fastest engine without search.
+- **Suggestions can have a command of their own.** With `STOCKPOT_SUGGEST_COMMAND` set, every `suggest` goes to
+  [that command](#a-command-for-suggestions) and never on to another engine. Cards and reports keep their routes.
 - **Tiers, not model IDs.** A row names a tier; settings map each engine's tiers to model IDs, and
   the agent command's template receives the tier. Model IDs change often and live in settings; the
   only ones in code are Gemini's starting models for a new instance (see [The Gemini engine](#the-gemini-engine)).
@@ -781,6 +783,30 @@ cat "$errors" >&2
 exit "$status"
 ```
 
+### A command for suggestions
+
+An agent that researches well may be too slow to suggest a category while you type. `STOCKPOT_SUGGEST_COMMAND` names a
+second command for that one task:
+
+```sh
+STOCKPOT_SUGGEST_COMMAND='/usr/local/bin/stockpot-suggest {schema_file}'
+```
+
+It is unset by default, and then nothing changes. Its template, output and failures follow the same rules as the agent
+command's, and `{tier}` is always `fast`. What differs:
+
+- **It answers suggestions only.** Cards and reports never reach it, and it is not in the app's settings.
+- **It has its own queue**, so a suggestion does not wait for a card the agent command is writing.
+- **Nothing takes over when it fails.** After a timeout, a usage limit or a login failure the sheet shows no engine
+  suggestion, and the note still saves. Passing the note on would send it to a provider you did not choose for it.
+- **It receives what you type**, before you save. If it calls another provider than your main engine, that provider
+  sees those notes too; for a private note, only the term. Your history still answers first, without a call.
+- **Its runs are recorded** as `suggest-command` in `engine_runs` and `/metrics`. The app's engine list and `/healthz`
+  do not show it.
+
+The 3 s limit on a suggestion applies. To stay within it, turn off the agent's tools, search and saved sessions, pick a
+small model at its lowest effort, and ask for a short answer. [One setup's numbers](#a-suggest-command-through-the-app) are below.
+
 ## Measured
 
 What the evals have measured so far. The samples are small and each ran on one setup, so these are
@@ -956,6 +982,28 @@ not be verified and 1 was overstated. The owner scored none.
 
 On the stricter [nine rows of the reference cards](../packages/app/evals/references/README.md#rubric), 5 of 7 cards passed:
 all three reports, `sqlite-wal` and `mixture-of-experts`. `goodharts-law` and `local-llm-runners` each missed two must-holds.
+
+### A suggest command through the app
+
+One run on 2027-01-02 sent the 27 public notes to `POST /api/suggest` of a built copy of the app, one at a time, asking
+again while an answer was pending, as the capture sheet does. The agent command was set too, and got no call.
+`STOCKPOT_SUGGEST_COMMAND` ran a small model at low effort through a second CLI on a subscription login, with no tools.
+
+| Measure                                 | Result                              |
+| --------------------------------------- | ----------------------------------- |
+| The engine call (n = 26)                | p50 1.4 s, p95 1.6 s, slowest 2.1 s |
+| Until the sheet has the answer (n = 27) | p50 2.0 s, p95 2.0 s, slowest 2.1 s |
+| `category`                              | 22 of 27 (81%)                      |
+| `senses`                                | 4 of 4                              |
+| Over the 3 s limit                      | 0                                   |
+
+- **The budget is still missed.** The owner accepted this on 2027-01-02, because the alternative on this setup was no
+  suggestion at all; the target stays at a p95 under 1.5 s, and [#16](https://github.com/MrStnr21/stockpot/issues/16) stays open.
+- **The wait adds to the call.** The server answers `pending` after 1.2 s and the sheet asks again 0.8 s later, so most
+  answers arrive at about 2 s.
+- **Other runs were slower.** Three other runs of the same model, one of them through the app and stopped after 17 finished
+  calls, had a p95 of 2.0 s or more, and each had one call over 3 s.
+- **One miss never reached the engine:** "digest-app" is 81 characters long, and the app asks about 80 at most.
 
 ### Agent usage per ten notes
 

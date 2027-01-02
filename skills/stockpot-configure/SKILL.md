@@ -81,7 +81,7 @@ Stop at other errors or undocumented procedures. Never retry destructive steps a
 
 - Read [docs/configure.md — Environment variables](https://github.com/MrStnr21/stockpot/blob/main/docs/configure.md#environment-variables) for
   `STOCKPOT_DATA_DIR`, `PORT`, `HOST`, `STOCKPOT_PUBLIC_ORIGIN`, `STOCKPOT_SOURCE_URL`,
-  `STOCKPOT_AGENT_COMMAND` and `STOCKPOT_METRICS_TOKEN`. Use the operator's source URL for a
+  `STOCKPOT_AGENT_COMMAND`, `STOCKPOT_SUGGEST_COMMAND` and `STOCKPOT_METRICS_TOKEN`. Use the operator's source URL for a
   modified instance. The time zone saved in the app takes precedence over the host default or
   Docker's `TZ`.
 - **Docker.** Use [docs/install/docker.md — Configure](https://github.com/MrStnr21/stockpot/blob/main/docs/install/docker.md#configure) for

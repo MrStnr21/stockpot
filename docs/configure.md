@@ -5,19 +5,20 @@
 An instance reads a few environment variables when it starts, and stops with a message naming the
 variable when one is invalid. Every other setting is changed in the app and stored in the database.
 
-| Variable                 | Default                                | What it sets                                                                                                                                                              |
-| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `STOCKPOT_DATA_DIR`      | `data`, in the working directory       | The folder that holds the database                                                                                                                                        |
-| `PORT`                   | `4321`                                 | The port the server listens on                                                                                                                                            |
-| `HOST`                   | `localhost`                            | The address the server listens on; `0.0.0.0` for every interface                                                                                                          |
-| `STOCKPOT_PUBLIC_ORIGIN` | `http://localhost:` and the port       | The address you open stockpot at, such as `https://stockpot.example.ts.net`; set it when that is not the default                                                          |
-| `STOCKPOT_SOURCE_URL`    | `https://github.com/MrStnr21/stockpot` | Where the source of your instance is published; point it at your fork if you change the code, as the AGPL asks (see the [license](../README.md#license))                  |
-| `STOCKPOT_AGENT_COMMAND` | unset                                  | The command template that runs your agent for the agent command engine ([how to write it](engines.md#the-agent-command)); that engine is configured only when this is set |
-| `STOCKPOT_METRICS_TOKEN` | unset                                  | The bearer token a Prometheus scraper sends to read `/metrics`, at least 32 characters, such as the output of `openssl rand -hex 32`; without it `/metrics` answers 404   |
+| Variable                   | Default                                | What it sets                                                                                                                                                              |
+| -------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STOCKPOT_DATA_DIR`        | `data`, in the working directory       | The folder that holds the database                                                                                                                                        |
+| `PORT`                     | `4321`                                 | The port the server listens on                                                                                                                                            |
+| `HOST`                     | `localhost`                            | The address the server listens on; `0.0.0.0` for every interface                                                                                                          |
+| `STOCKPOT_PUBLIC_ORIGIN`   | `http://localhost:` and the port       | The address you open stockpot at, such as `https://stockpot.example.ts.net`; set it when that is not the default                                                          |
+| `STOCKPOT_SOURCE_URL`      | `https://github.com/MrStnr21/stockpot` | Where the source of your instance is published; point it at your fork if you change the code, as the AGPL asks (see the [license](../README.md#license))                  |
+| `STOCKPOT_AGENT_COMMAND`   | unset                                  | The command template that runs your agent for the agent command engine ([how to write it](engines.md#the-agent-command)); that engine is configured only when this is set |
+| `STOCKPOT_SUGGEST_COMMAND` | unset                                  | A command template that answers category suggestions alone, in place of the routed engine ([what it changes](engines.md#a-command-for-suggestions))                       |
+| `STOCKPOT_METRICS_TOKEN`   | unset                                  | The bearer token a Prometheus scraper sends to read `/metrics`, at least 32 characters, such as the output of `openssl rand -hex 32`; without it `/metrics` answers 404   |
 
-The agent command is set only here, never in the app: a shell command that could be edited over
+Both commands are set only here, never in the app: a shell command that could be edited over
 HTTP would turn any stolen session into shell access on your machine, and stockpot is built to
-stay safe on the open internet. The app shows only whether it is set.
+stay safe on the open internet. The app shows only whether the agent command is set.
 
 Until you save a time zone in the app, the digest follows the time zone of the machine stockpot
 runs on (its `TZ`), or UTC when that is not a named zone.

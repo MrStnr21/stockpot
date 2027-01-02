@@ -30,8 +30,6 @@ import { buildPrompt } from './prompt'
 import { oneAtATime, recordRun, type RunReport } from './runs'
 import type { EngineId } from './settings'
 
-const engineId = 'agent-command' satisfies EngineId
-
 const placeholderPattern = /\{(?<name>prompt_file|schema_file|schema|tier)\}/gu
 
 const defaultGraceMs = 5000
@@ -230,8 +228,16 @@ export async function stopAgentRuns(): Promise<void> {
 	await Promise.allSettled(activeRuns)
 }
 
+/**
+ * The engine that answers only suggestions, from `config.suggestCommand`. It is not one of the
+ * engines in settings, so nothing else can be routed to it.
+ */
+export type SuggestEngineId = 'suggest-command'
+
 export interface AgentCommandOptions {
-	/** The owner's command template, `config.agentCommand`. */
+	/** What the engine is called in `engine_runs`. */
+	readonly id?: EngineId | SuggestEngineId
+	/** The owner's command template, `config.agentCommand` or `config.suggestCommand`. */
 	readonly command: string
 	readonly db: Db
 	/** How long the agent gets to stop after SIGINT, and again after SIGTERM. Default 5 seconds. */
@@ -240,6 +246,7 @@ export interface AgentCommandOptions {
 
 /** The agent command engine. Throws when the template cannot be parsed. */
 export function createAgentCommandEngine({
+	id = 'agent-command',
 	command,
 	db,
 	graceMs = defaultGraceMs,
@@ -251,7 +258,7 @@ export function createAgentCommandEngine({
 		input: Redacted<EngineInput & { readonly output: OutputFormat<TSchema> }>,
 		options: RunOptions,
 	) {
-		const record = { db, engine: engineId, task: input.task, jobId: options.jobId ?? null }
+		const record = { db, engine: id, task: input.task, jobId: options.jobId ?? null }
 
 		const signal = AbortSignal.any([
 			stopping.signal,
@@ -277,5 +284,5 @@ export function createAgentCommandEngine({
 		}
 	}
 
-	return { id: engineId, suggest: run, explain: run, research: run }
+	return { id, suggest: run, explain: run, research: run }
 }

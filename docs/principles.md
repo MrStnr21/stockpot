@@ -45,6 +45,9 @@ and after and puts both figures in the pull request.
 | A nightly queue of 10 notes          | < 15 min                  |
 | Server memory                        | < 200 MB RSS              |
 
+A category suggestion misses its budget on [the one setup measured with a command of its
+own](engines.md#a-suggest-command-through-the-app), at about 2 s. The owner accepted that for now; the budget stays as the target.
+
 The budgets start as targets. When a measurement shows that one is wrong, change it here in the
 same pull request as the measurement, and say where the number came from.
 

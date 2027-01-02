@@ -11,6 +11,7 @@ import type * as v from 'valibot'
 
 import type { FormatId } from '#/lib/format-ids'
 
+import type { SuggestEngineId } from './agent-cli'
 import {
 	defaultTimeoutMs,
 	EngineError,
@@ -159,15 +160,16 @@ export function createRouter({
 	db,
 	settings,
 	agentCommand,
+	suggestCommand = null,
 	build = createEngines,
 }: RouterOptions): Router {
-	const engines = build({ db, settings, agentCommand })
+	const engines = build({ db, settings, agentCommand, suggestCommand })
 
 	/* Gemini counts requests per model, so a limit holds for one tier's model, not for the engine's
 	 * other tiers. Kept in memory: after a restart, the first call finds the limit again. */
-	const limits = new Map<`${EngineId}:${Tier}`, Date>()
+	const limits = new Map<`${EngineId | SuggestEngineId}:${Tier}`, Date>()
 
-	function limitedUntil(id: EngineId, tier: Tier): Date | null {
+	function limitedUntil(id: EngineId | SuggestEngineId, tier: Tier): Date | null {
 		const resetsAt = limits.get(`${id}:${tier}`) ?? null
 
 		return resetsAt !== null && resetsAt.getTime() > Date.now() ? resetsAt : null
@@ -179,11 +181,11 @@ export function createRouter({
 	 * the job runner to retry on the same engine, unless `route` reports a rejected primary key instead.
 	 */
 	async function attempt<TOutput>(
-		id: EngineId,
+		id: EngineId | SuggestEngineId,
 		options: RunOptions,
 		call: Call<TOutput>,
 	): Promise<Outcome<TOutput>> {
-		const engine = engines[id]
+		const engine = engines[id] ?? null
 		const resetsAt = limitedUntil(id, options.tier)
 
 		if (resetsAt !== null) {
@@ -221,7 +223,13 @@ export function createRouter({
 		{ timeoutMs = defaultTimeoutMs[request.task], signal, jobId, onProgress }: RouteOptions,
 		call: Call<TOutput>,
 	): Promise<Answer<TOutput>> {
-		const { tier, path } = resolveRoute(request, settings(), agentCommand)
+		/* The owner chose one command for suggestions, so they never go on to another engine: that would
+		 * hand the note to a provider the owner did not pick for it. */
+		const { tier, path } =
+			request.task === 'suggest' && suggestCommand !== null
+				? { tier: defaultTier(request.task, request.format), path: ['suggest-command'] as const }
+				: resolveRoute(request, settings(), agentCommand)
+
 		const options: RunOptions = { tier, timeoutMs, signal, jobId, onProgress }
 		let primaryFailure: EngineError | null = null
 

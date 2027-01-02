@@ -32,6 +32,7 @@ describe('parseConfig', () => {
 				publicOrigin: 'http://localhost:4321',
 				sourceUrl: 'https://github.com/MrStnr21/stockpot',
 				agentCommand: null,
+				suggestCommand: null,
 				metricsToken: null,
 			})
 		})
@@ -52,6 +53,7 @@ describe('parseConfig', () => {
 				STOCKPOT_PUBLIC_ORIGIN: 'https://stockpot.example.com/',
 				STOCKPOT_SOURCE_URL: 'https://example.com/stockpot-fork',
 				STOCKPOT_AGENT_COMMAND: 'agent --print --tier {tier}',
+				STOCKPOT_SUGGEST_COMMAND: 'quick-agent --print',
 				STOCKPOT_METRICS_TOKEN: metricsToken,
 			})
 
@@ -61,6 +63,7 @@ describe('parseConfig', () => {
 				publicOrigin: 'https://stockpot.example.com',
 				sourceUrl: 'https://example.com/stockpot-fork',
 				agentCommand: 'agent --print --tier {tier}',
+				suggestCommand: 'quick-agent --print',
 				metricsToken,
 			})
 		})

@@ -47,6 +47,7 @@ if [ ! -e "$env_file" ]; then
 # STOCKPOT_PUBLIC_ORIGIN='https://stockpot.example.ts.net'
 # STOCKPOT_SOURCE_URL='https://github.com/MrStnr21/stockpot'
 # STOCKPOT_AGENT_COMMAND=''
+# STOCKPOT_SUGGEST_COMMAND=''
 # STOCKPOT_METRICS_TOKEN=''
 EOF
 	say "created $env_file"

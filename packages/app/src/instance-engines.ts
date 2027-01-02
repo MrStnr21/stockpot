@@ -42,7 +42,8 @@ async function engineServices(): Promise<EngineServices> {
 
 function currentEngines(services: EngineServices): EngineSet {
 	const { db, settings } = services
-	services.engines ??= createEngines({ db, settings, agentCommand: config.agentCommand })
+	const { agentCommand, suggestCommand } = config
+	services.engines ??= createEngines({ db, settings, agentCommand, suggestCommand })
 
 	return services.engines
 }
@@ -58,6 +59,7 @@ export async function instanceRouter(): Promise<Router> {
 		db,
 		settings,
 		agentCommand: config.agentCommand,
+		suggestCommand: config.suggestCommand,
 		build: () => currentEngines(services),
 	})
 
